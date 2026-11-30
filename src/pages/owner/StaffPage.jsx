@@ -11,6 +11,7 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { useToast } from '../../components/common/Toast';
 import { cn } from '../../components/lib/utils';
 import { useEnterSearch } from '../../hooks/useEnterSearch';
+import { formatVND } from '../../utils/formatters';
 
 export function StaffPage() {
   const { user } = useAuthStore();
@@ -294,14 +295,6 @@ export function StaffPage() {
         message: isEn ? 'Could not generate CSV file.' : 'Không thể xuất danh sách nhân viên.',
       });
     }
-  };
-
-  // Format currency VND
-  const formatVND = (amount) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND',
-    }).format(Number(amount || 0));
   };
 
   // Helper format Staff ID: NV-001, NV-002...

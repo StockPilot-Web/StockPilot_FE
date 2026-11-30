@@ -20,6 +20,7 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { useAuthStore } from '../../components/store/authStore';
 import { isOwner } from '../../config/permissions.config';
 import { RevenueThresholdCard } from '../../features/tax-support/components/RevenueThresholdCard';
+import { formatVND } from '../../utils/formatters';
 
 function getDaysInMonth(year, monthIndex) {
   return new Date(year, monthIndex + 1, 0).getDate();
@@ -29,10 +30,6 @@ function getFirstDayOfWeekVN(year, monthIndex) {
   const day = new Date(year, monthIndex, 1).getDay();
   return (day + 6) % 7; // Monday = 0, Sunday = 6
 }
-
-// Format currency VND
-const formatVND = (n) =>
-  new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(n ?? 0);
 
 // Compact VND formatting (e.g. 72k, 1.200tr, 1.200 tỷ)
 const formatCompactVND = (n) => {
