@@ -93,7 +93,7 @@ function renderChatMessage(text, isUser) {
         return (
           <span
             key={idx}
-            className="inline-block h-2 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 align-middle mx-1 shadow-2xs"
+            className="inline-block h-2 rounded-full bg-linear-to-r from-blue-500 to-indigo-600 align-middle mx-1 shadow-2xs"
             style={{ width: `${widthPx}px` }}
           />
         );
@@ -103,11 +103,11 @@ function renderChatMessage(text, isUser) {
   };
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1.5 min-w-0">
       {blocks.map((block, idx) => {
         if (block.type === 'table') {
           return (
-            <div key={idx} className="overflow-x-auto my-2 rounded-xl border border-slate-200 bg-white">
+            <div key={idx} className="w-full max-w-full overflow-x-auto my-2 rounded-xl border border-slate-200 bg-white">
               <table className="min-w-full text-[11px] text-left border-collapse">
                 <thead className="bg-slate-100 text-slate-800 font-bold border-b border-slate-200">
                   <tr>
@@ -368,10 +368,10 @@ export function AIChatBox() {
       {/* FLOATING CHAT BOX POPUP */}
       {/* ========================================================================= */}
       {isOpen && (
-        <div className="fixed bottom-20 right-4 sm:right-6 w-[calc(100vw-2rem)] max-w-[410px] h-[550px] max-h-[82vh] bg-white rounded-3xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.3),0_0_0_1px_rgba(0,0,0,0.06)] border border-slate-200/80 flex flex-col overflow-hidden z-50 animate-in fade-in slide-in-from-bottom-6 zoom-in-95 duration-200">
+        <div className="fixed bottom-20 right-4 sm:right-6 w-[calc(100vw-2rem)] max-w-102.5 h-137.5 max-h-[82vh] bg-white rounded-3xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.3),0_0_0_1px_rgba(0,0,0,0.06)] border border-slate-200/80 flex flex-col overflow-hidden z-50 animate-in fade-in slide-in-from-bottom-6 zoom-in-95 duration-200">
           
           {/* Header */}
-          <div className="p-3.5 bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 text-white flex items-center justify-between shadow-xs">
+          <div className="p-3.5 bg-linear-to-r from-blue-600 via-blue-700 to-indigo-700 text-white flex items-center justify-between shadow-xs">
             <div className="flex items-center gap-2.5">
               <div className="relative">
                 <StockPilotAILogo size="w-9 h-9 rounded-2xl" className="border border-white/20 shadow-md" />
@@ -415,25 +415,25 @@ export function AIChatBox() {
           </div>
 
           {/* Messages Body */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-slate-50/60">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-3.5 bg-slate-50/60">
             {messages.map((msg) => (
               <div
                 key={msg.id}
-                className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
+                className={`flex flex-col min-w-0 ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
               >
-                <div className="flex items-end gap-2 max-w-[88%]">
+                <div className={`flex items-end gap-2 max-w-[88%] min-w-0 ${msg.sender === 'ai' ? 'w-full' : ''}`}>
                   {msg.sender === 'ai' && (
                     <StockPilotAILogo size="w-6 h-6 rounded-lg" className="shrink-0 mb-1" />
                   )}
 
                   <div
-                    className={`p-3 text-xs leading-relaxed rounded-2xl shadow-2xs ${
+                    className={`min-w-0 max-w-full p-3 text-xs leading-relaxed rounded-2xl shadow-2xs wrap-break-word ${
                       msg.sender === 'user'
                         ? 'bg-blue-600 text-white rounded-br-xs font-medium'
-                        : 'bg-white text-slate-800 rounded-bl-xs border border-slate-200/80'
+                        : 'flex-1 bg-white text-slate-800 rounded-bl-xs border border-slate-200/80'
                     }`}
                   >
-                    <div>
+                    <div className="min-w-0">
                       {renderChatMessage(msg.text, msg.sender === 'user')}
                     </div>
 
@@ -628,7 +628,7 @@ export function AIChatBox() {
           className={`group flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-full shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer select-none active:scale-95 ${
             isOpen
               ? 'bg-slate-900 text-white shadow-slate-900/30 ring-2 ring-slate-800'
-              : 'bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-blue-500/25 hover:scale-102'
+              : 'bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-blue-500/25 hover:scale-102'
           }`}
           title={
             isOpen
