@@ -384,25 +384,6 @@ export function AIAssistantPage() {
       lastSpokenTurnIdRef.current = lastTurn.id;
     }
   }, [activeChatId]);
-
-  // Tự động phát âm thanh khi AI vừa trả lời xong câu hỏi người dùng vừa hỏi
-  useEffect(() => {
-    if (!lastTurn || !lastTurn.answer || lastTurn.status !== 'done') return;
-
-    // Nếu người dùng chưa hỏi câu nào trong phiên làm việc này (vừa vào trang / load lịch sử)
-    if (!shouldSpeakNextResponseRef.current) {
-      lastSpokenTurnIdRef.current = lastTurn.id;
-      return;
-    }
-
-    if (lastSpokenTurnIdRef.current === lastTurn.id) return;
-
-    if (autoSpeakEnabled) {
-      lastSpokenTurnIdRef.current = lastTurn.id;
-      shouldSpeakNextResponseRef.current = false; // Đã đọc xong câu trả lời này
-      speak(lastTurn.answer, `${lastTurn.id}-a`, detectSpeechLanguage(lastTurn.question, language));
-    }
-  }, [lastTurn, autoSpeakEnabled, speak, language]);
   const { containerRef: feedRef, onScroll: onFeedScroll, scrollToBottom, stick, hasUnseen } = useStickToBottom({
     sessionKey: activeChatId,
     itemCount: messages.length,
@@ -943,35 +924,6 @@ export function AIAssistantPage() {
                               </>
                             )}
                           </button>
-
-                          {voiceSupported.tts && (
-                            <button
-                              type="button"
-                              onClick={() => speak(msg.text, msg.id, msg.speechLanguage)}
-                              className={`flex items-center gap-1 transition-colors ml-2 cursor-pointer ${
-                                isSpeaking && speakingMessageId === msg.id
-                                  ? 'text-blue-600 font-bold animate-pulse'
-                                  : 'hover:text-blue-600 text-slate-400'
-                              }`}
-                              title={
-                                isSpeaking && speakingMessageId === msg.id
-                                  ? (isEn ? "Stop reading" : "Dừng đọc")
-                                  : (isEn ? "Read aloud" : "Đọc câu trả lời bằng giọng nói")
-                              }
-                            >
-                              {isSpeaking && speakingMessageId === msg.id ? (
-                                <>
-                                  <VolumeX className="w-3 h-3 text-blue-600" />
-                                  <span className="text-blue-600 font-bold">{isEn ? 'Stop' : 'Dừng'}</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Volume2 className="w-3 h-3" />
-                                  <span>{isEn ? 'Listen' : 'Đọc'}</span>
-                                </>
-                              )}
-                            </button>
-                          )}
                         </>
                       )}
                     </div>
@@ -1054,22 +1006,6 @@ export function AIAssistantPage() {
 
 
 
-            {isSpeaking && (
-              <div className="flex items-center gap-2 px-4 py-2 mb-2 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl text-xs text-blue-800 shadow-sm">
-                <Volume2 className="w-4 h-4 text-blue-600 animate-bounce" />
-                <span className="font-semibold">
-                  {isEn ? "Pilot AI is speaking the response..." : "Pilot AI đang trả lời bằng giọng nói..."}
-                </span>
-                <button
-                  type="button"
-                  onClick={stopSpeaking}
-                  className="ml-auto text-[11px] bg-white border border-blue-300 text-blue-700 px-2 py-0.5 rounded-lg font-bold hover:bg-blue-100 cursor-pointer"
-                >
-                  {isEn ? "Stop Speaking" : "Tắt tiếng"}
-                </button>
-              </div>
-            )}
-
             <div className="relative bg-white border border-slate-300 rounded-3xl shadow-sm focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20 transition-all p-2 flex items-end gap-2">
               <textarea
                 ref={textareaRef}
@@ -1088,30 +1024,6 @@ export function AIAssistantPage() {
                 }
                 className="flex-1 max-h-36 bg-transparent text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm px-3 py-1.5 resize-none focus:outline-none font-medium leading-relaxed"
               />
-
-              {/* Nút bật/tắt tự động đọc giọng nói */}
-              {voiceSupported.tts && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isSpeaking) stopSpeaking();
-                    setAutoSpeakEnabled(!autoSpeakEnabled);
-                  }}
-                  aria-label={autoSpeakEnabled ? "Tắt tự động đọc giọng nói" : "Bật tự động đọc giọng nói"}
-                  className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 transition-all cursor-pointer mb-0.5 ${
-                    autoSpeakEnabled
-                      ? 'bg-blue-50 text-blue-600 hover:bg-blue-100 ring-1 ring-blue-300/60'
-                      : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
-                  }`}
-                  title={
-                    autoSpeakEnabled
-                      ? (isEn ? "Auto-speak answers: ON (Click to mute)" : "Tự động đọc giọng nói: Đang BẬT (Bấm để tắt)")
-                      : (isEn ? "Auto-speak answers: OFF (Click to enable)" : "Tự động đọc giọng nói: Đang TẮT (Bấm để bật)")
-                  }
-                >
-                  {autoSpeakEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-                </button>
-              )}
 
               {/* Nút Micro thu âm giọng nói */}
               {voiceSupported.stt && (
