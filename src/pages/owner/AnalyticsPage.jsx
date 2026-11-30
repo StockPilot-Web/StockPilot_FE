@@ -10,10 +10,7 @@ import { apiGetAnalyticsSummary } from '../../services/analyticsService';
 import { RevenueBookExport } from '../../features/tax-support/components/RevenueBookExport';
 import { useTranslation } from '../../i18n/useTranslation';
 import { formatCategoryName } from '../../components/store/productStore';
-
-function formatVND(n) {
-  return Number(n || 0).toLocaleString('vi-VN') + ' đ';
-}
+import { formatVND } from '../../utils/formatters';
 
 function formatTag(tag, isEn) {
   if (!tag || !isEn) return tag || '';

@@ -16,6 +16,7 @@ import { useTranslation } from "../../i18n/useTranslation";
 import { uploadImageToCloudinary, uploadBase64ToCloudinary } from "../../services/uploadService";
 import { RedLightningLogo } from "../../components/common/RedLightningLogo";
 import { useEnterSearch } from '../../hooks/useEnterSearch';
+import { formatVND as sharedFormatVND } from '../../utils/formatters';
 
 function safeNum(val) {
   if (val === null || val === undefined) return 0;
@@ -32,7 +33,7 @@ function safeNum(val) {
 }
 
 function formatVND(val) {
-  return safeNum(val).toLocaleString("vi-VN") + " ₫";
+  return sharedFormatVND(safeNum(val));
 }
 
 function getCategoryBadge(category, isEn = false) {

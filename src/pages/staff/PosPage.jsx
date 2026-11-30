@@ -25,6 +25,7 @@ import { apiClient } from '../../lib/apiClient';
 import { BrowserQRCodeSvgWriter } from '@zxing/library';
 import { docSoThanhChu } from '../../utils/numberToWordsVN';
 import { ReceiptPrintContent, ReceiptPrintPortal } from '../../components/pos/ReceiptPrintView';
+import { formatVND as sharedFormatVND } from '../../utils/formatters';
 
 const POS_PRODUCTS_CACHE_TTL_MS = 60_000;
 let posProductsCache = [];
@@ -94,7 +95,7 @@ function safeNum(val) {
 }
 
 function formatVND(n) {
-  return safeNum(n).toLocaleString('vi-VN') + ' đ';
+  return sharedFormatVND(safeNum(n));
 }
 
 export function getProductStock(p) {
