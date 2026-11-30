@@ -10,6 +10,7 @@ import { useProductStore } from '../../components/store/productStore';
 import { useAlertsStore } from '../../components/store/alertsStore';
 import { apiGetOrders } from '../../services/orderService';
 import { useTranslation } from '../../i18n/useTranslation';
+import { ErrorState } from '../../components/common/StandardUI';
 
 const INITIAL_TASKS = [
   {
@@ -61,6 +62,7 @@ export function StaffOperationalDashboard() {
   const [orderCount, setOrderCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(() => {
     const now = new Date();
     return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -72,8 +74,9 @@ export function StaffOperationalDashboard() {
   const loadData = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const results = await Promise.allSettled([
-        fetchProducts(),
+        fetchProducts({ force: true }),
         fetchAlerts(),
         apiGetOrders({ limit: 1 }),
       ]);
@@ -81,12 +84,15 @@ export function StaffOperationalDashboard() {
       const ordersRes = results[2];
       if (ordersRes.status === 'fulfilled' && ordersRes.value) {
         setOrderCount(ordersRes.value.pagination?.total ?? ordersRes.value.items?.length ?? 0);
+      } else if (ordersRes.status === 'rejected') {
+        setLoadError(ordersRes.reason?.response?.data?.error?.message || ordersRes.reason?.message || (isEn ? 'Failed to load shift operations data' : 'Không thể tải đầy đủ dữ liệu ca trực'));
       }
 
       const now = new Date();
       setLastUpdated(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
     } catch (err) {
       console.warn('Staff dashboard fetch error:', err);
+      setLoadError(err?.message || (isEn ? 'Failed to load shift operations data' : 'Không thể tải dữ liệu ca trực'));
     } finally {
       setLoading(false);
       setIsRefreshing(false);
@@ -160,6 +166,16 @@ export function StaffOperationalDashboard() {
       </header>
 
       {/* ─── 2. BỘ 3 THẺ KPI VẬN HÀNH (KHÔNG HIỆN DOANH THU & GIÁ VỐN) ─── */}
+      {loadError && (
+        <div className="bg-white rounded-2xl border border-red-200 shadow-xs">
+          <ErrorState
+            title={isEn ? 'Unable to sync live shift data' : 'Không thể đồng bộ đầy đủ dữ liệu ca trực'}
+            message={loadError}
+            onRetry={loadData}
+            retryLabel={isEn ? 'Retry' : 'Thử lại'}
+          />
+        </div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Thẻ 1: Số đơn hàng trong ca */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs flex items-center gap-4 hover:shadow-md transition-shadow">

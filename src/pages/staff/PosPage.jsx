@@ -1894,7 +1894,7 @@ export function PosPage() {
                 <div>
                   <h3 className="text-base font-black text-slate-900 tracking-tight">Xác nhận thanh toán</h3>
                   <p className="text-[11px] text-slate-400">
-                    {user?.fullName || 'Nhân viên'} · {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' })}
+                    {user?.fullName || 'Nhân viên'} · {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' })}
                   </p>
                 </div>
                 <button

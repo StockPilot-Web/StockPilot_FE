@@ -57,7 +57,9 @@ export const useInventoryStore = create((set, get) => ({
       const data = await apiGetStockTakes();
       const items = Array.isArray(data) ? data : (data.items || []);
       set({ stockTakeSessions: items });
-    } catch (_) {}
+    } catch (err) {
+      set({ error: err?.response?.data?.error?.message || 'Lỗi tải phiên kiểm kê' });
+    }
   },
 
   // ─── Lấy đơn trả hàng (return_orders) ───
@@ -66,7 +68,9 @@ export const useInventoryStore = create((set, get) => ({
       const data = await apiGetReturns();
       const items = Array.isArray(data) ? data : (data.items || []);
       set({ returns: items });
-    } catch (_) {}
+    } catch (err) {
+      set({ error: err?.response?.data?.error?.message || 'Lỗi tải đơn trả hàng' });
+    }
   },
 
   // ─── Nhập kho ───

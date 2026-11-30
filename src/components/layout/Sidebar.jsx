@@ -71,13 +71,33 @@ export function Sidebar() {
   const currentRole = normalizeRole(user?.role);
 
   useEffect(() => {
-    // Không gọi API nghiệp vụ shop khi là Admin
-    if (currentRole === 'store_owner' || currentRole === 'warehouse_staff') {
-      fetchAlerts?.().catch(() => {});
-    }
-    if (currentRole === 'store_owner') {
-      fetchRecommendations?.().catch(() => {});
-    }
+    const refreshBadges = () => {
+      // Không gọi API nghiệp vụ shop khi là Admin
+      if (currentRole === 'store_owner' || currentRole === 'warehouse_staff') {
+        fetchAlerts?.().catch(() => {});
+      }
+      if (currentRole === 'store_owner') {
+        fetchRecommendations?.().catch(() => {});
+      }
+    };
+
+    refreshBadges();
+    window.addEventListener('stockpilot_product_updated', refreshBadges);
+
+    let bc = null;
+    try {
+      bc = new BroadcastChannel('stockpilot_channel');
+      bc.onmessage = (event) => {
+        if (event.data?.type === 'PRODUCTS_UPDATED' || event.data?.type === 'ORDERS_UPDATED') {
+          refreshBadges();
+        }
+      };
+    } catch (_) {}
+
+    return () => {
+      window.removeEventListener('stockpilot_product_updated', refreshBadges);
+      if (bc) bc.close();
+    };
   }, [fetchAlerts, fetchRecommendations, currentRole]);
 
   // Số đếm cần chú ý: admin = phiếu có tin mới từ cửa hàng + khách tiềm năng mới;

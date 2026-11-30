@@ -301,6 +301,7 @@ function todayLabel(isEn) {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    timeZone: 'Asia/Ho_Chi_Minh',
   });
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -888,6 +889,7 @@ export function AdminSystemDashboard() {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
+        timeZone: 'Asia/Ho_Chi_Minh',
       })
     );
     setIsLoading(false);

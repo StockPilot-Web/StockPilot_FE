@@ -17,6 +17,7 @@ import { uploadImageToCloudinary, uploadBase64ToCloudinary } from "../../service
 import { RedLightningLogo } from "../../components/common/RedLightningLogo";
 import { useEnterSearch } from '../../hooks/useEnterSearch';
 import { formatVND as sharedFormatVND } from '../../utils/formatters';
+import { ErrorState } from '../../components/common/StandardUI';
 
 function safeNum(val) {
   if (val === null || val === undefined) return 0;
@@ -1176,7 +1177,7 @@ export function ProductsPage() {
   const canSeeCost = canViewCostPrice(user?.role);
   const canDelete = canDeleteProduct(user?.role);
 
-  const { products, deleteProduct, updateProduct, toggleProductStatus, fetchProducts, isLoading } = useProductStore();
+  const { products, deleteProduct, updateProduct, toggleProductStatus, fetchProducts, isLoading, error: productsError } = useProductStore();
   const { toast } = useToast();
 
   useEffect(() => {
@@ -1569,10 +1570,32 @@ export function ProductsPage() {
       </div>
 
       {/* ─── Product Listing ─── */}
+      {productsError && products.length > 0 && (
+        <div style={{ marginBottom: 12, padding: "10px 14px", borderRadius: 12, border: "1px solid #fecaca", background: "#fef2f2", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: 12.5, color: "#b91c1c" }}>
+          <span>{productsError}</span>
+          <button
+            type="button"
+            onClick={() => fetchProducts({ force: true })}
+            style={{ padding: "4px 10px", borderRadius: 8, border: "1px solid #fecaca", background: "#ffffff", color: "#b91c1c", fontWeight: 700, cursor: "pointer" }}
+          >
+            {isEn ? 'Retry' : 'Thử lại'}
+          </button>
+        </div>
+      )}
+
       {isLoading ? (
         <div style={{ textAlign: "center", padding: 60, color: "#64748b" }}>
           <RefreshCw className="pp-spin" style={{ width: 28, height: 28, margin: "0 auto 12px" }} />
           <p style={{ fontWeight: 600 }}>{t('syncingInventory', 'Đang đồng bộ dữ liệu kho hàng...')}</p>
+        </div>
+      ) : productsError && products.length === 0 ? (
+        <div className="pp-empty-box">
+          <ErrorState
+            title={isEn ? 'Unable to load products' : 'Không thể tải danh sách sản phẩm'}
+            message={productsError}
+            onRetry={() => fetchProducts({ force: true })}
+            retryLabel={isEn ? 'Retry' : 'Thử lại'}
+          />
         </div>
       ) : filteredProducts.length === 0 ? (
         <div className="pp-empty-box">

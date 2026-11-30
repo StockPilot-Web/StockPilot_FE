@@ -11,6 +11,7 @@ import { RevenueBookExport } from '../../features/tax-support/components/Revenue
 import { useTranslation } from '../../i18n/useTranslation';
 import { formatCategoryName } from '../../components/store/productStore';
 import { formatVND } from '../../utils/formatters';
+import { ErrorState } from '../../components/common/StandardUI';
 
 function formatTag(tag, isEn) {
   if (!tag || !isEn) return tag || '';
@@ -43,17 +44,21 @@ export function AnalyticsPage() {
   const [timeRange, setTimeRange] = useState('30d');
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
 
   const fetchAnalytics = async (selectedRange = timeRange) => {
     setIsLoading(true);
+    setFetchError(null);
     try {
       const summary = await apiGetAnalyticsSummary({ timeRange: selectedRange });
       setData(summary);
     } catch (err) {
       console.warn('Lỗi khi tải báo cáo từ database:', err?.message);
+      const errMsg = err?.response?.data?.error?.message || (isEn ? 'Database connection error' : 'Không thể kết nối cơ sở dữ liệu');
+      setFetchError(errMsg);
       toast({
         title: isEn ? 'Failed to load analytics' : 'Lỗi tải báo cáo',
-        description: err?.response?.data?.error?.message || (isEn ? 'Database connection error' : 'Không thể kết nối cơ sở dữ liệu'),
+        description: errMsg,
         type: 'error',
       });
       setData(null);
@@ -402,6 +407,15 @@ export function AnalyticsPage() {
           <p className="text-sm text-slate-500 mt-1">
             {isEn ? 'Querying completed orders, inventory balance, and category margins.' : 'Hệ thống đang truy vấn các đơn hàng, tồn kho và danh mục.'}
           </p>
+        </div>
+      ) : fetchError && !data ? (
+        <div className="analytics-card">
+          <ErrorState
+            title={isEn ? 'Unable to load analytics report' : 'Không thể tải báo cáo kinh doanh'}
+            message={fetchError}
+            onRetry={() => fetchAnalytics(timeRange)}
+            retryLabel={isEn ? 'Retry' : 'Thử lại'}
+          />
         </div>
       ) : (
         <>

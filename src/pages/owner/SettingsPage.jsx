@@ -13,6 +13,7 @@ import { useToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../components/store/authStore';
 import { useTranslation } from '../../i18n/useTranslation';
 import { StockPilotAILogo } from '../../components/common/StockPilotAILogo';
+import { formatDateVN } from '../../utils/formatters';
 import {
   apiGetDecisionConfig,
   apiUpdateDecisionConfig,
@@ -1028,7 +1029,7 @@ export function SettingsPage() {
                                 </span>
                               </td>
                               <td style={{ padding: '12px', color: '#64748b', fontSize: 11 }}>
-                                {member.createdAt ? new Date(member.createdAt).toLocaleDateString(isEn ? 'en-US' : 'vi-VN') : '—'}
+                                {formatDateVN(member.createdAt)}
                               </td>
                               <td style={{ padding: '12px', textAlign: 'right' }}>
                                 {member.role === 'WAREHOUSE_STAFF' ? (
