@@ -12,6 +12,7 @@ import {
   apiGetReturns,
   apiCreateReturn,
 } from '../../services/inventoryService';
+import { useProductStore, broadcastProductChange } from './productStore';
 
 export const useInventoryStore = create((set, get) => ({
   // ─── Tồn kho hiện tại ───
@@ -73,6 +74,8 @@ export const useInventoryStore = create((set, get) => ({
     const result = await apiStockIn(payload);
     await get().fetchMovements();
     await get().fetchBalances();
+    useProductStore.setState({ lastFetchedAt: 0 });
+    broadcastProductChange('STOCK_IN', result);
     return result;
   },
 
@@ -81,6 +84,8 @@ export const useInventoryStore = create((set, get) => ({
     const result = await apiStockOut(payload);
     await get().fetchMovements();
     await get().fetchBalances();
+    useProductStore.setState({ lastFetchedAt: 0 });
+    broadcastProductChange('STOCK_OUT', result);
     return result;
   },
 
@@ -89,6 +94,8 @@ export const useInventoryStore = create((set, get) => ({
     const result = await apiAdjustStock(payload);
     await get().fetchMovements();
     await get().fetchBalances();
+    useProductStore.setState({ lastFetchedAt: 0 });
+    broadcastProductChange('STOCK_ADJUST', result);
     return result;
   },
 

@@ -603,7 +603,7 @@ export function PosPage() {
   };
 
   useEffect(() => {
-    loadProducts();
+    loadProducts({ force: true });
 
     // Tự động đồng bộ ngay khi trang Sản phẩm cập nhật (cùng cửa sổ hoặc khác tab)
     const handleSync = () => {
@@ -623,7 +623,7 @@ export function PosPage() {
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
-        loadProducts();
+        loadProducts({ force: true });
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);

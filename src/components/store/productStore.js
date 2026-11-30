@@ -139,7 +139,7 @@ export function normalizeProduct(p) {
   };
 }
 
-function broadcastProductChange(action, data) {
+export function broadcastProductChange(action, data) {
   if (typeof window === 'undefined') return;
   try {
     window.dispatchEvent(new CustomEvent('stockpilot_product_updated', { detail: { action, data } }));

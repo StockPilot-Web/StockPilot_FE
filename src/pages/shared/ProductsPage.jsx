@@ -1180,7 +1180,7 @@ export function ProductsPage() {
   const { toast } = useToast();
 
   useEffect(() => {
-    fetchProducts();
+    fetchProducts({ force: true });
 
     const handleSync = () => {
       fetchProducts({ force: true });
@@ -1199,7 +1199,7 @@ export function ProductsPage() {
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
-        fetchProducts();
+        fetchProducts({ force: true });
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);
@@ -1400,7 +1400,7 @@ export function ProductsPage() {
           <button
             className="pp-btn-refresh"
             onClick={() => {
-              fetchProducts();
+              fetchProducts({ force: true });
               toast({
                 type: "info",
                 title: t('refreshSuccessTitle', 'Làm mới thành công'),
