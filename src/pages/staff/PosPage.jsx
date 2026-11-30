@@ -1618,7 +1618,7 @@ export function PosPage() {
 
       {/* ─── RIGHT COLUMN: CATALOG + CHECKOUT (45%) ─── */}
       <div
-        className="w-full min-w-0 lg:w-[42%] 2xl:w-[740px] flex flex-col overflow-hidden shrink-0 rounded-2xl border border-white/80"
+        className="w-full min-w-0 lg:w-[42%] 2xl:w-185 flex flex-col overflow-hidden shrink-0 rounded-2xl border border-white/80"
         style={{ background: '#fff', boxShadow: '0 2px 12px rgb(0 0 0 / 0.06), 0 0 0 1px rgb(0 0 0 / 0.04)' }}
       >
         {/* Product Search */}
@@ -1778,7 +1778,7 @@ export function PosPage() {
                           {p.code || `SP${p.id}`}
                         </span>
                       </div>
-                      <p className={`text-xs sm:text-[13px] font-medium line-clamp-2 min-h-[2rem] sm:min-h-0 sm:line-clamp-1 leading-tight transition-colors ${
+                      <p className={`text-xs sm:text-[13px] font-medium line-clamp-2 min-h-8 sm:min-h-0 sm:line-clamp-1 leading-tight transition-colors ${
                         isOutOfStock
                           ? 'text-slate-400 line-through'
                           : 'text-slate-800 group-hover:text-blue-600'
@@ -1907,7 +1907,7 @@ export function PosPage() {
                   <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-500">{language === 'en' ? 'Order Details' : 'Chi tiết đơn hàng'}</span>
                   <span className="text-[10px] text-slate-400 font-medium">({activeTab.items.reduce((s, it) => s + it.quantity, 0)} {language === 'en' ? 'items' : 'sản phẩm'})</span>
                 </div>
-                <div className="divide-y max-h-[180px] overflow-y-auto" style={{ divideColor: 'hsl(214 25% 92%)' }}>
+                <div className="divide-y max-h-45 overflow-y-auto" style={{ divideColor: 'hsl(214 25% 92%)' }}>
                   {activeTab.items.map((it) => (
                     <div key={it.stockItemId} className="flex justify-between items-center px-3 py-1.5 text-xs">
                       <div className="min-w-0 pr-2">
