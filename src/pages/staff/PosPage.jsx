@@ -1658,12 +1658,12 @@ export function PosPage() {
 
         {/* Categories */}
         <div
-          className="pos-category-scroll px-3 py-2 border-b flex items-center gap-1.5 overflow-x-auto text-xs"
+          className="pos-category-scroll px-3 pr-4 py-2 border-b flex items-center gap-1.5 overflow-x-auto text-xs"
           style={{ background: 'hsl(214 30% 97%)', borderColor: 'hsl(214 25% 89%)' }}
         >
           <button
             onClick={() => setSelectedCategory('ALL')}
-            className={`px-2.5 py-1 rounded-full font-semibold whitespace-nowrap transition-all ${
+            className={`shrink-0 px-2.5 py-1 rounded-full font-semibold whitespace-nowrap transition-all ${
               selectedCategory === 'ALL'
                 ? 'bg-blue-600 text-white shadow-sm'
                 : 'bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:border-blue-300'
@@ -1675,7 +1675,7 @@ export function PosPage() {
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-2.5 py-1 rounded-full font-semibold whitespace-nowrap transition-all ${
+              className={`shrink-0 px-2.5 py-1 rounded-full font-semibold whitespace-nowrap transition-all ${
                 selectedCategory === cat
                   ? 'bg-blue-600 text-white shadow-sm'
                   : 'bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:border-blue-300'
@@ -1686,8 +1686,8 @@ export function PosPage() {
           ))}
         </div>
 
-        {/* Products Grid (3 Columns with Images exactly like user screenshot) */}
-        <div className="flex-1 overflow-y-auto p-3">
+        {/* Products Grid (3 Columns with Images on sm+, clean 2-col vertical cards on mobile) */}
+        <div className="flex-1 overflow-y-auto p-3 pb-20 sm:pb-3">
           {isLoadingProducts ? (
             <div className="h-full flex flex-col items-center justify-center gap-3">
               <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
@@ -1732,7 +1732,7 @@ export function PosPage() {
                       }
                       addItemToCart(p);
                     }}
-                    className={`relative p-2 rounded-xl border text-left flex items-center gap-2.5 transition-all group ${
+                    className={`relative p-2.5 sm:p-2 rounded-xl border text-left flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 transition-all group ${
                       isOutOfStock
                         ? 'bg-slate-50/80 border-slate-200 opacity-80 cursor-not-allowed select-none'
                         : inCart
@@ -1747,8 +1747,8 @@ export function PosPage() {
                       </span>
                     )}
 
-                    {/* Product Image on the Left */}
-                    <div className="relative w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-lg overflow-hidden bg-white border border-slate-100 p-0.5 flex items-center justify-center">
+                    {/* Product Image (top on mobile, left on sm+) */}
+                    <div className="relative w-full h-20 sm:w-16 sm:h-16 shrink-0 rounded-lg overflow-hidden bg-white border border-slate-100 p-1 sm:p-0.5 flex items-center justify-center">
                       {imgUrl && (
                         <img
                           src={imgUrl}
@@ -1760,43 +1760,38 @@ export function PosPage() {
                       <Package aria-hidden className={`w-7 h-7 text-slate-300 ${imgUrl ? 'hidden' : ''}`} />
                       {isOutOfStock && (
                         <div className="absolute bottom-0 inset-x-0 bg-red-600/90 py-0.5 flex items-center justify-center z-10">
-                          <span className="text-white text-[7.5px] sm:text-[8px] font-bold tracking-tight uppercase text-center leading-none">
+                          <span className="text-white text-[8px] font-bold tracking-tight uppercase text-center leading-none">
                             {isEn ? 'Out of stock' : 'Hết hàng'}
                           </span>
                         </div>
                       )}
                     </div>
 
-                    {/* Product Info on the Right */}
-                    <div className="flex-1 min-w-0 flex flex-col justify-center">
-                      <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
-                        <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded border leading-tight ${
+                    {/* Product Info */}
+                    <div className="flex-1 min-w-0 flex flex-col justify-center w-full">
+                      <div className="flex items-center gap-1.5 mb-1 sm:mb-0.5">
+                        <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded border leading-tight truncate max-w-full ${
                           isOutOfStock
                             ? 'text-slate-400 bg-slate-100 border-slate-200'
                             : 'text-blue-600 bg-blue-50 border-blue-200/60'
                         }`}>
                           {p.code || `SP${p.id}`}
                         </span>
-                        {isOutOfStock && (
-                          <span className="text-[9px] sm:text-[10px] font-bold text-red-600 bg-red-50 px-1 py-0.5 rounded border border-red-200/70 leading-none">
-                            {isEn ? 'Out of stock' : 'Hết hàng'}
-                          </span>
-                        )}
                       </div>
-                      <p className={`text-xs sm:text-[13px] font-medium line-clamp-1 leading-tight transition-colors ${
+                      <p className={`text-xs sm:text-[13px] font-medium line-clamp-2 min-h-[2rem] sm:min-h-0 sm:line-clamp-1 leading-tight transition-colors ${
                         isOutOfStock
                           ? 'text-slate-400 line-through'
                           : 'text-slate-800 group-hover:text-blue-600'
                       }`}>
                         {p.name}
                       </p>
-                      <div className="flex items-center justify-between mt-1">
+                      <div className="flex items-center justify-between gap-1 mt-1">
                         <p className={`text-xs sm:text-[13px] font-bold ${
                           isOutOfStock ? 'text-slate-400' : 'text-blue-600'
                         }`}>
                           {Number(price).toLocaleString('vi-VN')}
                         </p>
-                        <span className={`text-[10px] ${isOutOfStock ? 'text-red-500 font-bold' : 'text-slate-400 font-medium'}`}>
+                        <span className={`text-[10px] shrink-0 ${isOutOfStock ? 'text-red-500 font-bold' : 'text-slate-400 font-medium'}`}>
                           {isEn ? `Stock: ${Math.max(0, stock)}` : `Còn: ${Math.max(0, stock)}`}
                         </span>
                       </div>
