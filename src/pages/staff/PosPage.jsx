@@ -199,7 +199,7 @@ export function PosPage() {
   const momoTimerRef = useRef(null);
 
   // ── Scanner state ──────────────────────────────────────────────
-  const EXPO_CLOUD_URL = 'exp://u.expo.dev/d110abc6-8b30-4959-8df7-7528b7134272/group/5ab18b87-7aa2-45e1-a302-8f76bb00f56d';
+  const EXPO_CLOUD_URL = 'exp://u.expo.dev/d110abc6-8b30-4959-8df7-7528b7134272/group/5decd7cf-d656-425c-ba40-c35e5631264c';
   const isLocalWebHost =
     typeof window !== 'undefined' &&
     window.location &&
@@ -218,6 +218,7 @@ export function PosPage() {
       if (
         saved &&
         !saved.includes('?channel-name=production') &&
+        !saved.includes('5ab18b87-7aa2-45e1-a302-8f76bb00f56d') &&
         !saved.includes('dbc6ffad-fc29-4354-98cc-65ac1f04cf7f') &&
         !saved.includes('f2ae5d90-239f-45e3-8a72-0a1f8a2d9242') &&
         !saved.includes('e00500ee-9772-44d6-a7a4-c34e10b178e0') &&
@@ -233,6 +234,26 @@ export function PosPage() {
     } catch (_) {}
     return isLocalWebHost ? EXPO_LOCAL_URL : EXPO_CLOUD_URL;
   });
+
+  useEffect(() => {
+    if (isLocalWebHost) return;
+    let cancelled = false;
+    apiClient
+      .get('/scanner/expo-url')
+      .then((res) => {
+        const latestUrl = res?.data?.data?.url;
+        if (!cancelled && latestUrl) {
+          setExpoMetroUrl(latestUrl);
+          try {
+            localStorage.setItem(EXPO_STORAGE_KEY, latestUrl);
+          } catch (_) {}
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isLocalWebHost, expoQrOpen, EXPO_STORAGE_KEY]);
   const scannerStorageKey = user?.id ? `stockpilot_pos_scanner_code_${user.id}` : 'stockpilot_pos_scanner_code';
   const [showScannerCode, setShowScannerCode] = useState(false);
   const [scannerCode, setScannerCode] = useState(() => {
