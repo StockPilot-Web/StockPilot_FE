@@ -233,7 +233,7 @@ export function InventoryPage() {
     setSaving(true);
     try {
       await stockIn({ items: [{ stockItemId, quantity: Number(qty) }], note: note || (isEn ? 'Manual stock inflow' : 'Nhập kho thủ công') });
-      await fetchProducts();
+      await fetchProducts({ force: true });
       toast({
         type: 'success',
         title: isEn ? 'Stock received' : 'Nhập kho thành công',
@@ -271,7 +271,7 @@ export function InventoryPage() {
     setSaving(true);
     try {
       await stockOut({ items: [{ stockItemId, quantity: Number(qty) }], note: `${outReason}${note ? ': ' + note : ''}` });
-      await fetchProducts();
+      await fetchProducts({ force: true });
       toast({
         type: 'success',
         title: isEn ? 'Stock issued' : 'Xuất kho thành công',
@@ -301,7 +301,7 @@ export function InventoryPage() {
     setSaving(true);
     try {
       await stockAdjustment({ items: [{ stockItemId, countedQuantity: Number(qty) }], note: note || (isEn ? 'Inventory adjustment' : 'Điều chỉnh tồn kho') });
-      await fetchProducts();
+      await fetchProducts({ force: true });
       toast({
         type: 'success',
         title: isEn ? 'Adjustment completed' : 'Điều chỉnh thành công',
@@ -338,7 +338,7 @@ export function InventoryPage() {
       }
       if (items.length === 0) throw new Error(isEn ? 'Could not retrieve stock item ID for selected products' : 'Không lấy được stockItemId cho sản phẩm đã chọn');
       await stockAdjustment({ items, note: isEn ? 'Physical stocktake audit' : 'Kiểm kê kho thực tế' });
-      await fetchProducts();
+      await fetchProducts({ force: true });
       setTakeCounts({});
       toast({
         type: 'success',
@@ -375,7 +375,7 @@ export function InventoryPage() {
               <FileUp style={{ width: 13, height: 13 }} /> {isEn ? 'Import from file' : 'Nhập từ file'}
             </Link>
           )}
-          <button className="inv-btn-primary" onClick={async () => { await fetchProducts(); await fetchMovements({ limit: 50 }); toast({ type: 'info', title: isEn ? 'Refreshed' : 'Đã làm mới', message: isEn ? 'Inventory data updated.' : 'Dữ liệu kho đã được cập nhật.' }); }}>
+          <button className="inv-btn-primary" onClick={async () => { await fetchProducts({ force: true }); await fetchMovements({ limit: 50 }); toast({ type: 'info', title: isEn ? 'Refreshed' : 'Đã làm mới', message: isEn ? 'Inventory data updated.' : 'Dữ liệu kho đã được cập nhật.' }); }}>
             <RefreshCw style={{ width: 13, height: 13 }} /> {isEn ? 'Refresh' : 'Làm mới'}
           </button>
         </div>
