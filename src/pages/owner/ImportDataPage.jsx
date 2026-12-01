@@ -11,6 +11,7 @@ import {
   parseCsv, buildTemplateCsv, findCostSheet, buildCostLookup, applyCostLookup,
 } from '../../lib/spreadsheetImport';
 import { apiPreviewProductImport, apiCommitProductImport, apiPreviewSalesImport, apiCommitSalesImport } from '../../services/importService';
+import { useProductStore, broadcastProductChange } from '../../components/store/productStore';
 import { adminStyles as ui } from '../admin/adminStyles';
 
 const SALES_BATCH = 5000;
@@ -486,6 +487,14 @@ export function ImportDataPage() {
             : `Đã nhập ${preview.valid.toLocaleString('vi-VN')} dòng lịch sử bán hàng.`
         );
       }
+      useProductStore.setState({ lastFetchedAt: 0 });
+      useProductStore.getState().fetchProducts({ force: true }).catch(() => {});
+      broadcastProductChange('IMPORT', { kind });
+      try {
+        const bc = new BroadcastChannel('stockpilot_channel');
+        bc.postMessage({ type: 'ORDERS_UPDATED' });
+        bc.close();
+      } catch (_) {}
       toast({ type: 'success', title: isEn ? 'Data imported successfully' : 'Nhập dữ liệu thành công' });
     } catch (err) {
       toast({

@@ -114,13 +114,12 @@ function renderChatMessage(text, isUser) {
                     {block.headers.map((h, hIdx) => (
                       <th
                         key={hIdx}
-                        className={`px-2.5 py-1.5 font-bold ${
-                          block.alignments[hIdx] === 'center'
-                            ? 'text-center'
-                            : block.alignments[hIdx] === 'right'
+                        className={`px-2.5 py-1.5 font-bold ${block.alignments[hIdx] === 'center'
+                          ? 'text-center'
+                          : block.alignments[hIdx] === 'right'
                             ? 'text-right'
                             : 'text-left'
-                        }`}
+                          }`}
                       >
                         {parseInline(h)}
                       </th>
@@ -133,13 +132,12 @@ function renderChatMessage(text, isUser) {
                       {row.map((cell, cIdx) => (
                         <td
                           key={cIdx}
-                          className={`px-2.5 py-1.5 whitespace-nowrap ${
-                            block.alignments[cIdx] === 'center'
-                              ? 'text-center'
-                              : block.alignments[cIdx] === 'right'
+                          className={`px-2.5 py-1.5 whitespace-nowrap ${block.alignments[cIdx] === 'center'
+                            ? 'text-center'
+                            : block.alignments[cIdx] === 'right'
                               ? 'text-right'
                               : 'text-left'
-                          }`}
+                            }`}
                         >
                           {parseInline(cell)}
                         </td>
@@ -239,22 +237,22 @@ export function AIChatBox() {
         id: 'welcome-1',
         sender: 'ai',
         text: isEn
-          ? "Hello! I am your Pilot AI Assistant 🤖. I can help check low-stock items, analyze dead inventory risks, or recommend optimal pricing. What would you like to explore today?"
-          : 'Xin chào! Tôi là Trợ lý Pilot AI của StockPilot 🤖. Tôi có thể giúp bạn kiểm tra mặt hàng sắp hết kho, phân tích rủi ro đọng vốn, hoặc đề xuất giá bán tối ưu. Bạn muốn tra cứu gì hôm nay?',
+          ? "Hello! I am your Pilot AI Assistant . I can help check low-stock items, analyze dead inventory risks, or recommend optimal pricing. What would you like to explore today?"
+          : 'Xin chào! Tôi là Trợ lý Pilot AI của StockPilot . Tôi có thể giúp bạn kiểm tra mặt hàng sắp hết kho, phân tích rủi ro đọng vốn, hoặc đề xuất giá bán tối ưu. Bạn muốn tra cứu gì hôm nay?',
         timestamp: isEn ? 'Just now' : 'Vừa xong',
         suggestions: isEn
           ? [
-              'Which items are low in stock?',
-              'Overstock & capital risk alert',
-              'Inventory summary today',
-              'Price optimization advice'
-            ]
+            'Which items are low in stock?',
+            'Overstock & capital risk alert',
+            'Inventory summary today',
+            'Price optimization advice'
+          ]
           : [
-              'Hàng nào sắp hết kho?',
-              'Cảnh báo rủi ro đọng vốn',
-              'Tổng quan tồn kho hôm nay',
-              'Đề xuất tối ưu giá bán'
-            ]
+            'Hàng nào sắp hết kho?',
+            'Cảnh báo rủi ro đọng vốn',
+            'Tổng quan tồn kho hôm nay',
+            'Đề xuất tối ưu giá bán'
+          ]
       }
     ]);
   }, [isEn]);
@@ -334,11 +332,6 @@ export function AIChatBox() {
       setIsTyping(false);
     }
     setMessages((prev) => [...prev, aiMsg]);
-
-    // Tự động phát âm thanh ngay lập tức
-    if (autoSpeakEnabled && aiMsg.text) {
-      speak(aiMsg.text, aiMsg.id);
-    }
   };
 
   const handleKeyDown = (e) => {
@@ -369,7 +362,7 @@ export function AIChatBox() {
       {/* ========================================================================= */}
       {isOpen && (
         <div className="fixed bottom-20 right-4 sm:right-6 w-[calc(100vw-2rem)] max-w-102.5 h-137.5 max-h-[82vh] bg-white rounded-3xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.3),0_0_0_1px_rgba(0,0,0,0.06)] border border-slate-200/80 flex flex-col overflow-hidden z-50 animate-in fade-in slide-in-from-bottom-6 zoom-in-95 duration-200">
-          
+
           {/* Header */}
           <div className="p-3.5 bg-linear-to-r from-blue-600 via-blue-700 to-indigo-700 text-white flex items-center justify-between shadow-xs">
             <div className="flex items-center gap-2.5">
@@ -427,11 +420,10 @@ export function AIChatBox() {
                   )}
 
                   <div
-                    className={`min-w-0 max-w-full p-3 text-xs leading-relaxed rounded-2xl shadow-2xs wrap-break-word ${
-                      msg.sender === 'user'
-                        ? 'bg-blue-600 text-white rounded-br-xs font-medium'
-                        : 'flex-1 bg-white text-slate-800 rounded-bl-xs border border-slate-200/80'
-                    }`}
+                    className={`min-w-0 max-w-full p-3 text-xs leading-relaxed rounded-2xl shadow-2xs wrap-break-word ${msg.sender === 'user'
+                      ? 'bg-blue-600 text-white rounded-br-xs font-medium'
+                      : 'flex-1 bg-white text-slate-800 rounded-bl-xs border border-slate-200/80'
+                      }`}
                   >
                     <div className="min-w-0">
                       {renderChatMessage(msg.text, msg.sender === 'user')}
@@ -460,27 +452,6 @@ export function AIChatBox() {
 
                 <span className="flex items-center gap-1.5 text-[10px] text-slate-400 mt-1 px-1">
                   {msg.timestamp}
-
-                  {msg.sender === 'ai' && voiceSupported.tts && (
-                    <button
-                      type="button"
-                      onClick={() => speak(msg.text, msg.id || msg.timestamp)}
-                      className="hover:text-blue-600 text-slate-400 ml-1 p-0.5 cursor-pointer inline-flex items-center gap-0.5"
-                      title={isSpeaking && speakingMessageId === (msg.id || msg.timestamp) ? (isEn ? "Stop" : "Dừng đọc") : (isEn ? "Read" : "Đọc bằng giọng nói")}
-                    >
-                      {isSpeaking && speakingMessageId === (msg.id || msg.timestamp) ? (
-                        <>
-                          <VolumeX className="w-3 h-3 text-blue-600" />
-                          <span className="text-blue-600 font-bold">{isEn ? 'Stop' : 'Dừng'}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Volume2 className="w-3 h-3" />
-                          <span>{isEn ? 'Listen' : 'Đọc'}</span>
-                        </>
-                      )}
-                    </button>
-                  )}
                 </span>
 
                 {/* Suggestions Pills from AI */}
@@ -565,39 +536,19 @@ export function AIChatBox() {
                     ? (voiceInterimText ? `"${voiceInterimText}"` : (isEn ? 'Listening...' : 'Đang Lắng Nghe...'))
                     : (isEn ? 'Ask AI about inventory, pricing, stock levels...' : 'Hỏi AI về tồn kho, giá bán, nhập hàng...')
                 }
-                className={`flex-1 text-slate-900 placeholder:text-purple-600 text-xs px-3.5 py-2.5 rounded-xl border focus:bg-white focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 focus:outline-none transition-all font-medium ${
-                  isListening ? 'bg-purple-50 border-purple-300 ring-2 ring-purple-300/30 font-semibold text-purple-700' : 'bg-slate-100 border-slate-200'
-                }`}
-              />
-
-              {voiceSupported.tts && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isSpeaking) stopSpeaking();
-                    setAutoSpeakEnabled(!autoSpeakEnabled);
-                  }}
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all cursor-pointer ${
-                    autoSpeakEnabled
-                      ? 'bg-blue-50 text-blue-600 hover:bg-blue-100'
-                      : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
+                className={`flex-1 text-slate-900 placeholder:text-purple-600 text-xs px-3.5 py-2.5 rounded-xl border focus:bg-white focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 focus:outline-none transition-all font-medium ${isListening ? 'bg-purple-50 border-purple-300 ring-2 ring-purple-300/30 font-semibold text-purple-700' : 'bg-slate-100 border-slate-200'
                   }`}
-                  title={autoSpeakEnabled ? (isEn ? 'Voice read-out: ON' : 'Tự động đọc giọng nói: BẬT') : (isEn ? 'Voice read-out: OFF' : 'Tự động đọc giọng nói: TẮT')}
-                >
-                  {autoSpeakEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-                </button>
-              )}
+              />
 
               {voiceSupported.stt && (
                 <button
                   type="button"
                   onClick={handleToggleVoice}
                   disabled={isTyping || isTranscribing}
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all cursor-pointer relative ${
-                    isListening
-                      ? 'bg-purple-600 hover:bg-purple-700 text-white animate-pulse shadow-md shadow-purple-500/30 ring-2 ring-purple-400/50'
-                      : 'bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600'
-                  }`}
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all cursor-pointer relative ${isListening
+                    ? 'bg-purple-600 hover:bg-purple-700 text-white animate-pulse shadow-md shadow-purple-500/30 ring-2 ring-purple-400/50'
+                    : 'bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600'
+                    }`}
                   title={isListening ? (isEn ? 'Listening... Click to send' : 'Đang Lắng Nghe... Bấm để gửi') : (isEn ? 'Voice query (Groq Whisper AI)' : 'Hỏi bằng giọng nói (Groq Whisper AI)')}
                 >
                   <Mic className="w-4 h-4" />
@@ -625,11 +576,10 @@ export function AIChatBox() {
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className={`group flex items-center justify-center gap-1.5 sm:gap-2 w-11 h-11 sm:w-auto sm:h-auto sm:px-3.5 sm:py-2 rounded-full shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer select-none active:scale-95 ${
-            isOpen
-              ? 'bg-slate-900 text-white shadow-slate-900/30 ring-2 ring-slate-800'
-              : 'bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-blue-500/25 hover:scale-102'
-          }`}
+          className={`group flex items-center justify-center gap-1.5 sm:gap-2 w-11 h-11 sm:w-auto sm:h-auto sm:px-3.5 sm:py-2 rounded-full shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer select-none active:scale-95 ${isOpen
+            ? 'bg-slate-900 text-white shadow-slate-900/30 ring-2 ring-slate-800'
+            : 'bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-blue-500/25 hover:scale-102'
+            }`}
           title={
             isOpen
               ? (isEn ? 'Close AI Assistant' : 'Đóng Trợ lý AI')

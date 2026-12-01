@@ -171,7 +171,22 @@ export function CategoriesPage() {
   const [sortDir, setSortDir] = useState('desc');
 
   useEffect(() => {
-    fetchProducts();
+    fetchProducts({ force: true });
+    const handleSync = () => fetchProducts({ force: true });
+    window.addEventListener('stockpilot_product_updated', handleSync);
+    let bc = null;
+    try {
+      bc = new BroadcastChannel('stockpilot_channel');
+      bc.onmessage = (event) => {
+        if (event.data?.type === 'PRODUCTS_UPDATED') {
+          fetchProducts({ force: true });
+        }
+      };
+    } catch (_) {}
+    return () => {
+      window.removeEventListener('stockpilot_product_updated', handleSync);
+      if (bc) bc.close();
+    };
   }, []);
 
   // Compute stats per category

@@ -11,6 +11,8 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { useToast } from '../../components/common/Toast';
 import { cn } from '../../components/lib/utils';
 import { useEnterSearch } from '../../hooks/useEnterSearch';
+import { formatVND, formatDateVN } from '../../utils/formatters';
+import { ErrorState } from '../../components/common/StandardUI';
 
 export function StaffPage() {
   const { user } = useAuthStore();
@@ -20,6 +22,7 @@ export function StaffPage() {
 
   const [staffList, setStaffList] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
   const { draft: searchDraft, query: searchQuery, setDraft: setSearchDraft, apply: applySearch, clear: clearSearch } = useEnterSearch();
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'locked'
   const [roleFilter, setRoleFilter] = useState('all'); // 'all' | 'SHOP_OWNER' | 'STAFF'
@@ -63,6 +66,7 @@ export function StaffPage() {
 
   const fetchStaff = async () => {
     setLoading(true);
+    setFetchError(null);
     try {
       const data = await apiGetStaffList();
       setStaffList(data || []);
@@ -78,10 +82,12 @@ export function StaffPage() {
       });
     } catch (err) {
       console.error('Failed to load staff list:', err);
+      const errMsg = err?.response?.data?.error?.message || err?.message || (isEn ? 'Failed to load staff list' : 'Không thể tải danh sách nhân viên');
+      setFetchError(errMsg);
       toast({
         type: 'error',
         title: isEn ? 'Failed to load staff' : 'Lỗi tải danh sách nhân viên',
-        message: err?.response?.data?.error?.message || err?.message || 'Error',
+        message: errMsg,
       });
     } finally {
       setLoading(false);
@@ -268,7 +274,7 @@ export function StaffPage() {
         s.isActive ? (isEn ? 'Active' : 'Hoạt động') : (isEn ? 'Locked' : 'Tạm khóa'),
         s.completedOrdersCount || 0,
         s.totalAmountPaid || 0,
-        s.createdAt ? new Date(s.createdAt).toLocaleDateString('vi-VN') : '',
+        s.createdAt ? formatDateVN(s.createdAt) : '',
       ]);
 
       const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
@@ -294,14 +300,6 @@ export function StaffPage() {
         message: isEn ? 'Could not generate CSV file.' : 'Không thể xuất danh sách nhân viên.',
       });
     }
-  };
-
-  // Format currency VND
-  const formatVND = (amount) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND',
-    }).format(Number(amount || 0));
   };
 
   // Helper format Staff ID: NV-001, NV-002...
@@ -656,6 +654,17 @@ export function StaffPage() {
                         <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
                         <span>{isEn ? 'Loading staff roster...' : 'Đang tải danh sách nhân viên...'}</span>
                       </div>
+                    </td>
+                  </tr>
+                ) : fetchError && staffList.length === 0 ? (
+                  <tr>
+                    <td colSpan={8}>
+                      <ErrorState
+                        title={isEn ? 'Unable to load staff list' : 'Không thể tải danh sách nhân viên'}
+                        message={fetchError}
+                        onRetry={fetchStaff}
+                        retryLabel={isEn ? 'Retry' : 'Thử lại'}
+                      />
                     </td>
                   </tr>
                 ) : paginatedStaff.length === 0 ? (

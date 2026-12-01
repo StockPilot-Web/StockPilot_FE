@@ -20,6 +20,8 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { useAuthStore } from '../../components/store/authStore';
 import { isOwner } from '../../config/permissions.config';
 import { RevenueThresholdCard } from '../../features/tax-support/components/RevenueThresholdCard';
+import { formatVND } from '../../utils/formatters';
+import { ErrorState } from '../../components/common/StandardUI';
 
 function getDaysInMonth(year, monthIndex) {
   return new Date(year, monthIndex + 1, 0).getDate();
@@ -29,10 +31,6 @@ function getFirstDayOfWeekVN(year, monthIndex) {
   const day = new Date(year, monthIndex, 1).getDay();
   return (day + 6) % 7; // Monday = 0, Sunday = 6
 }
-
-// Format currency VND
-const formatVND = (n) =>
-  new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(n ?? 0);
 
 // Compact VND formatting (e.g. 72k, 1.200tr, 1.200 tỷ)
 const formatCompactVND = (n) => {
@@ -94,6 +92,7 @@ export function ProductionDashboard() {
     return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   });
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [metricsError, setMetricsError] = useState(null);
 
   const getCustomRange = (mode = customFilterMode, dayStr = selectedCustomDate, monthStr = selectedCustomMonth) => {
     if (mode === 'day') {
@@ -122,6 +121,7 @@ export function ProductionDashboard() {
     monthStr = selectedCustomMonth
   ) => {
     try {
+      setMetricsError(null);
       let params = {};
       if (range === 'custom') {
         const { from, to } = getCustomRange(mode, dayStr, monthStr);
@@ -136,6 +136,7 @@ export function ProductionDashboard() {
       setLastUpdated(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
     } catch (err) {
       console.error('Dashboard fetch error:', err);
+      setMetricsError(err?.response?.data?.error?.message || err?.message || (isEn ? 'Unable to load dashboard metrics' : 'Không thể tải dữ liệu tổng quan'));
     } finally {
       setLoadingMetrics(false);
       setIsRefreshing(false);
@@ -399,6 +400,19 @@ export function ProductionDashboard() {
           <RefreshCw className="w-8 h-8 text-blue-500 animate-spin" />
           <p className="text-slate-500 text-sm font-medium">Đang tải dữ liệu dashboard...</p>
         </div>
+      </div>
+    );
+  }
+
+  if (metricsError && !metrics) {
+    return (
+      <div className="w-full max-w-2xl mx-auto mt-10 bg-white rounded-2xl border border-red-200 shadow-xs">
+        <ErrorState
+          title={isEn ? 'Unable to load dashboard' : 'Không thể tải dữ liệu tổng quan'}
+          message={metricsError}
+          onRetry={() => fetchMetrics(timeRange, customFilterMode, selectedCustomDate, selectedCustomMonth)}
+          retryLabel={isEn ? 'Retry' : 'Thử lại'}
+        />
       </div>
     );
   }

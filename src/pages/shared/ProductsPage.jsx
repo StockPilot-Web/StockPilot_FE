@@ -16,6 +16,8 @@ import { useTranslation } from "../../i18n/useTranslation";
 import { uploadImageToCloudinary, uploadBase64ToCloudinary } from "../../services/uploadService";
 import { RedLightningLogo } from "../../components/common/RedLightningLogo";
 import { useEnterSearch } from '../../hooks/useEnterSearch';
+import { formatVND as sharedFormatVND } from '../../utils/formatters';
+import { ErrorState } from '../../components/common/StandardUI';
 
 function safeNum(val) {
   if (val === null || val === undefined) return 0;
@@ -32,7 +34,7 @@ function safeNum(val) {
 }
 
 function formatVND(val) {
-  return safeNum(val).toLocaleString("vi-VN") + " ₫";
+  return sharedFormatVND(safeNum(val));
 }
 
 function getCategoryBadge(category, isEn = false) {
@@ -1175,11 +1177,11 @@ export function ProductsPage() {
   const canSeeCost = canViewCostPrice(user?.role);
   const canDelete = canDeleteProduct(user?.role);
 
-  const { products, deleteProduct, updateProduct, toggleProductStatus, fetchProducts, isLoading } = useProductStore();
+  const { products, deleteProduct, updateProduct, toggleProductStatus, fetchProducts, isLoading, error: productsError } = useProductStore();
   const { toast } = useToast();
 
   useEffect(() => {
-    fetchProducts();
+    fetchProducts({ force: true });
 
     const handleSync = () => {
       fetchProducts({ force: true });
@@ -1198,7 +1200,7 @@ export function ProductsPage() {
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
-        fetchProducts();
+        fetchProducts({ force: true });
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);
@@ -1399,7 +1401,7 @@ export function ProductsPage() {
           <button
             className="pp-btn-refresh"
             onClick={() => {
-              fetchProducts();
+              fetchProducts({ force: true });
               toast({
                 type: "info",
                 title: t('refreshSuccessTitle', 'Làm mới thành công'),
@@ -1568,10 +1570,32 @@ export function ProductsPage() {
       </div>
 
       {/* ─── Product Listing ─── */}
+      {productsError && products.length > 0 && (
+        <div style={{ marginBottom: 12, padding: "10px 14px", borderRadius: 12, border: "1px solid #fecaca", background: "#fef2f2", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: 12.5, color: "#b91c1c" }}>
+          <span>{productsError}</span>
+          <button
+            type="button"
+            onClick={() => fetchProducts({ force: true })}
+            style={{ padding: "4px 10px", borderRadius: 8, border: "1px solid #fecaca", background: "#ffffff", color: "#b91c1c", fontWeight: 700, cursor: "pointer" }}
+          >
+            {isEn ? 'Retry' : 'Thử lại'}
+          </button>
+        </div>
+      )}
+
       {isLoading ? (
         <div style={{ textAlign: "center", padding: 60, color: "#64748b" }}>
           <RefreshCw className="pp-spin" style={{ width: 28, height: 28, margin: "0 auto 12px" }} />
           <p style={{ fontWeight: 600 }}>{t('syncingInventory', 'Đang đồng bộ dữ liệu kho hàng...')}</p>
+        </div>
+      ) : productsError && products.length === 0 ? (
+        <div className="pp-empty-box">
+          <ErrorState
+            title={isEn ? 'Unable to load products' : 'Không thể tải danh sách sản phẩm'}
+            message={productsError}
+            onRetry={() => fetchProducts({ force: true })}
+            retryLabel={isEn ? 'Retry' : 'Thử lại'}
+          />
         </div>
       ) : filteredProducts.length === 0 ? (
         <div className="pp-empty-box">

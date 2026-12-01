@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { apiClient } from '../../lib/apiClient';
+import { useProductStore, broadcastProductChange } from './productStore';
 
 export const usePricingStore = create((set, get) => ({
   recommendations: [],
@@ -109,6 +110,8 @@ export const usePricingStore = create((set, get) => ({
         ),
       }));
       await get().fetchRecommendations();
+      useProductStore.setState({ lastFetchedAt: 0 });
+      broadcastProductChange('PRICE_ACCEPTED', { id });
     } catch (err) {
       console.error('Error accepting recommendation:', err);
       throw err;
@@ -124,6 +127,8 @@ export const usePricingStore = create((set, get) => ({
         ),
       }));
       await get().fetchRecommendations();
+      useProductStore.setState({ lastFetchedAt: 0 });
+      broadcastProductChange('PRICE_ACCEPTED', { id });
     } catch (err) {
       console.error('Error rejecting recommendation:', err);
       throw err;
@@ -151,6 +156,8 @@ export const usePricingStore = create((set, get) => ({
         ),
       }));
       await get().fetchRecommendations();
+      useProductStore.setState({ lastFetchedAt: 0 });
+      broadcastProductChange('PRICE_ACCEPTED', { id });
     } catch (err) {
       console.error('Error modifying recommendation:', err);
       throw err;
@@ -165,6 +172,8 @@ export const usePricingStore = create((set, get) => ({
     try {
       await apiClient.post('/decision-engine/recalculate');
       await get().fetchRecommendations();
+      useProductStore.setState({ lastFetchedAt: 0 });
+      broadcastProductChange('PRICE_ACCEPTED', { id });
     } catch (err) {
       console.error('Error recalculating pricing engine:', err);
     } finally {

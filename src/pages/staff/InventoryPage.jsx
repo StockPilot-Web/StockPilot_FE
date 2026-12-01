@@ -12,14 +12,15 @@ import { canViewCostPrice, normalizeRole } from '../../config/permissions.config
 import { Link } from 'react-router-dom';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useEnterSearch } from '../../hooks/useEnterSearch';
+import { formatVND, formatDateTimeVN } from '../../utils/formatters';
+import { ErrorState } from '../../components/common/StandardUI';
 
 /* ─────────────────────────── helpers ─────────────────────────── */
 function fmtVND(n) {
-  return Number(n || 0).toLocaleString('vi-VN') + ' ₫';
+  return formatVND(n);
 }
 function fmtDate(d, isEn = false) {
-  if (!d) return '—';
-  return new Date(d).toLocaleString(isEn ? 'en-US' : 'vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+  return formatDateTimeVN(d, { isEn });
 }
 function formatMovementNote(note, isEn = false) {
   if (!note || !isEn) return note || '—';
@@ -142,8 +143,8 @@ export function InventoryPage() {
   const { language } = useTranslation();
   const isEn = language === 'en';
   const canSeeCost = canViewCostPrice(user?.role);
-  const { products, fetchProducts } = useProductStore();
-  const { movements, stockIn, stockOut, stockAdjustment, fetchMovements, fetchBalances, isLoading } = useInventoryStore();
+  const { products, fetchProducts, isLoading: productsLoading, error: productsError } = useProductStore();
+  const { movements, stockIn, stockOut, stockAdjustment, fetchMovements, fetchBalances, isLoading, error: inventoryError } = useInventoryStore();
 
   /* load */
   useEffect(() => {
@@ -233,7 +234,7 @@ export function InventoryPage() {
     setSaving(true);
     try {
       await stockIn({ items: [{ stockItemId, quantity: Number(qty) }], note: note || (isEn ? 'Manual stock inflow' : 'Nhập kho thủ công') });
-      await fetchProducts();
+      await fetchProducts({ force: true });
       toast({
         type: 'success',
         title: isEn ? 'Stock received' : 'Nhập kho thành công',
@@ -271,7 +272,7 @@ export function InventoryPage() {
     setSaving(true);
     try {
       await stockOut({ items: [{ stockItemId, quantity: Number(qty) }], note: `${outReason}${note ? ': ' + note : ''}` });
-      await fetchProducts();
+      await fetchProducts({ force: true });
       toast({
         type: 'success',
         title: isEn ? 'Stock issued' : 'Xuất kho thành công',
@@ -301,7 +302,7 @@ export function InventoryPage() {
     setSaving(true);
     try {
       await stockAdjustment({ items: [{ stockItemId, countedQuantity: Number(qty) }], note: note || (isEn ? 'Inventory adjustment' : 'Điều chỉnh tồn kho') });
-      await fetchProducts();
+      await fetchProducts({ force: true });
       toast({
         type: 'success',
         title: isEn ? 'Adjustment completed' : 'Điều chỉnh thành công',
@@ -338,7 +339,7 @@ export function InventoryPage() {
       }
       if (items.length === 0) throw new Error(isEn ? 'Could not retrieve stock item ID for selected products' : 'Không lấy được stockItemId cho sản phẩm đã chọn');
       await stockAdjustment({ items, note: isEn ? 'Physical stocktake audit' : 'Kiểm kê kho thực tế' });
-      await fetchProducts();
+      await fetchProducts({ force: true });
       setTakeCounts({});
       toast({
         type: 'success',
@@ -375,7 +376,7 @@ export function InventoryPage() {
               <FileUp style={{ width: 13, height: 13 }} /> {isEn ? 'Import from file' : 'Nhập từ file'}
             </Link>
           )}
-          <button className="inv-btn-primary" onClick={async () => { await fetchProducts(); await fetchMovements({ limit: 50 }); toast({ type: 'info', title: isEn ? 'Refreshed' : 'Đã làm mới', message: isEn ? 'Inventory data updated.' : 'Dữ liệu kho đã được cập nhật.' }); }}>
+          <button className="inv-btn-primary" onClick={async () => { await fetchProducts({ force: true }); await fetchMovements({ limit: 50 }); toast({ type: 'info', title: isEn ? 'Refreshed' : 'Đã làm mới', message: isEn ? 'Inventory data updated.' : 'Dữ liệu kho đã được cập nhật.' }); }}>
             <RefreshCw style={{ width: 13, height: 13 }} /> {isEn ? 'Refresh' : 'Làm mới'}
           </button>
         </div>
@@ -470,7 +471,20 @@ export function InventoryPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredProducts.length === 0 ? (
+                  {productsLoading && products.length === 0 ? (
+                    <tr><td colSpan={canSeeCost ? 8 : 6} style={{ textAlign: 'center', padding: 40, color: '#64748b' }}>{isEn ? 'Loading inventory...' : 'Đang tải tồn kho...'}</td></tr>
+                  ) : productsError && products.length === 0 ? (
+                    <tr>
+                      <td colSpan={canSeeCost ? 8 : 6}>
+                        <ErrorState
+                          title={isEn ? 'Unable to load inventory' : 'Không thể tải dữ liệu tồn kho'}
+                          message={productsError}
+                          onRetry={() => fetchProducts({ force: true })}
+                          retryLabel={isEn ? 'Retry' : 'Thử lại'}
+                        />
+                      </td>
+                    </tr>
+                  ) : filteredProducts.length === 0 ? (
                     <tr><td colSpan={canSeeCost ? 8 : 6} style={{ textAlign: 'center', padding: 40, color: '#94a3b8' }}>{isEn ? 'No matching products found' : 'Không có sản phẩm nào phù hợp'}</td></tr>
                   ) : filteredProducts.map(p => {
                     const isOut  = p.stock === 0;
@@ -544,6 +558,13 @@ export function InventoryPage() {
                 <RefreshCw className="spin" style={{ width: 16, height: 16 }} />
                 {isEn ? 'Loading history...' : 'Đang tải lịch sử...'}
               </div>
+            ) : inventoryError && movements.length === 0 ? (
+              <ErrorState
+                title={isEn ? 'Unable to load stock movements' : 'Không thể tải lịch sử xuất nhập'}
+                message={inventoryError}
+                onRetry={() => fetchMovements({ limit: 50 })}
+                retryLabel={isEn ? 'Retry' : 'Thử lại'}
+              />
             ) : movements.length === 0 ? (
               <div className="inv-empty">
                 <BarChart3 className="inv-empty-icon" />

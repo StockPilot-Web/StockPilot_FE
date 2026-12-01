@@ -506,7 +506,7 @@ export function OrdersPage() {
 
         loadOrders(activeTab, currentPage, searchQuery, customFilterMode, selectedCustomDate, selectedCustomMonth),
 
-        fetchProducts(),
+        fetchProducts({ force: true }),
 
       ]);
 
@@ -558,7 +558,7 @@ export function OrdersPage() {
 
       loadOrders();
 
-      fetchProducts();
+      fetchProducts({ force: true });
 
     };
 
@@ -578,7 +578,7 @@ export function OrdersPage() {
 
           loadOrders();
 
-          fetchProducts();
+          fetchProducts({ force: true });
 
         }
 
@@ -594,7 +594,7 @@ export function OrdersPage() {
 
         loadOrders();
 
-        fetchProducts();
+        fetchProducts({ force: true });
 
       }
 
@@ -1312,7 +1312,7 @@ export function OrdersPage() {
 
       loadOrders('TODAY', 1, searchQuery);
 
-      fetchProducts();
+      fetchProducts({ force: true });
 
     } catch (err) {
 
@@ -1348,7 +1348,7 @@ export function OrdersPage() {
 
       loadOrders('TODAY', 1, searchQuery);
 
-      fetchProducts();
+      fetchProducts({ force: true });
 
     } catch (err) {
 
@@ -1446,7 +1446,7 @@ export function OrdersPage() {
 
       loadOrders(activeTab, pagination?.page || 1, searchQuery);
 
-      fetchProducts();
+      fetchProducts({ force: true });
 
 
 
@@ -1508,7 +1508,7 @@ export function OrdersPage() {
 
       loadOrders(activeTab, pagination?.page || 1, searchQuery);
 
-      fetchProducts();
+      fetchProducts({ force: true });
 
 
 
@@ -1584,7 +1584,7 @@ export function OrdersPage() {
 
       loadOrders('TODAY', 1, searchQuery);
 
-      fetchProducts();
+      fetchProducts({ force: true });
 
 
 
@@ -1692,7 +1692,7 @@ export function OrdersPage() {
 
       loadOrders('TODAY', 1, '');
 
-      fetchProducts();
+      fetchProducts({ force: true });
 
     } catch (err) {
 

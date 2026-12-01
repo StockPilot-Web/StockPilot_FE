@@ -6,7 +6,6 @@ import React from 'react';
  */
 export function StockPilotAILogo({
   size = 'md',
-  variant = 'transparent',
   className = '',
   style = {},
   alt = 'Pilot AI Logo',
@@ -32,12 +31,6 @@ export function StockPilotAILogo({
         ...style,
       }}
       loading="eager"
-      onError={(e) => {
-        // Fallback to square if transparent not found
-        if (variant === 'transparent') {
-          e.target.src = '/stockpilot-ai-logo.png';
-        }
-      }}
     />
   );
 }

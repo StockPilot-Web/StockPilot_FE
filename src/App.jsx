@@ -1,46 +1,58 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { useEffect, Component } from 'react';
-import { useUIStore } from './components/store/uiStore';
+import { useEffect, Component, lazy, Suspense } from 'react';
 import { useAuthStore } from './components/store/authStore';
 import { MainLayout } from './components/layout/MainLayout';
 import { AuthLayout } from './components/layout/AuthLayout';
 // Landing Page
 import { LandingPage } from './pages/LandingPage';
-
-// Shared Pages (Dùng chung / Auth)
-import { LoginPage } from './pages/shared/LoginPage';
-import { RegisterPage } from './pages/shared/RegisterPage';
-import { ForgotPasswordPage } from './pages/shared/ForgotPasswordPage';
-import { DashboardPage } from './pages/shared/DashboardPage';
-import { ProductsPage } from './pages/shared/ProductsPage';
-import { CategoriesPage } from './pages/shared/CategoriesPage';
-import { AlertsPage } from './pages/shared/AlertsPage';
-import { AIAssistantPage } from './pages/shared/AIAssistantPage';
-
-// Owner Pages (Chủ shop)
-import { OrdersPage } from './pages/owner/OrdersPage';
-import { PricingPage } from './pages/owner/PricingPage';
-import { AnalyticsPage } from './pages/owner/AnalyticsPage';
-import { SettingsPage } from './pages/owner/SettingsPage';
-import { StaffPage } from './pages/owner/StaffPage';
-
-// Staff Pages (Nhân viên)
-import { PosPage } from './pages/staff/PosPage';
-import { InventoryPage } from './pages/staff/InventoryPage';
-
-// Admin Pages (Quản trị hệ thống)
-import { AdminUsersPage } from './pages/admin/AdminUsersPage';
-import { AdminStoresPage } from './pages/admin/AdminStoresPage';
-import { AdminAuditPage } from './pages/admin/AdminAuditPage';
-import { AdminLeadsPage } from './pages/admin/AdminLeadsPage';
-import { AdminSystemPage } from './pages/admin/AdminSystemPage';
-import { AdminSupportPage } from './pages/admin/AdminSupportPage';
-import { AdminOpsPage } from './pages/admin/AdminOpsPage';
-import { AdminSecurityPage } from './pages/admin/AdminSecurityPage';
-import { SupportPage } from './pages/shared/SupportPage';
-import { ImportDataPage } from './pages/owner/ImportDataPage';
-import { LegalPage } from './pages/LegalPage';
 import { ToastContainer } from './components/common/Toast';
+
+const lazyPage = (loader, exportName) =>
+  lazy(() => loader().then((m) => ({ default: m[exportName] })));
+
+// Auth & Shared Pages
+const LoginPage = lazyPage(() => import('./pages/shared/LoginPage'), 'LoginPage');
+const RegisterPage = lazyPage(() => import('./pages/shared/RegisterPage'), 'RegisterPage');
+const ForgotPasswordPage = lazyPage(() => import('./pages/shared/ForgotPasswordPage'), 'ForgotPasswordPage');
+const DashboardPage = lazyPage(() => import('./pages/shared/DashboardPage'), 'DashboardPage');
+const ProductsPage = lazyPage(() => import('./pages/shared/ProductsPage'), 'ProductsPage');
+const AlertsPage = lazyPage(() => import('./pages/shared/AlertsPage'), 'AlertsPage');
+const AIAssistantPage = lazyPage(() => import('./pages/shared/AIAssistantPage'), 'AIAssistantPage');
+const SupportPage = lazyPage(() => import('./pages/shared/SupportPage'), 'SupportPage');
+
+// Owner Pages
+const OrdersPage = lazyPage(() => import('./pages/owner/OrdersPage'), 'OrdersPage');
+const PricingPage = lazyPage(() => import('./pages/owner/PricingPage'), 'PricingPage');
+const AnalyticsPage = lazyPage(() => import('./pages/owner/AnalyticsPage'), 'AnalyticsPage');
+const SettingsPage = lazyPage(() => import('./pages/owner/SettingsPage'), 'SettingsPage');
+const StaffPage = lazyPage(() => import('./pages/owner/StaffPage'), 'StaffPage');
+const ImportDataPage = lazyPage(() => import('./pages/owner/ImportDataPage'), 'ImportDataPage');
+
+// Staff Pages
+const PosPage = lazyPage(() => import('./pages/staff/PosPage'), 'PosPage');
+const InventoryPage = lazyPage(() => import('./pages/staff/InventoryPage'), 'InventoryPage');
+
+// Admin Pages
+const AdminUsersPage = lazyPage(() => import('./pages/admin/AdminUsersPage'), 'AdminUsersPage');
+const AdminStoresPage = lazyPage(() => import('./pages/admin/AdminStoresPage'), 'AdminStoresPage');
+const AdminAuditPage = lazyPage(() => import('./pages/admin/AdminAuditPage'), 'AdminAuditPage');
+const AdminLeadsPage = lazyPage(() => import('./pages/admin/AdminLeadsPage'), 'AdminLeadsPage');
+const AdminSystemPage = lazyPage(() => import('./pages/admin/AdminSystemPage'), 'AdminSystemPage');
+const AdminSupportPage = lazyPage(() => import('./pages/admin/AdminSupportPage'), 'AdminSupportPage');
+const AdminOpsPage = lazyPage(() => import('./pages/admin/AdminOpsPage'), 'AdminOpsPage');
+const AdminSecurityPage = lazyPage(() => import('./pages/admin/AdminSecurityPage'), 'AdminSecurityPage');
+const LegalPage = lazyPage(() => import('./pages/LegalPage'), 'LegalPage');
+
+function PageRouteFallback() {
+  return (
+    <div style={{ minHeight: '50vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{
+        width: '32px', height: '32px', border: '3px solid #e2e8f0',
+        borderTopColor: '#2563eb', borderRadius: '50%', animation: 'spin 0.8s linear infinite',
+      }} />
+    </div>
+  );
+}
 
 // ─── Error Boundary: bắt lỗi render, hiển thị thông báo thay vì màn trắng ───
 class ErrorBoundary extends Component {
@@ -148,6 +160,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
+        <Suspense fallback={<PageRouteFallback />}>
         <Routes>
           {/* Auth Routes */}
           <Route element={<AuthLayout />}>
@@ -337,6 +350,7 @@ export default function App() {
           <Route path="/dieu-khoan/:slug" element={<ErrorBoundary><LegalPage /></ErrorBoundary>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
 
         {/* Global Toast Notifications */}
         <ToastContainer />
