@@ -6,13 +6,13 @@ import {
 
   ShoppingCart, Plus, Search, Filter, CheckCircle2, Clock,
 
-  XCircle, ArrowRight, Printer, Eye, Trash2, AlertCircle,
+  XCircle, Printer, Eye, Trash2,
 
-  Package, DollarSign, Store, Tag, ChevronDown, Check, X,
+  Package, DollarSign, ChevronDown, Check, X,
 
-  Banknote, QrCode, CreditCard, RefreshCw, FileText, Send, Receipt,
+  Banknote, QrCode, CreditCard, RefreshCw, Receipt,
 
-  User, Users, Phone, MapPin, AlertTriangle, CheckSquare, Undo2,
+  Users, MapPin, AlertTriangle,
 
   Copy, TrendingUp, ChevronLeft, ChevronRight, Calendar
 
@@ -29,7 +29,7 @@ import { useEnterSearch } from '../../hooks/useEnterSearch';
 
 import { useAuthStore } from '../../store/authStore';
 
-import { canCancelOrder, canViewOrderFinancialSummary, isStaff } from '../../config/permissions.config';
+import { canViewOrderFinancialSummary, isStaff } from '../../config/permissions.config';
 
 import { docSoThanhChu } from '../../utils/numberToWordsVN';
 import { formatVND, formatDateVN } from '../../utils/formatters';
@@ -273,7 +273,6 @@ export function OrdersPage() {
 
   const canSeeFinancials = canViewOrderFinancialSummary(user?.role);
 
-  const canCancel = canCancelOrder(user?.role);
 
 
 
@@ -584,7 +583,7 @@ export function OrdersPage() {
 
       };
 
-    } catch (_) {}
+    } catch {}
 
 
 
@@ -626,7 +625,6 @@ export function OrdersPage() {
 
   const [showCreateOrderModal, setShowCreateOrderModal] = useState(false);
 
-  const [cancelingOrder, setCancelingOrder] = useState(null);
 
 
 
@@ -672,7 +670,6 @@ export function OrdersPage() {
 
   };
 
-  const [cancelReasonText, setCancelReasonText] = useState('Khách yêu cầu hủy');
 
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -1460,7 +1457,7 @@ export function OrdersPage() {
 
         bc.close();
 
-      } catch (_) {}
+      } catch {}
 
     } catch (err) {
 
@@ -1522,7 +1519,7 @@ export function OrdersPage() {
 
         bc.close();
 
-      } catch (_) {}
+      } catch {}
 
     } catch (err) {
 
@@ -1535,70 +1532,6 @@ export function OrdersPage() {
       setActionLoading(false);
 
       setReturnSubmitting(false);
-
-    }
-
-  };
-
-
-
-  const handleCancelOrderSubmit = async () => {
-
-    if (!cancelingOrder) return;
-
-    const targetOrderId = cancelingOrder.id;
-
-    const targetOrderNumber = cancelingOrder.orderId;
-
-    setActionLoading(true);
-
-    try {
-
-      await cancelOrder(targetOrderId, { reason: cancelReasonText });
-
-      toast.success(`Đã hủy đơn hàng ${targetOrderNumber}. Hàng đã được tự động hoàn lại kho và trừ doanh thu!`);
-
-      if (viewOrderDetail && viewOrderDetail.id === targetOrderId) {
-
-        setViewOrderDetail((prev) => ({ ...prev, status: 'CANCELED', cancelReason: cancelReasonText }));
-
-      }
-
-    } catch (err) {
-
-      toast.error(err?.response?.data?.error?.message || 'Lỗi khi hủy đơn hàng');
-
-    } finally {
-
-      // Luôn đóng modal ngay lập tức và giải phóng màn hình
-
-      setCancelingOrder(null);
-
-      setActionLoading(false);
-
-
-
-      // Cập nhật lại toàn bộ: Luôn chuyển về tab Hôm nay và đồng bộ lại 4 thẻ thống kê cùng tồn kho
-
-      setActiveTab('TODAY');
-
-      loadOrders('TODAY', 1, searchQuery);
-
-      fetchProducts({ force: true });
-
-
-
-      try {
-
-        const bc = new BroadcastChannel('stockpilot_channel');
-
-        bc.postMessage({ type: 'ORDERS_UPDATED' });
-
-        bc.postMessage({ type: 'PRODUCTS_UPDATED' });
-
-        bc.close();
-
-      } catch (_) {}
 
     }
 
@@ -3272,7 +3205,6 @@ export function OrdersPage() {
 
                   const statusBadge = getStatusBadge(ord.status, isEn);
 
-                  const StatusIcon = statusBadge.icon;
 
 
 

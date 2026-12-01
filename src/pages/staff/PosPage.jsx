@@ -193,7 +193,6 @@ export function PosPage() {
   const [momoData, setMomoData] = useState(null);
   const [momoStatus, setMomoStatus] = useState('WAITING'); // 'WAITING' | 'SUCCESS' | 'EXPIRED'
   const [momoCountdown, setMomoCountdown] = useState(900);
-  const [momoQrTab, setMomoQrTab] = useState('p2p'); // 'p2p' | 'vietqr' | 'gateway'
   const [isMomoSimulating, setIsMomoSimulating] = useState(false);
   const momoPollRef = useRef(null);
   const momoPollInFlightRef = useRef(false);
@@ -211,7 +210,6 @@ export function PosPage() {
       : 'exp://192.168.102.4:8081';
   const EXPO_STORAGE_KEY = isLocalWebHost ? 'stockpilot_expo_metro_url_local' : 'stockpilot_expo_metro_url_cloud';
 
-  const [scannerOpen, setScannerOpen] = useState(false);
   const [expoQrOpen, setExpoQrOpen] = useState(false);
   const [expoMetroUrl, setExpoMetroUrl] = useState(() => {
     try {
@@ -265,7 +263,7 @@ export function PosPage() {
     }
   }); // 6-char pairing code
   const [scannerStatus, setScannerStatus] = useState('idle'); // idle | connecting | connected | error
-  const [lastScan, setLastScan] = useState(null);           // { name, sku, price, scannedAt }
+  const [, setLastScan] = useState(null);           // { name, sku, price, scannedAt }
   const sseRef = useRef(null);
   const reconnectTimeoutRef = useRef(null);
 
