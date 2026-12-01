@@ -80,6 +80,10 @@ export const useAuthStore = create(
       // ─── Cập nhật token sau khi refresh ───
       setToken: (token, refreshToken) => set({ token, refreshToken }),
 
+      // Establish the authenticated session returned by registration without
+      // issuing a second login request and creating a duplicate session.
+      setSession: ({ user, token, refreshToken }) => set({ user, token, refreshToken, isLoading: false, error: null }),
+
       // ─── Xóa state ───
       clearUser: () => set({ user: null, token: null, refreshToken: null }),
 

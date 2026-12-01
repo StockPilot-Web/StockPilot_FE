@@ -442,7 +442,7 @@ function StepStore({ form, errors, onChange, isEn }) {
 
 export function RegisterPage() {
   const navigate = useNavigate();
-  const { login } = useAuthStore();
+  const { setSession } = useAuthStore();
   const { toast } = useToast();
   const { language } = useTranslation();
   const isEn = language === 'en';
@@ -700,7 +700,7 @@ export function RegisterPage() {
     setIsVerifyingOtp(true);
     try {
       const { apiRegister } = await import('../../services/authService');
-      await apiRegister({
+      const registration = await apiRegister({
         fullName: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
@@ -712,8 +712,10 @@ export function RegisterPage() {
         turnstileToken: turnstileToken || undefined,
       });
 
-      // Tự động đăng nhập sau khi đăng ký thành công
-      await login({ email: form.email.trim(), password: form.password });
+      // The registration response already contains an authenticated session.
+      // Re-login would create a duplicate session and could report a false
+      // registration failure after the account was already created.
+      setSession(registration);
 
       toast({
         type: 'success',
