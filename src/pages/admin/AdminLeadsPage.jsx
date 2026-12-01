@@ -36,6 +36,7 @@ import {
   PageHeader,
   Tabs,
   Toolbar,
+  CollapsibleFilterGroup,
   SearchInput,
   FilterSelect,
   FilterChips,
@@ -1010,15 +1011,16 @@ export function AdminLeadsPage() {
             placeholder={t('Tìm theo họ tên, số điện thoại, email, tên shop…', 'Search by name, phone, email or store name…')}
             className="w-full lg:w-80"
           />
-          <div className="flex flex-wrap items-center gap-2">
-            <FilterSelect
-              label={t('Người phụ trách', 'Assignee')}
-              value={assignee}
-              onChange={(v) => updateParams({ assignee: v })}
-              options={assigneeOptions}
-              className="max-w-55"
-            />
-            <label className="inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-slate-200 bg-white text-[13px] text-slate-700 cursor-pointer hover:border-slate-300">
+          <CollapsibleFilterGroup activeCount={chips.length}>
+            <div className="flex flex-wrap items-center gap-2">
+              <FilterSelect
+                label={t('Người phụ trách', 'Assignee')}
+                value={assignee}
+                onChange={(v) => updateParams({ assignee: v })}
+                options={assigneeOptions}
+                className="md:max-w-55"
+              />
+              <label className="inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-slate-200 bg-white text-[13px] text-slate-700 cursor-pointer hover:border-slate-300">
               <input
                 type="checkbox"
                 checked={overdue}
@@ -1026,8 +1028,9 @@ export function AdminLeadsPage() {
                 className="accent-blue-600 w-4 h-4 cursor-pointer"
               />
               {t('Chờ quá 24 giờ', 'Waiting over 24h')}
-            </label>
-          </div>
+              </label>
+            </div>
+          </CollapsibleFilterGroup>
         </Toolbar>
         <FilterChips chips={chips} onClearAll={clearFilters} />
       </div>

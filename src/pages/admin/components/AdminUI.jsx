@@ -17,6 +17,7 @@ import {
   ArrowDown,
   TrendingUp,
   TrendingDown,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { adminStyles as ui } from '../adminStyles';
 import { useTranslation } from '../../../i18n/useTranslation';
@@ -254,7 +255,46 @@ export function FilterChips({ chips, onClearAll }) {
 }
 
 export function Toolbar({ children }) {
-  return <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">{children}</div>;
+  return <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">{children}</div>;
+}
+
+/**
+ * Collapsible filter group on mobile (< md) so users see data immediately instead of scrolling past tall filter stacks.
+ * Always expanded on md+ screens.
+ */
+export function CollapsibleFilterGroup({ activeCount = 0, children, defaultOpen = false }) {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
+  const [open, setOpen] = useState(defaultOpen);
+
+  return (
+    <div className="w-full lg:w-auto">
+      <div className="flex items-center justify-between md:hidden">
+        <button
+          type="button"
+          onClick={() => setOpen((prev) => !prev)}
+          aria-expanded={open}
+          className={`${ui.btnSecondary} h-9 px-3 text-[13px] w-full justify-between`}
+        >
+          <span className="inline-flex items-center gap-2">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+            <span>{isEn ? 'Filters' : 'Bộ lọc nâng cao'}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            {activeCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold tabular-nums">
+                {activeCount}
+              </span>
+            )}
+            <span className="text-[11px] text-slate-400">{open ? (isEn ? 'Hide' : 'Thu gọn') : (isEn ? 'Show' : 'Mở')}</span>
+          </span>
+        </button>
+      </div>
+      <div className={`${open ? 'block mt-2.5' : 'hidden'} md:block`}>
+        {children}
+      </div>
+    </div>
+  );
 }
 
 const BADGE_TONES = {

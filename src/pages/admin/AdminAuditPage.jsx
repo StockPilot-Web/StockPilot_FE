@@ -35,6 +35,7 @@ import { segmentedButton, segmentedWrapper } from './ops/opsShared';
 import {
   PageHeader,
   Toolbar,
+  CollapsibleFilterGroup,
   SearchInput,
   FilterSelect,
   FilterChips,
@@ -427,7 +428,7 @@ export function AdminAuditPage() {
       />
 
       {/* Compliance / Security Info Banner */}
-      <div className="flex items-center gap-3 px-4 py-3 rounded-lg border border-slate-200 bg-white text-[13px] text-slate-600">
+      <div className="hidden sm:flex items-center gap-3 px-4 py-3 rounded-lg border border-slate-200 bg-white text-[13px] text-slate-600">
         <ShieldCheck className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
         <span className="leading-relaxed">
           {t(
@@ -438,68 +439,71 @@ export function AdminAuditPage() {
       </div>
 
       {/* Bộ lọc đa tầng */}
-      <div className="space-y-3">
-        <Toolbar>
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder={t('Tìm theo email, họ tên, mã đối tượng, địa chỉ IP…', 'Search by email, name, target ID, IP…')}
-            className="w-full lg:w-80"
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            <FilterSelect label={t('Người thực hiện', 'Actor')} value={actorRole} onChange={(v) => updateParams({ actor: v })} options={ACTOR_OPTIONS} />
-            <FilterSelect label={t('Hành động', 'Action')} value={action} onChange={(v) => updateParams({ action: v })} options={ACTION_OPTIONS} className="max-w-55" />
-            <FilterSelect label={t('Phân hệ', 'Module')} value={entityType} onChange={(v) => updateParams({ entity: v })} options={ENTITY_OPTIONS} />
-            <FilterSelect
-              label={t('Cửa hàng', 'Store')}
-              value={storeId}
-              onChange={(v) => updateParams({ store: v })}
-              options={[{ value: '', label: t('Mọi cửa hàng', 'All stores') }, ...storeOptions.map((s) => ({ value: String(s.id), label: s.name }))]}
-              className="max-w-50"
-            />
-          </div>
-        </Toolbar>
+      <div className="space-y-2.5 sm:space-y-3">
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder={t('Tìm theo email, họ tên, mã đối tượng, địa chỉ IP…', 'Search by email, name, target ID, IP…')}
+          className="w-full lg:w-96"
+        />
 
-        {/* Thanh chọn thời gian */}
-        <div className="flex flex-wrap items-center gap-3 text-[13px]">
-          <span className="font-semibold text-slate-700 flex items-center gap-1.5">
-            <Calendar className="w-4 h-4 text-slate-500" aria-hidden="true" />
-            {t('Khoảng thời gian:', 'Date range:')}
-          </span>
-          <div className={segmentedWrapper} role="group" aria-label={t('Khoảng thời gian', 'Date range')}>
-            {DATE_PRESETS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => applyPreset(p.days)}
-                aria-pressed={activePreset?.id === p.id}
-                className={segmentedButton(activePreset?.id === p.id)}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
+        <CollapsibleFilterGroup activeCount={chips.length}>
+          <div className="space-y-2.5 sm:space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2">
+              <FilterSelect label={t('Người thực hiện', 'Actor')} value={actorRole} onChange={(v) => updateParams({ actor: v })} options={ACTOR_OPTIONS} />
+              <FilterSelect label={t('Hành động', 'Action')} value={action} onChange={(v) => updateParams({ action: v })} options={ACTION_OPTIONS} className="lg:max-w-55" />
+              <FilterSelect label={t('Phân hệ', 'Module')} value={entityType} onChange={(v) => updateParams({ entity: v })} options={ENTITY_OPTIONS} />
+              <FilterSelect
+                label={t('Cửa hàng', 'Store')}
+                value={storeId}
+                onChange={(v) => updateParams({ store: v })}
+                options={[{ value: '', label: t('Mọi cửa hàng', 'All stores') }, ...storeOptions.map((s) => ({ value: String(s.id), label: s.name }))]}
+                className="lg:max-w-50"
+              />
+            </div>
 
-          <div className="flex items-center gap-2">
-            <input
-              type="date"
-              value={fromDate}
-              max={toDate || undefined}
-              onChange={(e) => updateParams({ from: e.target.value })}
-              aria-label={t('Từ ngày', 'From date')}
-              className={`${ui.input} h-8 w-auto tabular-nums cursor-pointer`}
-            />
-            <span className="text-slate-400">{t('đến', 'to')}</span>
-            <input
-              type="date"
-              value={toDate}
-              min={fromDate || undefined}
-              onChange={(e) => updateParams({ to: e.target.value })}
-              aria-label={t('Đến ngày', 'To date')}
-              className={`${ui.input} h-8 w-auto tabular-nums cursor-pointer`}
-            />
+            {/* Thanh chọn thời gian */}
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3 text-[13px]">
+              <span className="font-semibold text-slate-700 flex items-center gap-1.5 shrink-0">
+                <Calendar className="w-4 h-4 text-slate-500" aria-hidden="true" />
+                {t('Khoảng thời gian:', 'Date range:')}
+              </span>
+              <div className={`${segmentedWrapper} overflow-x-auto max-w-full`} role="group" aria-label={t('Khoảng thời gian', 'Date range')}>
+                {DATE_PRESETS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => applyPreset(p.days)}
+                    aria-pressed={activePreset?.id === p.id}
+                    className={`${segmentedButton(activePreset?.id === p.id)} whitespace-nowrap shrink-0`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-2">
+                <input
+                  type="date"
+                  value={fromDate}
+                  max={toDate || undefined}
+                  onChange={(e) => updateParams({ from: e.target.value })}
+                  aria-label={t('Từ ngày', 'From date')}
+                  className={`${ui.input} h-8 w-full sm:w-auto tabular-nums cursor-pointer`}
+                />
+                <span className="text-slate-400 text-center">{t('đến', 'to')}</span>
+                <input
+                  type="date"
+                  value={toDate}
+                  min={fromDate || undefined}
+                  onChange={(e) => updateParams({ to: e.target.value })}
+                  aria-label={t('Đến ngày', 'To date')}
+                  className={`${ui.input} h-8 w-full sm:w-auto tabular-nums cursor-pointer`}
+                />
+              </div>
+            </div>
           </div>
-        </div>
+        </CollapsibleFilterGroup>
 
         <FilterChips chips={chips} onClearAll={clearFilters} />
       </div>

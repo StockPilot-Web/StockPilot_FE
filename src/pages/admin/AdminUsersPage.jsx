@@ -47,6 +47,7 @@ import {
   PageHeader,
   Tabs,
   Toolbar,
+  CollapsibleFilterGroup,
   SearchInput,
   FilterSelect,
   FilterChips,
@@ -696,17 +697,19 @@ export function AdminUsersPage() {
                 placeholder={t('Tìm theo họ tên hoặc email…', 'Search by name or email…')}
                 className="w-full lg:w-80"
               />
-              <div className="flex flex-wrap items-center gap-2">
-                <FilterSelect label={t('Vai trò', 'Role')} value={role} onChange={(v) => setParam('role', v)} options={roleOptions} />
-                <FilterSelect label={t('Trạng thái', 'Status')} value={status} onChange={(v) => setParam('status', v)} options={statusOptions} />
-                <FilterSelect
-                  label={t('Cửa hàng', 'Store')}
-                  value={storeId}
-                  onChange={(v) => setParam('store', v)}
-                  options={[{ value: '', label: t('Mọi cửa hàng', 'All stores') }, ...stores.map((s) => ({ value: String(s.id), label: s.name }))]}
-                  className="max-w-55"
-                />
-              </div>
+              <CollapsibleFilterGroup activeCount={chips.length}>
+                <div className="grid grid-cols-1 sm:grid-cols-3 md:flex md:flex-wrap items-center gap-2">
+                  <FilterSelect label={t('Vai trò', 'Role')} value={role} onChange={(v) => setParam('role', v)} options={roleOptions} />
+                  <FilterSelect label={t('Trạng thái', 'Status')} value={status} onChange={(v) => setParam('status', v)} options={statusOptions} />
+                  <FilterSelect
+                    label={t('Cửa hàng', 'Store')}
+                    value={storeId}
+                    onChange={(v) => setParam('store', v)}
+                    options={[{ value: '', label: t('Mọi cửa hàng', 'All stores') }, ...stores.map((s) => ({ value: String(s.id), label: s.name }))]}
+                    className="md:max-w-55"
+                  />
+                </div>
+              </CollapsibleFilterGroup>
             </Toolbar>
             <FilterChips chips={chips} onClearAll={clearFilters} />
           </div>
