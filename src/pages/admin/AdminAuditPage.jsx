@@ -42,6 +42,7 @@ import {
   Th,
   Td,
   TableBody,
+  MobileListBody,
   EmptyState,
   Pagination,
   Badge,
@@ -505,6 +506,84 @@ export function AdminAuditPage() {
 
       {/* Bảng Nhật ký kiểm toán */}
       <TableCard
+        mobileList={
+          <MobileListBody
+            loading={isLoading}
+            error={error}
+            onRetry={load}
+            empty={
+              logs.length === 0 && (
+                <EmptyState
+                  title={t('Không có sự kiện kiểm toán phù hợp', 'No matching audit events')}
+                  description={t('Hãy thử mở rộng khoảng thời gian hoặc bỏ bớt các bộ lọc hiện tại.', 'Try a wider date range or remove some filters.')}
+                  action={
+                    chips.length || search ? (
+                      <button type="button" onClick={clearFilters} className={ui.btnSecondary}>
+                        {t('Xóa bộ lọc', 'Clear filters')}
+                      </button>
+                    ) : null
+                  }
+                />
+              )
+            }
+          >
+            {logs.map((log) => {
+              const isExpanded = expandedLogId === log.id;
+              const sensitive = isSensitiveAction(log.action);
+
+              return (
+                <div key={log.id} className="bg-white">
+                  <div
+                    onClick={() => setExpandedLogId(isExpanded ? null : log.id)}
+                    className={`p-3.5 space-y-2 cursor-pointer transition-colors active:bg-slate-50 ${isExpanded ? 'bg-slate-50' : ''}`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        {log.user ? (
+                          <>
+                            <Avatar
+                              name={log.user.fullName}
+                              size={32}
+                              tone={log.user.role === 'ADMIN' ? 'brand' : 'neutral'}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="font-semibold text-[13px] text-slate-900 truncate">{log.user.fullName}</p>
+                              <p className="text-[12px] text-slate-500 truncate">{roleLabel(log.user.role)}</p>
+                            </div>
+                          </>
+                        ) : (
+                          <span className="text-[13px] text-slate-600 font-medium">{t('Tác vụ tự động', 'Automated task')}</span>
+                        )}
+                      </div>
+                      <span
+                        className={`inline-flex p-1.5 rounded-lg text-slate-400 transition-transform shrink-0 ${
+                          isExpanded ? 'rotate-180 text-slate-900' : ''
+                        }`}
+                        aria-hidden="true"
+                      >
+                        <ChevronDown className="w-4 h-4" />
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge tone={sensitive ? 'danger' : 'neutral'} dot={sensitive}>
+                        {actionLabel(log.action)}
+                      </Badge>
+                      <span className="text-[12px] font-semibold text-slate-800">{entityLabel(log.entityType)}</span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-slate-500">
+                      <span>{formatRelativeTime(log.createdAt) || formatVNDateTime(log.createdAt)}</span>
+                      <span>· {log.store?.name || t('Quản trị Nền tảng', 'Platform admin')}</span>
+                      {log.ipAddress && <span className="font-mono">· {log.ipAddress}</span>}
+                    </div>
+                  </div>
+                  {isExpanded && <AuditDiffViewer log={log} />}
+                </div>
+              );
+            })}
+          </MobileListBody>
+        }
         footer={
           !error &&
           pagination?.total > 0 && (

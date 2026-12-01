@@ -28,6 +28,7 @@ import {
   PageHeader,
   Tabs,
   TableCard,
+  MobileListBody,
   Th,
   Td,
   StatCard,
@@ -592,6 +593,59 @@ export function AdminSystemPage() {
 
           {/* Bảng Thống kê Theo cửa hàng */}
           <TableCard
+            mobileList={
+              <MobileListBody
+                loading={isLoadingAi}
+                empty={
+                  sortedAiByStore.length === 0 && (
+                    <EmptyState
+                      title={t('Chưa có dữ liệu hội thoại AI', 'No AI conversations yet')}
+                      description={t('Không ghi nhận lượt gọi API Trợ lý AI nào trong khoảng thời gian đã chọn.', 'No AI assistant requests in the selected range.')}
+                    />
+                  )
+                }
+              >
+                {sortedAiByStore.map((row, idx) => {
+                  const count = row.interactions || 0;
+                  const percent = Math.min(100, Math.round((count / maxStoreInteractions) * 100));
+                  return (
+                    <div key={idx} className="p-3.5 space-y-2 bg-white">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-[13px] text-slate-900 truncate">
+                            {row.store?.name || t(`Cửa hàng #${row.store?.id || idx + 1}`, `Store #${row.store?.id || idx + 1}`)}
+                          </p>
+                          {row.store?.code && (
+                            <p className="text-[12px] text-slate-500 font-mono truncate">{row.store.code}</p>
+                          )}
+                        </div>
+                        <span className="text-[13px] font-semibold text-slate-900 tabular-nums shrink-0">
+                          {count.toLocaleString(locale)} {t('lượt', 'req')}
+                        </span>
+                      </div>
+                      <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden" aria-hidden="true">
+                        <div className="h-full bg-blue-600 rounded-full" style={{ width: `${percent}%` }} />
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-500 tabular-nums">
+                        {row.failed > 0 && (
+                          <Badge tone="danger" dot={true}>
+                            {t(`${row.failed} lỗi`, `${row.failed} errors`)}
+                          </Badge>
+                        )}
+                        {row.avgLatencyMs != null && (
+                          <Badge tone={row.avgLatencyMs < 1500 ? 'success' : row.avgLatencyMs < 4000 ? 'warning' : 'danger'} dot={false}>
+                            {row.avgLatencyMs} ms
+                          </Badge>
+                        )}
+                        <span className="ml-auto">
+                          {(row.tokens || 0).toLocaleString(locale)} tokens
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </MobileListBody>
+            }
             header={
               <>
                 <div>

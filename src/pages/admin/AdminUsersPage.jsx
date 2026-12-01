@@ -56,6 +56,7 @@ import {
   Checkbox,
   BulkActionBar,
   TableBody,
+  MobileListBody,
   EmptyState,
   Pagination,
   Badge,
@@ -711,6 +712,94 @@ export function AdminUsersPage() {
           </div>
 
           <TableCard
+            mobileList={
+              <MobileListBody
+                loading={isLoading}
+                error={error}
+                onRetry={load}
+                empty={
+                  sortedRows.length === 0 && (
+                    <EmptyState
+                      title={t('Không tìm thấy tài khoản phù hợp', 'No matching accounts')}
+                      description={t('Hãy thử thay đổi từ khóa tìm kiếm hoặc bỏ bớt các bộ lọc đang kích hoạt.', 'Try another search term or remove some filters.')}
+                      action={
+                        chips.length || search ? (
+                          <button type="button" onClick={clearFilters} className={ui.btnSecondary}>
+                            {t('Xóa bộ lọc', 'Clear filters')}
+                          </button>
+                        ) : null
+                      }
+                    />
+                  )
+                }
+              >
+                {sortedRows.map((u) => {
+                  const isSelected = selectedIds.includes(u.id);
+                  return (
+                    <div
+                      key={u.id}
+                      onClick={() => setDetailId(u.id)}
+                      className={`p-3.5 space-y-2.5 cursor-pointer transition-colors active:bg-slate-50 ${isSelected ? 'bg-blue-50/60' : 'bg-white'}`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <div onClick={(e) => e.stopPropagation()} className="shrink-0">
+                            <Checkbox
+                              checked={isSelected}
+                              onChange={(checked) => handleSelectRow(u.id, checked)}
+                              aria-label={t(`Chọn ${u.fullName}`, `Select ${u.fullName}`)}
+                            />
+                          </div>
+                          <Avatar name={u.fullName} tone={u.role === 'ADMIN' ? 'brand' : 'neutral'} size={34} />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold text-[13px] text-slate-900 truncate flex items-center gap-1.5">
+                              <span className="truncate">{u.fullName}</span>
+                              {isSelf(u) && (
+                                <Badge tone="info" dot={false}>
+                                  {t('Bạn', 'You')}
+                                </Badge>
+                              )}
+                            </p>
+                            <p className="text-[12px] text-slate-500 truncate">{u.email}</p>
+                          </div>
+                        </div>
+                        <div className="shrink-0">
+                          <RowMenu items={actionsFor(u)} label={t(`Thao tác với ${u.fullName}`, `Actions for ${u.fullName}`)} />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pl-6">
+                        <Badge tone={u.role === 'ADMIN' ? 'purple' : u.role === 'SHOP_OWNER' ? 'info' : 'neutral'} dot={false}>
+                          {roleLabel(u.role)}
+                        </Badge>
+                        {u.isActive ? (
+                          <Badge tone="success">{t('Đang hoạt động', 'Active')}</Badge>
+                        ) : (
+                          <Badge tone="danger">{t('Đã bị khóa', 'Disabled')}</Badge>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-1 pl-6 text-[12px] text-slate-500">
+                        <p className="truncate">
+                          <span className="text-slate-400">{t('Cửa hàng:', 'Store:')} </span>
+                          <span className="text-slate-700 font-medium">
+                            {u.store?.name || (u.role === 'ADMIN' ? t('Nền tảng', 'Platform') : '–')}
+                          </span>
+                        </p>
+                        <p className="truncate">
+                          <span className="text-slate-400">{t('Đăng nhập:', 'Last sign-in:')} </span>
+                          <span className="text-slate-700">
+                            {u.lastLoginAt
+                              ? formatRelativeTime(u.lastLoginAt) || formatVNDateTime(u.lastLoginAt)
+                              : t('Chưa từng đăng nhập', 'Never signed in')}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </MobileListBody>
+            }
             footer={
               !error &&
               pagination?.total > 0 && (

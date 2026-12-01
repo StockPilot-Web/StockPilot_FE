@@ -380,17 +380,18 @@ export function StatCard({
   return content;
 }
 
-/** White container for a table with an optional header slot above it. */
-export function TableCard({ children, header, footer }) {
+/** White container for a table with an optional header slot above it and responsive mobileList below md. */
+export function TableCard({ children, mobileList, header, footer }) {
   return (
     <div className={`${ui.card} overflow-hidden`}>
       {header && (
-        <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
           {header}
         </div>
       )}
+      {mobileList && <div className="md:hidden divide-y divide-slate-100">{mobileList}</div>}
       <div
-        className="admin-table-scroll relative overflow-x-auto"
+        className={`admin-table-scroll relative overflow-x-auto ${mobileList ? 'hidden md:block' : ''}`}
         tabIndex={0}
         role="region"
         aria-label="Bảng dữ liệu — cuộn ngang để xem thêm cột"
@@ -538,6 +539,29 @@ export function TableBody({ loading, error, onRetry, empty, columns, children })
   return <tbody className="[&>tr]:border-b [&>tr]:border-slate-100 [&>tr:last-child]:border-0">{children}</tbody>;
 }
 
+/** Mobile card list state wrapper matching TableBody (loading, error, empty, or card items). */
+export function MobileListBody({ loading, error, onRetry, empty, rows = 4, children }) {
+  if (loading) {
+    return (
+      <div className="divide-y divide-slate-100">
+        {Array.from({ length: rows }).map((_, i) => (
+          <div key={i} className="p-4 space-y-2.5 animate-pulse">
+            <div className="flex items-center justify-between gap-3">
+              <div className="h-4 w-40 rounded bg-slate-100" />
+              <div className="h-5 w-16 rounded-md bg-slate-100" />
+            </div>
+            <div className="h-3.5 w-52 rounded bg-slate-100" />
+            <div className="h-3 w-28 rounded bg-slate-100" />
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (error) return <ErrorState message={error} onRetry={onRetry} />;
+  if (empty) return empty;
+  return <>{children}</>;
+}
+
 /** Enhanced Pagination with rows-per-page selector */
 export function Pagination({ pagination, onPage, onLimitChange, disabled, unit }) {
   const { language } = useTranslation();
@@ -549,13 +573,13 @@ export function Pagination({ pagination, onPage, onLimitChange, disabled, unit }
   const to = Math.min(page * limit, total);
 
   return (
-    <div className="px-5 py-3 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px]">
-      <div className="flex items-center gap-3 text-slate-500">
+    <div className="px-4 sm:px-5 py-3 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px]">
+      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 sm:gap-3 text-slate-500 text-center sm:text-left">
         <span>
           {isEn ? 'Showing' : 'Hiển thị'} <span className="font-medium text-slate-900 tabular-nums">{from}–{to}</span> {isEn ? 'of' : 'trong'} <span className="font-medium text-slate-900 tabular-nums">{total}</span> {displayUnit}
         </span>
         {onLimitChange && (
-          <div className="flex items-center gap-1.5 pl-3 border-l border-slate-200">
+          <div className="flex items-center gap-1.5 sm:pl-3 sm:border-l sm:border-slate-200">
             <span>{isEn ? 'Per page:' : 'Mỗi trang:'}</span>
             <select
               value={limit}
@@ -743,13 +767,13 @@ export function Modal({ title, description, onClose, busy, children, footer, wid
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.98 }}
         transition={{ duration: 0.15, ease: 'easeOut' }}
-        className={`bg-white rounded-xl w-full ${width} border border-slate-200 shadow-xl overflow-hidden`}
+        className={`bg-white rounded-xl w-full ${width} max-h-[90vh] flex flex-col border border-slate-200 shadow-xl overflow-hidden`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
-        <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-1">
-          <div>
+        <div className="flex items-start justify-between gap-3 px-4 sm:px-5 pt-4 sm:pt-5 pb-1 shrink-0">
+          <div className="min-w-0">
             <h3 className="text-[16px] font-semibold text-slate-900">{title}</h3>
             {description && <p className="mt-1 text-[13px] text-slate-500 leading-relaxed">{description}</p>}
           </div>
@@ -757,14 +781,14 @@ export function Modal({ title, description, onClose, busy, children, footer, wid
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
             aria-label={isEn ? 'Close' : 'Đóng'}
           >
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="px-5 py-4">{children}</div>
-        {footer && <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">{footer}</div>}
+        <div className="px-4 sm:px-5 py-4 overflow-y-auto">{children}</div>
+        {footer && <div className="px-4 sm:px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-end gap-2 shrink-0">{footer}</div>}
       </motion.div>
     </div>
   );

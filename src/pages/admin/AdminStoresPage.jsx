@@ -42,6 +42,7 @@ import {
   Checkbox,
   BulkActionBar,
   TableBody,
+  MobileListBody,
   EmptyState,
   Pagination,
   Badge,
@@ -486,6 +487,96 @@ export function AdminStoresPage() {
       </div>
 
       <TableCard
+        mobileList={
+          <MobileListBody
+            loading={isLoading}
+            error={error}
+            onRetry={load}
+            empty={
+              sortedStores.length === 0 && (
+                <EmptyState
+                  title={t('Không tìm thấy cửa hàng phù hợp', 'No matching stores')}
+                  description={t('Hãy thử từ khóa tìm kiếm khác hoặc bỏ bớt các bộ lọc đang kích hoạt.', 'Try another search term or remove some filters.')}
+                  action={
+                    chips.length || search ? (
+                      <button type="button" onClick={clearFilters} className={ui.btnSecondary}>
+                        {t('Xóa bộ lọc', 'Clear filters')}
+                      </button>
+                    ) : null
+                  }
+                />
+              )
+            }
+          >
+            {sortedStores.map((st) => {
+              const p = PAYOS[st.payos] || PAYOS.NOT_CONFIGURED;
+              const openDetail = () => setDetailId(st.id);
+              const isSelected = selectedIds.includes(st.id);
+              const isIdle =
+                st.lastActiveAt && Math.floor((Date.now() - new Date(st.lastActiveAt).getTime()) / DAY_MS) >= idleDays;
+
+              return (
+                <div
+                  key={st.id}
+                  onClick={openDetail}
+                  className={`p-3.5 space-y-2.5 cursor-pointer transition-colors active:bg-slate-50 ${isSelected ? 'bg-blue-50/60' : 'bg-white'}`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      <div onClick={(e) => e.stopPropagation()} className="shrink-0">
+                        <Checkbox
+                          checked={isSelected}
+                          onChange={(checked) => handleSelectRow(st.id, checked)}
+                          aria-label={t(`Chọn ${st.name}`, `Select ${st.name}`)}
+                        />
+                      </div>
+                      <Avatar name={st.name} tone="brand" size={34} />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-[13px] text-slate-900 truncate">{st.name}</p>
+                        <p className="text-[12px] text-slate-500 truncate font-mono">
+                          {st.code}{st.phone ? ` · ${st.phone}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="shrink-0">
+                      <RowMenu items={actionsFor(st)} label={t(`Thao tác với ${st.name}`, `Actions for ${st.name}`)} />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 pl-6">
+                    {st.isActive ? (
+                      <Badge tone="success">{t('Đang hoạt động', 'Active')}</Badge>
+                    ) : (
+                      <Badge tone="danger">{t('Tạm khóa', 'Suspended')}</Badge>
+                    )}
+                    <Badge tone={p.tone} dot={st.payos === 'ACTIVE'}>
+                      {t(p.vi, p.en)}
+                    </Badge>
+                    {isIdle && (
+                      <Badge tone="warning" dot={false}>
+                        {t('Lâu không dùng', 'Inactive')}
+                      </Badge>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-1 pl-6 text-[12px] text-slate-500">
+                    <p className="truncate">
+                      <span className="text-slate-400">{t('Chủ shop:', 'Owner:')} </span>
+                      <span className="text-slate-700 font-medium">
+                        {st.owner ? `${st.owner.fullName} (${st.owner.email})` : t('Chưa liên kết', 'Not linked')}
+                      </span>
+                    </p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 tabular-nums">
+                      <span>{st.stats.skus.toLocaleString(locale)} SKU</span>
+                      <span>· {t(`${st.stats.users} tài khoản`, `${st.stats.users} accounts`)}</span>
+                      <span>· {t(`${st.stats.ordersLast30Days.toLocaleString(locale)} đơn / 30 ngày`, `${st.stats.ordersLast30Days.toLocaleString(locale)} orders / 30d`)}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </MobileListBody>
+        }
         footer={
           !error &&
           pagination?.total > 0 && (

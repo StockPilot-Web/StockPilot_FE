@@ -45,6 +45,7 @@ import {
   Checkbox,
   BulkActionBar,
   TableBody,
+  MobileListBody,
   EmptyState,
   Pagination,
   Badge,
@@ -1033,6 +1034,96 @@ export function AdminLeadsPage() {
 
       {/* Bảng Khách hàng */}
       <TableCard
+        mobileList={
+          <MobileListBody
+            loading={isLoading}
+            error={error}
+            onRetry={() => load()}
+            empty={
+              sortedLeads.length === 0 && (
+                <EmptyState
+                  title={chips.length || query || status ? t('Không có khách phù hợp bộ lọc', 'No leads match the filters') : t('Chưa có khách hàng tiềm năng', 'No leads yet')}
+                  description={
+                    chips.length || query || status
+                      ? t('Hãy thử thay đổi từ khóa hoặc bỏ bớt các điều kiện lọc.', 'Try another keyword or remove some filters.')
+                      : t('Khi người dùng điền form tư vấn trên trang chủ, thông tin sẽ tự động xuất hiện tại đây.', 'Leads appear here when someone fills in the home page form.')
+                  }
+                  action={
+                    chips.length || query ? (
+                      <button type="button" onClick={clearFilters} className={ui.btnSecondary}>
+                        {t('Xóa bộ lọc', 'Clear filters')}
+                      </button>
+                    ) : null
+                  }
+                />
+              )
+            }
+          >
+            {sortedLeads.map((lead) => {
+              const waiting = overdueDays(lead);
+              const isSelected = selectedIds.includes(lead.id);
+
+              return (
+                <div
+                  key={lead.id}
+                  onClick={() => openLead(lead.id)}
+                  className={`p-3.5 space-y-2.5 cursor-pointer transition-colors active:bg-slate-50 ${isSelected ? 'bg-blue-50/60' : 'bg-white'}`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      <div onClick={(e) => e.stopPropagation()} className="shrink-0">
+                        <Checkbox
+                          checked={isSelected}
+                          onChange={(checked) => handleSelectRow(lead.id, checked)}
+                          aria-label={t(`Chọn ${lead.fullName}`, `Select ${lead.fullName}`)}
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-[13px] text-slate-900 flex items-center gap-1.5 flex-wrap">
+                          <span className="truncate">{lead.fullName}</span>
+                          {lead.submissionCount > 1 && (
+                            <Badge tone="warning" dot={false}>
+                              ×{lead.submissionCount}
+                            </Badge>
+                          )}
+                        </p>
+                        <p className="text-[12px] text-slate-500 tabular-nums mt-0.5">{lead.phone}</p>
+                      </div>
+                    </div>
+                    <div className="shrink-0">
+                      <RowMenu items={actionsFor(lead)} label={t(`Thao tác với ${lead.fullName}`, `Actions for ${lead.fullName}`)} />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 pl-6">
+                    <StatusBadge status={lead.status} />
+                    {waiting && (
+                      <Badge tone="danger" dot={false}>
+                        {t(`Chờ ${waiting} ngày`, `Waiting ${waiting}d`)}
+                      </Badge>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-1 pl-6 text-[12px] text-slate-500">
+                    {lead.storeName && (
+                      <p className="truncate">
+                        <span className="text-slate-400">{t('Cửa hàng:', 'Store:')} </span>
+                        <span className="text-slate-700 font-medium">{lead.storeName}{lead.industry ? ` · ${lead.industry}` : ''}</span>
+                      </p>
+                    )}
+                    {lead.note && (
+                      <p className="line-clamp-2 text-slate-600">{lead.note}</p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                      <span>{t('Gửi:', 'Submitted:')} {formatRelativeTime(lead.lastSubmittedAt) || formatVNDateTime(lead.lastSubmittedAt)}</span>
+                      <span>· {lead.assignee ? lead.assignee.fullName : t('Chưa giao việc', 'Unassigned')}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </MobileListBody>
+        }
         footer={
           !error &&
           pagination?.total > 0 && (
