@@ -13,9 +13,43 @@ import {
   apiCreateReturn,
 } from '../../services/inventoryService';
 import { useProductStore, broadcastProductChange } from './productStore';
+import { useAlertsStore } from './alertsStore';
+import { usePricingStore } from './pricingStore';
+import { useAuthStore } from './authStore';
+import { canRunDecisionEngine } from '../../config/permissions.config';
 
 let balancesSeq = 0;
 let movementsSeq = 0;
+
+function extractErrMsg(err, fallback) {
+  return err?.response?.data?.error?.message || err?.message || fallback;
+}
+
+async function runCrossStoreInventorySync(get) {
+  useProductStore.setState({ lastFetchedAt: 0 });
+  useAlertsStore.setState({ lastFetchedAt: 0 });
+  usePricingStore.setState({ lastFetchedAt: 0 });
+
+  const role = useAuthStore.getState().user?.role;
+  const tasks = [
+    get().fetchMovements({ silent: true, throwOnError: true }),
+    get().fetchBalances({ silent: true, throwOnError: true }),
+    useProductStore.getState().fetchProducts({ force: true }),
+    useAlertsStore.getState().fetchAlerts({ silent: true }),
+  ];
+  if (canRunDecisionEngine(role)) {
+    tasks.push(usePricingStore.getState().fetchRecommendations({ silent: true }));
+  }
+
+  const results = await Promise.allSettled(tasks);
+  const failed = results.filter((r) => r.status === 'rejected');
+  if (failed.length > 0) {
+    const firstMsg = extractErrMsg(failed[0].reason, 'Đồng bộ dữ liệu nền thất bại');
+    console.warn('[inventoryStore.sync] Một số dữ liệu nền chưa đồng bộ được:', firstMsg);
+    return firstMsg;
+  }
+  return null;
+}
 
 export const useInventoryStore = create((set, get) => ({
   // ─── Tồn kho hiện tại ───
@@ -29,10 +63,18 @@ export const useInventoryStore = create((set, get) => ({
 
   isLoading: false,
   error: null,
+  syncError: null,
+  clearSyncError: () => set({ syncError: null }),
+
+  retrySync: async () => {
+    const errMsg = await runCrossStoreInventorySync(get);
+    set({ syncError: errMsg });
+    return !errMsg;
+  },
 
   // ─── Lấy tồn kho (inventory_balances) ───
   fetchBalances: async (params = {}) => {
-    const { silent = false, ...apiParams } = params;
+    const { silent = false, throwOnError = false, ...apiParams } = params;
     const seq = ++balancesSeq;
     const hasData = get().balances.length > 0;
     if (!silent && !hasData) {
@@ -44,18 +86,21 @@ export const useInventoryStore = create((set, get) => ({
       const data = await apiGetInventoryBalances(apiParams);
       if (seq !== balancesSeq) return get().balances;
       const items = Array.isArray(data) ? data : (data.items || []);
-      set({ balances: items, isLoading: false });
+      set({ balances: items, isLoading: false, syncError: null });
       return items;
     } catch (err) {
       if (seq !== balancesSeq) return get().balances;
-      set({ error: err?.response?.data?.error?.message || 'Lỗi tải tồn kho', isLoading: false });
+      const msg = extractErrMsg(err, 'Lỗi tải tồn kho');
+      console.warn('[inventoryStore.fetchBalances]', msg);
+      set({ error: msg, syncError: silent ? msg : get().syncError, isLoading: false });
+      if (throwOnError) throw err;
       return get().balances;
     }
   },
 
   // ─── Lấy lịch sử nhập/xuất (stock_movements) ───
   fetchMovements: async (params = {}) => {
-    const { silent = false, ...apiParams } = params;
+    const { silent = false, throwOnError = false, ...apiParams } = params;
     const seq = ++movementsSeq;
     const hasData = get().movements.length > 0;
     if (!silent && !hasData) {
@@ -67,11 +112,14 @@ export const useInventoryStore = create((set, get) => ({
       const data = await apiGetInventoryMovements(apiParams);
       if (seq !== movementsSeq) return get().movements;
       const items = Array.isArray(data) ? data : (data.items || []);
-      set({ movements: items, isLoading: false });
+      set({ movements: items, isLoading: false, syncError: null });
       return items;
     } catch (err) {
       if (seq !== movementsSeq) return get().movements;
-      set({ error: err?.response?.data?.error?.message || 'Lỗi tải lịch sử kho', isLoading: false });
+      const msg = extractErrMsg(err, 'Lỗi tải lịch sử kho');
+      console.warn('[inventoryStore.fetchMovements]', msg);
+      set({ error: msg, syncError: silent ? msg : get().syncError, isLoading: false });
+      if (throwOnError) throw err;
       return get().movements;
     }
   },
@@ -101,12 +149,8 @@ export const useInventoryStore = create((set, get) => ({
   // ─── Nhập kho ───
   stockIn: async (payload) => {
     const result = await apiStockIn(payload);
-    useProductStore.setState({ lastFetchedAt: 0 });
-    await Promise.all([
-      get().fetchMovements({ silent: true }),
-      get().fetchBalances({ silent: true }),
-      useProductStore.getState().fetchProducts({ force: true }),
-    ]);
+    const syncErr = await runCrossStoreInventorySync(get);
+    set({ syncError: syncErr });
     broadcastProductChange('STOCK_IN', result);
     return result;
   },
@@ -114,12 +158,8 @@ export const useInventoryStore = create((set, get) => ({
   // ─── Xuất kho ───
   stockOut: async (payload) => {
     const result = await apiStockOut(payload);
-    useProductStore.setState({ lastFetchedAt: 0 });
-    await Promise.all([
-      get().fetchMovements({ silent: true }),
-      get().fetchBalances({ silent: true }),
-      useProductStore.getState().fetchProducts({ force: true }),
-    ]);
+    const syncErr = await runCrossStoreInventorySync(get);
+    set({ syncError: syncErr });
     broadcastProductChange('STOCK_OUT', result);
     return result;
   },
@@ -127,12 +167,8 @@ export const useInventoryStore = create((set, get) => ({
   // ─── Kiểm kê / điều chỉnh (inventory/audit → stock_take_items) ───
   stockAdjustment: async (payload) => {
     const result = await apiAdjustStock(payload);
-    useProductStore.setState({ lastFetchedAt: 0 });
-    await Promise.all([
-      get().fetchMovements({ silent: true }),
-      get().fetchBalances({ silent: true }),
-      useProductStore.getState().fetchProducts({ force: true }),
-    ]);
+    const syncErr = await runCrossStoreInventorySync(get);
+    set({ syncError: syncErr });
     broadcastProductChange('STOCK_ADJUST', result);
     return result;
   },
@@ -140,12 +176,9 @@ export const useInventoryStore = create((set, get) => ({
   // ─── Tạo đơn trả hàng ───
   createReturn: async (payload) => {
     const result = await apiCreateReturn(payload);
-    useProductStore.setState({ lastFetchedAt: 0 });
-    await Promise.all([
-      get().fetchReturns(),
-      get().fetchBalances({ silent: true }),
-      useProductStore.getState().fetchProducts({ force: true }),
-    ]);
+    await get().fetchReturns();
+    const syncErr = await runCrossStoreInventorySync(get);
+    set({ syncError: syncErr });
     broadcastProductChange('RETURN', result);
     return result;
   },

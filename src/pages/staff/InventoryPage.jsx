@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Boxes, ArrowDownToLine, ArrowUpFromLine, SlidersHorizontal, RefreshCw,
   Search, ClipboardList, Package, DollarSign, AlertTriangle, ShieldOff,
@@ -144,7 +144,8 @@ export function InventoryPage() {
   const isEn = language === 'en';
   const canSeeCost = canViewCostPrice(user?.role);
   const { products, fetchProducts, isLoading: productsLoading, error: productsError } = useProductStore();
-  const { movements, stockIn, stockOut, stockAdjustment, fetchMovements, fetchBalances, isLoading, error: inventoryError } = useInventoryStore();
+  const { movements, stockIn, stockOut, stockAdjustment, fetchMovements, fetchBalances, isLoading, error: inventoryError, syncError, retrySync } = useInventoryStore();
+  const savingRef = useRef(false);
 
   /* load */
   useEffect(() => {
@@ -221,7 +222,7 @@ export function InventoryPage() {
   };
 
   const handleStockIn = async () => {
-    if (saving) return;
+    if (savingRef.current || saving) return;
     if (!ensureProductActive()) return;
     const stockItemId = getStockItemId(selProductId);
     if (!stockItemId || !qty || Number(qty) <= 0) {
@@ -232,6 +233,7 @@ export function InventoryPage() {
       });
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     try {
       await stockIn({ items: [{ stockItemId, quantity: Number(qty) }], note: note || (isEn ? 'Manual stock inflow' : 'Nhập kho thủ công') });
@@ -247,11 +249,11 @@ export function InventoryPage() {
         title: isEn ? 'Stock In error' : 'Lỗi nhập kho',
         message: err?.response?.data?.error?.message || err?.message || (isEn ? 'Failed to receive stock.' : 'Không thể nhập kho.'),
       });
-    } finally { setSaving(false); }
+    } finally { savingRef.current = false; setSaving(false); }
   };
 
   const handleStockOut = async () => {
-    if (saving) return;
+    if (savingRef.current || saving) return;
     if (!ensureProductActive()) return;
     const stockItemId = getStockItemId(selProductId);
     if (!stockItemId || !qty || Number(qty) <= 0) {
@@ -270,6 +272,7 @@ export function InventoryPage() {
       });
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     try {
       await stockOut({ items: [{ stockItemId, quantity: Number(qty) }], note: `${outReason}${note ? ': ' + note : ''}` });
@@ -285,11 +288,11 @@ export function InventoryPage() {
         title: isEn ? 'Stock Out error' : 'Lỗi xuất kho',
         message: err?.response?.data?.error?.message || err?.message || (isEn ? 'Failed to issue stock.' : 'Không thể xuất kho.'),
       });
-    } finally { setSaving(false); }
+    } finally { savingRef.current = false; setSaving(false); }
   };
 
   const handleAdjust = async () => {
-    if (saving) return;
+    if (savingRef.current || saving) return;
     if (!ensureProductActive()) return;
     const stockItemId = getStockItemId(selProductId);
     if (!stockItemId || qty === '' || Number(qty) < 0) {
@@ -300,6 +303,7 @@ export function InventoryPage() {
       });
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     try {
       await stockAdjustment({ items: [{ stockItemId, countedQuantity: Number(qty) }], note: note || (isEn ? 'Inventory adjustment' : 'Điều chỉnh tồn kho') });
@@ -315,11 +319,11 @@ export function InventoryPage() {
         title: isEn ? 'Adjustment error' : 'Lỗi điều chỉnh',
         message: err?.response?.data?.error?.message || err?.message || (isEn ? 'Failed to adjust stock.' : 'Không thể điều chỉnh tồn.'),
       });
-    } finally { setSaving(false); }
+    } finally { savingRef.current = false; setSaving(false); }
   };
 
   const handleStockTake = async () => {
-    if (saving) return;
+    if (savingRef.current || saving) return;
     const keys = Object.keys(takeCounts).filter(id => takeCounts[id] !== '' && takeCounts[id] !== undefined);
     if (keys.length === 0) {
       toast({
@@ -329,6 +333,7 @@ export function InventoryPage() {
       });
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     try {
       const items = [];
@@ -352,7 +357,7 @@ export function InventoryPage() {
         title: isEn ? 'Stocktake error' : 'Lỗi kiểm kê',
         message: err?.response?.data?.error?.message || err?.message || (isEn ? 'Failed to perform stocktake.' : 'Không thể thực hiện kiểm kê.'),
       });
-    } finally { setSaving(false); }
+    } finally { savingRef.current = false; setSaving(false); }
   };
 
   /* ─── render ─── */
@@ -419,6 +424,45 @@ export function InventoryPage() {
           </div>
         </div>
       </div>
+
+      {syncError && (
+        <div
+          role="alert"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            padding: '10px 14px',
+            borderRadius: 12,
+            background: '#fffbeb',
+            border: '1px solid #fde68a',
+            color: '#92400e',
+            fontSize: 13,
+          }}
+        >
+          <span>
+            {isEn ? `Background sync issue: ${syncError}` : `Đồng bộ nền chưa hoàn tất: ${syncError}`}
+          </span>
+          <button
+            type="button"
+            onClick={() => retrySync()}
+            style={{
+              padding: '5px 12px',
+              borderRadius: 8,
+              border: '1px solid #f59e0b',
+              background: '#fff',
+              color: '#b45309',
+              fontWeight: 700,
+              fontSize: 12,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {isEn ? 'Retry sync' : 'Đồng bộ lại'}
+          </button>
+        </div>
+      )}
 
       {/* TAB BAR */}
       <div className="inv-tab-bar">

@@ -161,6 +161,7 @@ export function PosPage() {
   const [paymentMethod, setPaymentMethod] = useState('CASH');
   const [amountGiven, setAmountGiven] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const processingRef = useRef(false);
 
   const [printReceiptData, setPrintReceiptData] = useState(null);
   const [completedReceipt, setCompletedReceipt] = useState(null);
@@ -1015,7 +1016,7 @@ export function PosPage() {
   };
 
   const handleCompleteSale = async (shouldPrint = false) => {
-    if (isProcessing) return;
+    if (processingRef.current || isProcessing) return;
     if (activeTab.items.length === 0) {
       toast({ title: 'Giỏ hàng trống', description: 'Vui lòng chọn ít nhất 1 mặt hàng', type: 'error' });
       return;
@@ -1034,6 +1035,7 @@ export function PosPage() {
 
     // ── XỬ LÝ THANH TOÁN VÍ ĐIỆN TỬ MOMO TỰ ĐỘNG NHẬN DIỆN ──
     if (paymentMethod === 'MOMO') {
+      processingRef.current = true;
       setIsProcessing(true);
       try {
         const payload = {
@@ -1128,6 +1130,7 @@ export function PosPage() {
           type: 'error',
         });
       } finally {
+        processingRef.current = false;
         setIsProcessing(false);
       }
       return;
@@ -1135,6 +1138,7 @@ export function PosPage() {
 
     // ── XỬ LÝ THANH TOÁN CHUYỂN KHOẢN / PAYOS NHẬN DIỆN TỰ ĐỘNG ──
     if (paymentMethod === 'PAYOS' || paymentMethod === 'BANK_TRANSFER') {
+      processingRef.current = true;
       setIsProcessing(true);
       try {
         const payload = {
@@ -1229,6 +1233,7 @@ export function PosPage() {
           type: 'error',
         });
       } finally {
+        processingRef.current = false;
         setIsProcessing(false);
       }
       return;
@@ -1245,6 +1250,7 @@ export function PosPage() {
       return;
     }
 
+    processingRef.current = true;
     setIsProcessing(true);
     try {
       const payload = {
@@ -1310,6 +1316,7 @@ export function PosPage() {
         || 'Lỗi khi tạo đơn.';
       toast({ title: 'Thanh toán thất bại', message: errMsg, description: errMsg, type: 'error' });
     } finally {
+      processingRef.current = false;
       setIsProcessing(false);
     }
   };

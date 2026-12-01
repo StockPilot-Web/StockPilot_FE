@@ -385,6 +385,7 @@ export function ImportDataPage() {
         description: isEn ? 'File may be corrupted or password-protected. Please export again.' : 'File có thể bị hỏng hoặc đang đặt mật khẩu. Hãy xuất lại file.',
       });
     } finally {
+      commitLockRef.current = false;
       setBusy('');
     }
   };
@@ -447,6 +448,7 @@ export function ImportDataPage() {
         description: err?.response?.data?.error?.message || (isEn ? 'Could not reach server.' : 'Không kết nối được máy chủ.'),
       });
     } finally {
+      commitLockRef.current = false;
       setBusy('');
     }
   };
@@ -464,8 +466,11 @@ export function ImportDataPage() {
     handleCheck(next);
   };
 
+  const commitLockRef = useRef(false);
+
   const handleCommit = async () => {
-    if (busy === 'commit') return;
+    if (commitLockRef.current || busy === 'commit') return;
+    commitLockRef.current = true;
     setBusy('commit');
     try {
       if (kind === IMPORT_KINDS.PRODUCTS) {
@@ -504,6 +509,7 @@ export function ImportDataPage() {
         description: err?.response?.data?.error?.message || (isEn ? 'Could not reach server.' : 'Không kết nối được máy chủ.'),
       });
     } finally {
+      commitLockRef.current = false;
       setBusy('');
     }
   };

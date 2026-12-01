@@ -78,6 +78,9 @@ export const UNITS = ['Cái', 'Hộp', 'Chai', 'Túi', 'Kg', 'Gói', 'Thùng', '
 const PRODUCT_CACHE_TTL_MS = 60_000;
 let productsRequest = null;
 let productsRequestKey = null;
+let productsFetchSeq = 0;
+let productMutationSeq = 0;
+const activeItemMutations = new Map();
 
 function getProductCacheKey() {
   try {
@@ -171,11 +174,13 @@ export const useProductStore = create((set, get) => ({
     if (!force && hasFreshCache) return state.products;
     if (productsRequest && productsRequestKey === cacheKey) return productsRequest;
 
+    const seq = ++productsFetchSeq;
     set({ isLoading: state.products.length === 0, error: null });
     productsRequestKey = cacheKey;
     productsRequest = (async () => {
     try {
       const data = await apiGetProducts({ page: 1, limit: 500, ...requestParams });
+      if (seq !== productsFetchSeq) return get().products;
       const rawItems = Array.isArray(data) ? data : (data.items || data.data || []);
       const items = rawItems.map(normalizeProduct).filter(Boolean);
       // Sort products ascending from 1 onwards (SP1, SP2, SP3...)
@@ -189,11 +194,14 @@ export const useProductStore = create((set, get) => ({
         isLoading: false,
         lastFetchedAt: Date.now(),
         cacheKey,
-        pagination: { total: data.total || items.length, page: data.page || 1, limit: data.limit || 500 }
+        pagination: { total: data.total ?? items.length, page: data.page || 1, limit: data.limit || 500 }
       });
       return items;
     } catch (err) {
-      set({ error: err?.response?.data?.error?.message || 'Lỗi tải sản phẩm', isLoading: false });
+      if (seq !== productsFetchSeq) return get().products;
+      const msg = err?.response?.data?.error?.message || err?.message || 'Lỗi tải sản phẩm';
+      console.warn('[productStore.fetchProducts]', msg);
+      set({ error: msg, isLoading: false });
       return get().products;
     } finally {
       productsRequest = null;
@@ -279,28 +287,61 @@ export const useProductStore = create((set, get) => ({
     broadcastProductChange('DELETE', { id });
   },
 
-  // ─── Aliases tương thích với code cũ (có rollback khi lỗi) ───
+  // ─── Aliases tương thích với code cũ (rollback đúng item theo mutationId, không ghi đè thao tác mới hơn) ───
   deleteProduct: async (id) => {
-    const prevProducts = get().products;
-    const prevPagination = get().pagination;
+    const currentList = get().products;
+    const targetIndex = currentList.findIndex((p) => p.id === id);
+    const targetSnapshot = targetIndex >= 0 ? currentList[targetIndex] : null;
+    const mutationId = ++productMutationSeq;
+    activeItemMutations.set(id, mutationId);
+
     set((state) => ({
       products: state.products.filter((p) => p.id !== id),
-      pagination: { ...state.pagination, total: Math.max(0, (state.pagination.total || state.products.length) - 1) },
+      pagination: {
+        ...state.pagination,
+        total: Math.max(0, (state.pagination.total ?? state.products.length) - (targetSnapshot ? 1 : 0)),
+      },
     }));
+
     try {
       await apiDeleteProduct(id);
+      if (activeItemMutations.get(id) === mutationId) {
+        activeItemMutations.delete(id);
+      }
       broadcastProductChange('DELETE', { id });
     } catch (e) {
-      set({ products: prevProducts, pagination: prevPagination });
+      // Chỉ rollback đúng item này nếu chưa có mutation mới hơn tác động lên chính item id này
+      if (activeItemMutations.get(id) === mutationId) {
+        activeItemMutations.delete(id);
+        if (targetSnapshot) {
+          set((state) => {
+            if (state.products.some((p) => p.id === id)) return state;
+            const next = [...state.products];
+            const insertAt = Math.min(Math.max(0, targetIndex), next.length);
+            next.splice(insertAt, 0, targetSnapshot);
+            return {
+              products: next,
+              pagination: {
+                ...state.pagination,
+                total: (state.pagination.total ?? state.products.length) + 1,
+              },
+            };
+          });
+        }
+      }
       throw e;
     }
   },
 
   toggleProductStatus: async (id) => {
-    const prevProducts = get().products;
-    const p = prevProducts.find((item) => item.id === id);
+    const p = get().products.find((item) => item.id === id);
     if (!p) return;
-    const nextActive = !(p.isActive ?? (p.status === 'active'));
+    const prevIsActive = p.isActive ?? (p.status === 'active');
+    const prevStatus = p.status ?? (prevIsActive ? 'active' : 'inactive');
+    const nextActive = !prevIsActive;
+    const mutationId = ++productMutationSeq;
+    activeItemMutations.set(id, mutationId);
+
     set((state) => ({
       products: state.products.map((item) =>
         item.id === id
@@ -312,11 +353,29 @@ export const useProductStore = create((set, get) => ({
           : item
       ),
     }));
+
     try {
       await apiUpdateProduct(id, { isActive: nextActive });
+      if (activeItemMutations.get(id) === mutationId) {
+        activeItemMutations.delete(id);
+      }
       broadcastProductChange('UPDATE', { id, isActive: nextActive, status: nextActive ? 'active' : 'inactive' });
     } catch (e) {
-      set({ products: prevProducts });
+      // Chỉ rollback đúng item id nếu mutationId vẫn là mới nhất cho item đó
+      if (activeItemMutations.get(id) === mutationId) {
+        activeItemMutations.delete(id);
+        set((state) => ({
+          products: state.products.map((item) =>
+            item.id === id
+              ? {
+                  ...item,
+                  isActive: prevIsActive,
+                  status: prevStatus,
+                }
+              : item
+          ),
+        }));
+      }
       throw e;
     }
   },
