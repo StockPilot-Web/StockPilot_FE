@@ -559,7 +559,7 @@ export function SettingsPage() {
     try {
       await apiUpdateNotificationSettings(notif);
       toast({ title: isEn ? 'Saved' : 'Đã lưu', description: isEn ? 'Notification settings updated.' : 'Cài đặt nhận thông báo đã được lưu thành công.', type: 'success' });
-    } catch (err) {
+    } catch  {
       toast({ title: isEn ? 'Error' : 'Lỗi', description: isEn ? 'Could not save notifications.' : 'Không thể lưu cài đặt thông báo.', type: 'error' });
     } finally {
       setSaving(false);

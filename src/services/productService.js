@@ -117,11 +117,11 @@ export async function apiDeleteProduct(id) {
   try {
     const { data } = await apiClient.delete(`/products/${id}`);
     return data;
-  } catch (e) {
+  } catch  {
     try {
       const { data } = await apiClient.put(`/products/${id}`, { isActive: false });
       return data;
-    } catch (_) {
+    } catch  {
       return null;
     }
   }

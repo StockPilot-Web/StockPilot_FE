@@ -2,9 +2,9 @@ import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
-  Menu, Search, Bell, Sun, Moon, Globe, Check, CheckCheck,
+  Menu, Bell, Globe, CheckCheck,
   Store, Warehouse, ShieldCheck, AlertTriangle, Tag, Info, ChevronDown,
-  User, Boxes, LogOut, Settings, UserPlus, HelpCircle, X, Lock, Mail, Building2, ShoppingBag, Users, Package, LifeBuoy, ArrowRight
+  User, Boxes, LogOut, Settings, HelpCircle, X, Mail, ShoppingBag, Users, Package, LifeBuoy, ArrowRight
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useAuthStore } from '../store/authStore';
@@ -65,9 +65,9 @@ function formatNotificationText(title, desc, isEn) {
   } else if (d.includes('vượt ngưỡng an toàn')) {
     d = d.replace(/Sản phẩm (\w+) có mức tồn kho vượt ngưỡng an toàn so với tốc độ tiêu thụ hiện tại\./, 'Product $1 stock exceeds safe threshold relative to sales velocity.');
   } else if (d.includes('AI đề xuất điều chỉnh giá từ') || d.includes('AI đề xuất điều chỉnh')) {
-    d = d.replace(/AI đề xuất điều chỉnh (giá )?từ ([\d\.]+) đ lên ([\d\.]+) đ.*/, 'AI recommends adjusting price from $2 đ to $3 đ to achieve target margin.');
+    d = d.replace(/AI đề xuất điều chỉnh (giá )?từ ([\d.]+) đ lên ([\d.]+) đ.*/, 'AI recommends adjusting price from $2 đ to $3 đ to achieve target margin.');
   } else if (d.includes('Hóa đơn bán lẻ trị giá')) {
-    d = d.replace(/Hóa đơn bán lẻ trị giá ([\d\.]+) đ đã được (thanh toán thành công|lập thành công).*/, 'Retail order of $1 đ was successfully created.');
+    d = d.replace(/Hóa đơn bán lẻ trị giá ([\d.]+) đ đã được (thanh toán thành công|lập thành công).*/, 'Retail order of $1 đ was successfully created.');
   } else if (d.includes('Dữ liệu tồn kho và số liệu')) {
     d = 'Inventory stock and business analytics synchronized with live database.';
   }
@@ -77,8 +77,8 @@ function formatNotificationText(title, desc, isEn) {
 
 export function Topbar() {
   const navigate = useNavigate();
-  const { user, login, logout } = useAuthStore();
-  const { theme, setTheme, setSidebarMobileOpen, openCommandPalette } = useUIStore();
+  const { user, logout } = useAuthStore();
+  const { setSidebarMobileOpen } = useUIStore();
   const { t, language, toggleLanguage } = useTranslation();
   const { toast } = useToast();
   const isEn = language === 'en';
@@ -208,7 +208,7 @@ export function Topbar() {
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     try {
       await apiMarkAllNotificationsRead();
-    } catch (_) {}
+    } catch  {}
     toast({
       type: 'success',
       title: isEn ? 'All caught up' : 'Đã đọc tất cả',
@@ -221,7 +221,7 @@ export function Topbar() {
       setNotifications((prev) => prev.map((item) => item.id === n.id ? { ...item, isRead: true } : item));
       try {
         await apiMarkNotificationRead(n.id);
-      } catch (_) {}
+      } catch  {}
     }
     setNotificationsOpen(false);
 

@@ -2,10 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Phone, Lock, Eye, EyeOff, ArrowRight, ArrowLeft,
-  ShieldCheck, Smartphone, Mail, CheckCircle2,
-  RefreshCw, KeyRound, AlertCircle, Sparkles, Store
+  ShieldCheck, Mail, CheckCircle2,
+  RefreshCw, KeyRound, Store
 } from 'lucide-react';
-import { useAuthStore } from '../../components/store/authStore';
 import { useToast } from '../../components/common/Toast';
 import { useTranslation } from '../../i18n/useTranslation';
 import { MobileAuthFooter } from '../../components/layout/AuthLayout';

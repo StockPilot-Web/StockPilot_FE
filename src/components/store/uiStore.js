@@ -13,7 +13,7 @@ export const useUIStore = create(
       sidebarMobileOpen: false,
       commandPaletteOpen: false,
 
-      setTheme: (theme) => {
+      setTheme: (_theme) => {
         // Force light only — ignore dark requests to keep consistent UI
         set({ theme: 'light' });
         document.documentElement.classList.remove('dark');

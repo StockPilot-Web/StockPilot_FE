@@ -9,7 +9,6 @@ import { apiAcceptPricingRecommendation, apiRejectPricingRecommendation } from '
 import { assistantKeys, useAssistantScope, useAssistantSuggestions } from '../../features/assistant/queries';
 import { apiAcknowledgeAlert } from '../../services/inventoryService';
 import { useToast } from '../common/Toast';
-import { AISourceBadge } from './AISourceBadge';
 
 const PRIORITY_STYLE = {
   HIGH: 'bg-red-50 text-red-700 border-red-200',

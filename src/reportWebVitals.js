@@ -1,5 +1,5 @@
 // Web Vitals reporting (stub - install 'web-vitals' package to enable)
-const reportWebVitals = (onPerfEntry) => {
+const reportWebVitals = (_onPerfEntry) => {
   // To enable: npm install web-vitals
   // Then uncomment the following:
   //

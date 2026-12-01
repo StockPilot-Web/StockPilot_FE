@@ -87,7 +87,7 @@ function getProductCacheKey() {
     const stored = JSON.parse(localStorage.getItem('stockpilot-auth') || '{}');
     const state = stored.state || stored;
     return String(state.user?.storeId || state.user?.store?.id || state.user?.id || state.token || 'anonymous');
-  } catch (_) {
+  } catch  {
     return 'anonymous';
   }
 }
@@ -149,7 +149,7 @@ export function broadcastProductChange(action, data) {
     const bc = new BroadcastChannel('stockpilot_channel');
     bc.postMessage({ type: 'PRODUCTS_UPDATED', action, data });
     bc.close();
-  } catch (_) {}
+  } catch  {}
 }
 
 export const useProductStore = create((set, get) => ({
@@ -217,14 +217,14 @@ export const useProductStore = create((set, get) => ({
       const data = await apiGetCategories();
       const items = Array.isArray(data) ? data : (data.items || []);
       set({ categories: items });
-    } catch (_) {}
+    } catch  {}
   },
 
   // ─── Thêm sản phẩm ───
   addProduct: async (payload) => {
     const data = await apiCreateProduct(payload);
     const item = normalizeProduct(data) || data;
-    try { localStorage.removeItem('stockpilot_overrides'); } catch (_) {}
+    try { localStorage.removeItem('stockpilot_overrides'); } catch  {}
     set((state) => {
       const exists = state.products.some((p) => p.id === item?.id);
       const nextProducts = exists
@@ -247,7 +247,7 @@ export const useProductStore = create((set, get) => ({
 
   // ─── Cập nhật sản phẩm ───
   updateProduct: async (id, payload) => {
-    try { localStorage.removeItem('stockpilot_overrides'); } catch (_) {}
+    try { localStorage.removeItem('stockpilot_overrides'); } catch  {}
     const updated = await apiUpdateProduct(id, payload);
     const normalized = normalizeProduct(updated);
     if (normalized) {

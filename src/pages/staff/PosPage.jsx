@@ -1,11 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
-  Search, Plus, Trash2, Printer, CheckCircle, CreditCard,
-  Banknote, QrCode, User, Phone, X, ShoppingBag, ArrowRight,
-  RotateCcw, Sparkles, Tag, ChevronRight, ChevronLeft, Check, AlertCircle,
-  FileText, Percent, Minus, SlidersHorizontal, Package, RefreshCw,
-  Receipt, Zap, Scan, Wifi, WifiOff, Link2, Loader2, Copy, ExternalLink,
-  Smartphone, ShieldCheck, CheckCircle2
+  Search, Plus, Trash2, Printer, CheckCircle, Banknote, QrCode, X, ShoppingBag, ChevronRight, ChevronLeft, Check, AlertCircle,
+  FileText, Minus, Package, RefreshCw,
+  Receipt, Scan, Wifi, Loader2, Copy, ExternalLink,
+  Smartphone, ShieldCheck
 } from 'lucide-react';
 import { useToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../components/store/authStore';
@@ -38,13 +36,13 @@ function getPosProductsCacheKey() {
     const stored = JSON.parse(localStorage.getItem('stockpilot-auth') || '{}');
     const state = stored.state || stored;
     return String(state.user?.storeId || state.user?.store?.id || state.user?.id || state.token || 'anonymous');
-  } catch (_) {
+  } catch  {
     return 'anonymous';
   }
 }
 
 
-function buildPairingQrPayload(code) {
+function _buildPairingQrPayload(code) {
   const baseUrl = apiClient.defaults?.baseURL || '';
   if (baseUrl && !baseUrl.includes('localhost') && !baseUrl.includes('127.0.0.1')) {
     return JSON.stringify({ code, serverUrl: baseUrl });
@@ -72,7 +70,7 @@ function PairingQrSvg({ value, size = 160 }) {
       svg.setAttribute('height', String(size));
       svg.style.display = 'block';
       el.appendChild(svg);
-    } catch (_) {
+    } catch  {
       // Fallback handled cleanly if writer fails
     }
   }, [value, size]);
@@ -121,8 +119,8 @@ function getPosProductImage(p) {
   return typeof p?.imageUrl === 'string' && p.imageUrl.trim() ? p.imageUrl.trim() : '';
 }
 
-function applyPosOverrides(products) {
-  try { localStorage.removeItem('stockpilot_overrides'); } catch (_) {}
+function _applyPosOverrides(products) {
+  try { localStorage.removeItem('stockpilot_overrides'); } catch  {}
   return products;
 }
 
@@ -230,7 +228,7 @@ export function PosPage() {
       ) {
         return saved;
       }
-    } catch (_) {}
+    } catch  {}
     return isLocalWebHost ? EXPO_LOCAL_URL : EXPO_CLOUD_URL;
   });
 
@@ -245,7 +243,7 @@ export function PosPage() {
           setExpoMetroUrl(latestUrl);
           try {
             localStorage.setItem(EXPO_STORAGE_KEY, latestUrl);
-          } catch (_) {}
+          } catch  {}
         }
       })
       .catch(() => {});
@@ -258,7 +256,7 @@ export function PosPage() {
   const [scannerCode, setScannerCode] = useState(() => {
     try {
       return localStorage.getItem(scannerStorageKey) || null;
-    } catch (_) {
+    } catch  {
       return null;
     }
   }); // 6-char pairing code
@@ -347,7 +345,7 @@ export function PosPage() {
   const openSseStream = useCallback((code) => {
     if (!code) return;
     if (sseRef.current) {
-      try { sseRef.current.abort(); } catch (_) {}
+      try { sseRef.current.abort(); } catch  {}
       sseRef.current = null;
     }
     if (reconnectTimeoutRef.current) {
@@ -357,7 +355,7 @@ export function PosPage() {
 
     const stored = localStorage.getItem('stockpilot-auth');
     let token = '';
-    try { token = JSON.parse(stored)?.state?.token || ''; } catch (_) {}
+    try { token = JSON.parse(stored)?.state?.token || ''; } catch  {}
     if (!token) {
       setScannerStatus('idle');
       return;
@@ -375,7 +373,7 @@ export function PosPage() {
       if (!res.ok) {
         if (res.status === 404) {
           // Session doesn't exist anymore on server
-          try { localStorage.removeItem(scannerStorageKey); } catch (_) {}
+          try { localStorage.removeItem(scannerStorageKey); } catch  {}
           setScannerCode(null);
           setScannerStatus('idle');
           return;
@@ -413,11 +411,11 @@ export function PosPage() {
               setLastScan(payload);
               toast({ title: `✓ Quét: ${payload.name}`, description: `${payload.sku} — ${Number(payload.sellingPrice).toLocaleString('vi-VN')} đ`, type: 'success' });
             } else if (eventName === 'expired' || eventName === 'closed') {
-              try { localStorage.removeItem(scannerStorageKey); } catch (_) {}
+              try { localStorage.removeItem(scannerStorageKey); } catch  {}
               setScannerStatus('idle');
               setScannerCode(null);
             }
-          } catch (_) {}
+          } catch  {}
         }
       }
 
@@ -451,7 +449,7 @@ export function PosPage() {
       const { data } = await apiClient.post('/scanner/sessions', { label: 'POS Web' });
       const code = data.data.code;
       setScannerCode(code);
-      try { localStorage.setItem(scannerStorageKey, code); } catch (_) {}
+      try { localStorage.setItem(scannerStorageKey, code); } catch  {}
       openSseStream(code);
       if (showToast) {
         toast({
@@ -471,30 +469,30 @@ export function PosPage() {
       reconnectTimeoutRef.current = null;
     }
     if (sseRef.current) {
-      try { sseRef.current.abort(); } catch (_) {}
+      try { sseRef.current.abort(); } catch  {}
       sseRef.current = null;
     }
     if (scannerCode) {
-      try { await apiClient.delete(`/scanner/sessions/${scannerCode}`); } catch (_) {}
+      try { await apiClient.delete(`/scanner/sessions/${scannerCode}`); } catch  {}
     }
-    try { localStorage.removeItem(scannerStorageKey); } catch (_) {}
+    try { localStorage.removeItem(scannerStorageKey); } catch  {}
     setScannerCode(null);
     await startScannerSession(true);
   };
 
-  const stopScannerSession = async () => {
+  const _stopScannerSession = async () => {
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
       reconnectTimeoutRef.current = null;
     }
     if (sseRef.current) {
-      try { sseRef.current.abort(); } catch (_) {}
+      try { sseRef.current.abort(); } catch  {}
       sseRef.current = null;
     }
     if (scannerCode) {
-      try { await apiClient.delete(`/scanner/sessions/${scannerCode}`); } catch (_) {}
+      try { await apiClient.delete(`/scanner/sessions/${scannerCode}`); } catch  {}
     }
-    try { localStorage.removeItem(scannerStorageKey); } catch (_) {}
+    try { localStorage.removeItem(scannerStorageKey); } catch  {}
     setScannerCode(null);
     setScannerStatus('idle');
     setLastScan(null);
@@ -514,7 +512,7 @@ export function PosPage() {
         if (sessions.length > 0) {
           const activeCode = sessions[0].code;
           setScannerCode(activeCode);
-          try { localStorage.setItem(scannerStorageKey, activeCode); } catch (_) {}
+          try { localStorage.setItem(scannerStorageKey, activeCode); } catch  {}
           openSseStream(activeCode);
         } else if (storedCode) {
           setScannerCode(storedCode);
@@ -533,7 +531,7 @@ export function PosPage() {
       isCancelled = true;
       if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
       if (sseRef.current) {
-        try { sseRef.current.abort(); } catch (_) {}
+        try { sseRef.current.abort(); } catch  {}
       }
     };
   }, [openSseStream]);
@@ -562,7 +560,7 @@ export function PosPage() {
     setIsLoadingProducts(products.length === 0);
     posProductsRequest = (async () => {
     try {
-      try { localStorage.removeItem('stockpilot_overrides'); } catch (_) {}
+      try { localStorage.removeItem('stockpilot_overrides'); } catch  {}
       const data = await apiGetPosProducts();
       const raw = Array.isArray(data) ? data : (data?.items || []);
       const mapped = raw.map((p) => {
@@ -618,7 +616,7 @@ export function PosPage() {
           loadProducts({ force: true });
         }
       };
-    } catch (_) {}
+    } catch  {}
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -906,7 +904,7 @@ export function PosPage() {
       const bc = new BroadcastChannel('stockpilot_channel');
       bc.postMessage({ type: 'ORDERS_UPDATED' });
       bc.close();
-    } catch (_) {}
+    } catch  {}
   };
 
 
@@ -958,7 +956,7 @@ export function PosPage() {
     setTimeout(() => setCopiedField(null), 2000);
   };
 
-  const handleSimulateMomoPaid = async () => {
+  const _handleSimulateMomoPaid = async () => {
     if (!momoData?.momoOrderId || isMomoSimulating) return;
     setIsMomoSimulating(true);
     try {

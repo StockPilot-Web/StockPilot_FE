@@ -2,8 +2,7 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  User, Mail, Lock, Eye, EyeOff, ArrowRight, Store,
-  Phone, Globe2, MapPin, CheckCircle2, Circle, Shield,
+  User, Mail, Lock, Eye, EyeOff, ArrowRight, Phone, Globe2, MapPin, CheckCircle2, Circle, Shield,
   Sparkles, Package, DollarSign, AlertTriangle, Check,
   ChevronRight, Building2, Tag, KeyRound, RefreshCw, X
 } from 'lucide-react';
@@ -72,40 +71,6 @@ function TextInput({ icon, className = '', ...props }) {
       className={`w-full ${hasIcon ? 'pl-10' : 'pl-3.5'} pr-4 py-2.5 bg-slate-50 text-slate-900 text-sm rounded-xl border border-slate-200 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all placeholder:text-slate-400 font-medium ${className}`}
       {...props}
     />
-  );
-}
-
-// ─── Password input with toggle ──────────────────────────────────────────────────
-
-function PasswordInput({ id, placeholder, value, onChange, showMatch }) {
-  const [show, setShow] = useState(false);
-  return (
-    <div className="relative">
-      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-        <Lock className="w-4 h-4" />
-      </div>
-      <input
-        id={id}
-        type={show ? 'text' : 'password'}
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value.replace(/\s+/g, ''))}
-        onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); }}
-        className="w-full pl-10 pr-10 py-2.5 bg-slate-50 text-slate-900 text-sm rounded-xl border border-slate-200 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all placeholder:text-slate-400 font-medium"
-      />
-      {showMatch && (
-        <div className="absolute inset-y-0 right-8 flex items-center pr-1">
-          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-        </div>
-      )}
-      <button
-        type="button"
-        onClick={() => setShow(!show)}
-        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600"
-      >
-        {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-      </button>
-    </div>
   );
 }
 

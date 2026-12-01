@@ -1,8 +1,8 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
-  Boxes, ArrowDownToLine, ArrowUpFromLine, SlidersHorizontal, RefreshCw,
+  ArrowDownToLine, ArrowUpFromLine, SlidersHorizontal, RefreshCw,
   Search, ClipboardList, Package, DollarSign, AlertTriangle, ShieldOff,
-  TrendingUp, X, Check, ArrowRight, Activity, BarChart3, FileUp
+  TrendingUp, X, Check, ArrowRight, BarChart3, FileUp
 } from 'lucide-react';
 import { useProductStore, formatCategoryName, formatUnit } from '../../components/store/productStore';
 import { useInventoryStore } from '../../components/store/inventoryStore';

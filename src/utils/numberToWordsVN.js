@@ -50,9 +50,6 @@ export function docSoThanhChu(soTien) {
   if (!soTien || isNaN(soTien)) return '';
 
   let so = Math.abs(Math.round(soTien));
-  let viTri = 0;
-  let lan = 0;
-  let ketQua = '';
   let i = 0;
   let chuoiTien = '';
   let mangTien = [];

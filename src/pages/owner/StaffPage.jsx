@@ -1,12 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
-  Users, UserPlus, Search, Edit2, Trash2, CheckCircle2, XCircle,
-  X, Shield, KeyRound, Mail, Phone, AlertTriangle, Loader2,
+  Users, UserPlus, Search, Edit2, Trash2, CheckCircle2, X, Phone, AlertTriangle, Loader2,
   ShoppingBag, DollarSign, Eye, EyeOff, FileSpreadsheet,
   Trophy, Filter, ChevronLeft, ChevronRight, Check, Sparkles
 } from 'lucide-react';
 import { apiGetStaffList, apiCreateStaff, apiUpdateStaff, apiDeleteStaff } from '../../services/staffService';
-import { useAuthStore } from '../../components/store/authStore';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useToast } from '../../components/common/Toast';
 import { cn } from '../../components/lib/utils';

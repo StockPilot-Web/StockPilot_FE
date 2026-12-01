@@ -1,12 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bot, X, Send, Sparkles, RefreshCw, ArrowUpRight, Mic, Volume2, VolumeX } from 'lucide-react';
+import { X, Send, Sparkles, RefreshCw, ArrowUpRight, Mic } from 'lucide-react';
 import { StockPilotAILogo } from './StockPilotAILogo';
 import { useVoiceAssistant } from '../../hooks/useVoiceAssistant';
 import { useTranslation } from '../../i18n/useTranslation';
 import { apiChatWithAssistant } from '../../services/analyticsService';
-import { AISourceBadge } from '../assistant/AISourceBadge';
 import { assistantKeys, useAssistantScope } from '../../features/assistant/queries';
 
 const FOLLOW_UPS = {
@@ -182,13 +181,9 @@ export function AIChatBox() {
     isListening,
     isTranscribing,
     isSpeaking,
-    speakingMessageId,
-    autoSpeakEnabled,
-    setAutoSpeakEnabled,
     voiceSupported,
     startListening,
     stopListening,
-    speak,
     stopSpeaking,
   } = useVoiceAssistant({ language });
 

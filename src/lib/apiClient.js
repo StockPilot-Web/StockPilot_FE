@@ -66,7 +66,7 @@ apiClient.interceptors.request.use(
         if (token) {
           config.headers.Authorization = `Bearer ${token}`;
         }
-      } catch (_) {}
+      } catch  {}
     }
     return config;
   },

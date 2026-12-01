@@ -3,17 +3,17 @@ import {
   Package, Plus, Search, Layers, AlertTriangle,
   Trash2, Eye, RefreshCw,
   DollarSign, LayoutGrid, List,
-  Calendar, ShoppingBag, X, ZoomIn, Check, Info, Ban, CheckCircle2,
-  Store, ChevronRight, Pencil, Upload, Camera, FileUp
+  ShoppingBag, X, ZoomIn, Check, Ban, CheckCircle2,
+  Pencil, Upload, FileUp
 } from "lucide-react";
-import { useProductStore, CATEGORIES, formatCategoryName } from "../../components/store/productStore";
+import { useProductStore, formatCategoryName } from "../../components/store/productStore";
 import { useAuthStore } from "../../store/authStore";
 import { canViewCostPrice, canDeleteProduct, normalizeRole } from "../../config/permissions.config";
 import { Link, useSearchParams } from "react-router-dom";
 import { AddProduct } from "../../components/AddProduct";
 import { useToast } from "../../components/common/Toast";
 import { useTranslation } from "../../i18n/useTranslation";
-import { uploadImageToCloudinary, uploadBase64ToCloudinary } from "../../services/uploadService";
+import { uploadBase64ToCloudinary } from "../../services/uploadService";
 import { RedLightningLogo } from "../../components/common/RedLightningLogo";
 import { useEnterSearch } from '../../hooks/useEnterSearch';
 import { formatVND as sharedFormatVND } from '../../utils/formatters';
@@ -1215,7 +1215,7 @@ export function ProductsPage() {
           fetchProducts({ force: true });
         }
       };
-    } catch (_) {}
+    } catch  {}
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {

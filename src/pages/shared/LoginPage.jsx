@@ -19,7 +19,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const { login, user, token, isHydrated } = useAuthStore();
   const { toast } = useToast();
-  const { t, language } = useTranslation();
+  const { language } = useTranslation();
   const isEn = language === 'en';
 
   useEffect(() => {

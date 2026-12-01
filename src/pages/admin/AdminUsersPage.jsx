@@ -38,7 +38,6 @@ import {
   canApprovePricing,
   canCancelOrder,
   canAddProduct,
-  canEditProduct,
   canDeleteProduct,
 } from '../../config/permissions.config';
 import { actionLabel, apiErrorMessage, formatRelativeTime, roleLabel } from './adminLabels';

@@ -1,10 +1,9 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import {
-  Package, Upload, X, ChevronDown, AlertTriangle,
-  DollarSign, BarChart2, Truck, Calendar,
-  FileText, Info, CheckCircle2, ArrowLeft, Save,
-  Camera, Hash, Layers, TrendingUp, ShoppingBag, Plus,
-  Loader2, CloudUpload, ScanLine
+  Package, Upload, X, AlertTriangle,
+  DollarSign, FileText, CheckCircle2, ArrowLeft, Save,
+  Camera, Layers, TrendingUp, Plus,
+  Loader2, ScanLine
 } from "lucide-react";
 import { useProductStore, CATEGORIES, UNITS, formatUnit } from "./store/productStore";
 import { uploadImageToCloudinary } from "../services/uploadService";
@@ -124,7 +123,7 @@ export function AddProduct({ onBack }) {
   const [imageDragging, setImageDragging] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
-  const [createdProduct, setCreatedProduct] = useState(null);
+  const [, setCreatedProduct] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const [showBarcodeDecoder, setShowBarcodeDecoder] = useState(false);
