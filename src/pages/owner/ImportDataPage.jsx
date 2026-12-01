@@ -465,6 +465,7 @@ export function ImportDataPage() {
   };
 
   const handleCommit = async () => {
+    if (busy === 'commit') return;
     setBusy('commit');
     try {
       if (kind === IMPORT_KINDS.PRODUCTS) {

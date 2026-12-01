@@ -1718,7 +1718,17 @@ export function ProductsPage() {
                       </td>
                       <td style={{ textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
                         <button
-                          onClick={() => toggleProductStatus(prod.id)}
+                          onClick={async () => {
+                            try {
+                              await toggleProductStatus(prod.id);
+                            } catch (err) {
+                              toast({
+                                type: "error",
+                                title: isEn ? "Status update failed" : "Cập nhật trạng thái thất bại",
+                                message: err?.response?.data?.error?.message || err?.message || (isEn ? "Could not update status." : "Không thể cập nhật trạng thái sản phẩm."),
+                              });
+                            }
+                          }}
                           style={{
                             padding: "4px 10px",
                             borderRadius: 20,
@@ -1859,17 +1869,25 @@ export function ProductsPage() {
                       onClick={async () => {
                         const p = zoomImageProduct;
                         const nextActive = isInactive; // Nếu đang ngưng bán -> mở lại (true)
-                        await toggleProductStatus(p.id);
-                        setZoomImageProduct((prev) =>
-                          prev ? { ...prev, isActive: nextActive, status: nextActive ? "active" : "inactive" } : null
-                        );
-                        toast({
-                          type: nextActive ? "success" : "info",
-                          title: nextActive ? "Đã mở bán lại" : "Đã ngưng bán",
-                          message: nextActive
-                            ? `Sản phẩm "${p.name}" đã được chuyển sang trạng thái Đang bán!`
-                            : `Sản phẩm "${p.name}" đã được chuyển sang trạng thái Ngưng bán và xếp ở cuối danh sách!`,
-                        });
+                        try {
+                          await toggleProductStatus(p.id);
+                          setZoomImageProduct((prev) =>
+                            prev ? { ...prev, isActive: nextActive, status: nextActive ? "active" : "inactive" } : null
+                          );
+                          toast({
+                            type: nextActive ? "success" : "info",
+                            title: nextActive ? "Đã mở bán lại" : "Đã ngưng bán",
+                            message: nextActive
+                              ? `Sản phẩm "${p.name}" đã được chuyển sang trạng thái Đang bán!`
+                              : `Sản phẩm "${p.name}" đã được chuyển sang trạng thái Ngưng bán và xếp ở cuối danh sách!`,
+                          });
+                        } catch (err) {
+                          toast({
+                            type: "error",
+                            title: "Cập nhật trạng thái thất bại",
+                            message: err?.response?.data?.error?.message || err?.message || "Không thể cập nhật trạng thái sản phẩm.",
+                          });
+                        }
                       }}
                       title={isInactive ? "Mở bán lại sản phẩm này" : "Ngưng bán sản phẩm này"}
                     >
@@ -2074,12 +2092,20 @@ export function ProductsPage() {
                   onClick={async () => {
                     const idToDelete = deleteConfirmId;
                     setDeleteConfirmId(null);
-                    await deleteProduct(idToDelete);
-                    toast({
-                      type: "success",
-                      title: t('delete', 'Đã xóa hàng hóa'),
-                      message: `"${item?.name || ""}"`,
-                    });
+                    try {
+                      await deleteProduct(idToDelete);
+                      toast({
+                        type: "success",
+                        title: t('delete', 'Đã xóa hàng hóa'),
+                        message: `"${item?.name || ""}"`,
+                      });
+                    } catch (err) {
+                      toast({
+                        type: "error",
+                        title: isEn ? "Delete failed" : "Xóa hàng hóa thất bại",
+                        message: err?.response?.data?.error?.message || err?.message || (isEn ? "Could not delete product." : "Không thể xóa hàng hóa này."),
+                      });
+                    }
                   }}
                 >
                   {t('confirmDelete', 'Xác nhận xóa')}

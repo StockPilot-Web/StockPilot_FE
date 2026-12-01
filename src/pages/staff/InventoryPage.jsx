@@ -221,6 +221,7 @@ export function InventoryPage() {
   };
 
   const handleStockIn = async () => {
+    if (saving) return;
     if (!ensureProductActive()) return;
     const stockItemId = getStockItemId(selProductId);
     if (!stockItemId || !qty || Number(qty) <= 0) {
@@ -234,7 +235,6 @@ export function InventoryPage() {
     setSaving(true);
     try {
       await stockIn({ items: [{ stockItemId, quantity: Number(qty) }], note: note || (isEn ? 'Manual stock inflow' : 'Nhập kho thủ công') });
-      await fetchProducts({ force: true });
       toast({
         type: 'success',
         title: isEn ? 'Stock received' : 'Nhập kho thành công',
@@ -251,6 +251,7 @@ export function InventoryPage() {
   };
 
   const handleStockOut = async () => {
+    if (saving) return;
     if (!ensureProductActive()) return;
     const stockItemId = getStockItemId(selProductId);
     if (!stockItemId || !qty || Number(qty) <= 0) {
@@ -272,7 +273,6 @@ export function InventoryPage() {
     setSaving(true);
     try {
       await stockOut({ items: [{ stockItemId, quantity: Number(qty) }], note: `${outReason}${note ? ': ' + note : ''}` });
-      await fetchProducts({ force: true });
       toast({
         type: 'success',
         title: isEn ? 'Stock issued' : 'Xuất kho thành công',
@@ -289,6 +289,7 @@ export function InventoryPage() {
   };
 
   const handleAdjust = async () => {
+    if (saving) return;
     if (!ensureProductActive()) return;
     const stockItemId = getStockItemId(selProductId);
     if (!stockItemId || qty === '' || Number(qty) < 0) {
@@ -302,7 +303,6 @@ export function InventoryPage() {
     setSaving(true);
     try {
       await stockAdjustment({ items: [{ stockItemId, countedQuantity: Number(qty) }], note: note || (isEn ? 'Inventory adjustment' : 'Điều chỉnh tồn kho') });
-      await fetchProducts({ force: true });
       toast({
         type: 'success',
         title: isEn ? 'Adjustment completed' : 'Điều chỉnh thành công',
@@ -319,6 +319,7 @@ export function InventoryPage() {
   };
 
   const handleStockTake = async () => {
+    if (saving) return;
     const keys = Object.keys(takeCounts).filter(id => takeCounts[id] !== '' && takeCounts[id] !== undefined);
     if (keys.length === 0) {
       toast({
@@ -339,7 +340,6 @@ export function InventoryPage() {
       }
       if (items.length === 0) throw new Error(isEn ? 'Could not retrieve stock item ID for selected products' : 'Không lấy được stockItemId cho sản phẩm đã chọn');
       await stockAdjustment({ items, note: isEn ? 'Physical stocktake audit' : 'Kiểm kê kho thực tế' });
-      await fetchProducts({ force: true });
       setTakeCounts({});
       toast({
         type: 'success',

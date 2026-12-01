@@ -9,6 +9,9 @@ import {
   apiFulfillOrder,
   apiCancelOrder,
 } from '../../services/orderService';
+import { useProductStore, broadcastProductChange } from './productStore';
+
+let ordersFetchSeq = 0;
 
 export const useOrderStore = create((set, get) => ({
   orders: [],
@@ -20,9 +23,17 @@ export const useOrderStore = create((set, get) => ({
 
   // ─── Load danh sách đơn hàng ───
   fetchOrders: async (params = {}) => {
-    set({ isLoading: true, error: null });
+    const { silent = false, ...apiParams } = params;
+    const seq = ++ordersFetchSeq;
+    const hasData = get().orders.length > 0;
+    if (!silent && !hasData) {
+      set({ isLoading: true, error: null });
+    } else {
+      set({ error: null });
+    }
     try {
-      const res = await apiGetOrders(params);
+      const res = await apiGetOrders(apiParams);
+      if (seq !== ordersFetchSeq) return get().orders;
       set({
         orders: res.items || [],
         pagination: res.pagination || { page: 1, limit: 50, total: 0, totalPages: 1 },
@@ -30,15 +41,23 @@ export const useOrderStore = create((set, get) => ({
         timeframeCounts: res.timeframeCounts || null,
         isLoading: false,
       });
+      return res.items || [];
     } catch (err) {
+      if (seq !== ordersFetchSeq) return get().orders;
       set({ error: err?.response?.data?.error?.message || 'Lỗi tải đơn hàng', isLoading: false });
+      return get().orders;
     }
   },
 
   // ─── Tạo đơn hàng ───
   createOrder: async (orderData) => {
     const order = await apiCreateOrder(orderData);
-    set((state) => ({ orders: [order, ...state.orders] }));
+    set((state) => ({
+      orders: [order, ...state.orders],
+      pagination: { ...state.pagination, total: (state.pagination.total || state.orders.length) + 1 },
+    }));
+    useProductStore.setState({ lastFetchedAt: 0 });
+    broadcastProductChange('ORDER_CREATED', order);
     return order;
   },
 
@@ -46,7 +65,7 @@ export const useOrderStore = create((set, get) => ({
   confirmOrder: async (id) => {
     const updated = await apiConfirmOrder(id);
     set((state) => ({
-      orders: state.orders.map((o) => o.id === id ? { ...o, ...updated } : o),
+      orders: state.orders.map((o) => (o.id === id ? { ...o, ...updated } : o)),
     }));
     return updated;
   },
@@ -55,8 +74,10 @@ export const useOrderStore = create((set, get) => ({
   fulfillOrder: async (id) => {
     const updated = await apiFulfillOrder(id);
     set((state) => ({
-      orders: state.orders.map((o) => o.id === id ? { ...o, ...updated } : o),
+      orders: state.orders.map((o) => (o.id === id ? { ...o, ...updated } : o)),
     }));
+    useProductStore.setState({ lastFetchedAt: 0 });
+    broadcastProductChange('ORDER_FULFILLED', updated);
     return updated;
   },
 
@@ -64,8 +85,10 @@ export const useOrderStore = create((set, get) => ({
   cancelOrder: async (id, { reason = '' } = {}) => {
     const updated = await apiCancelOrder(id, { reason });
     set((state) => ({
-      orders: state.orders.map((o) => o.id === id ? { ...o, ...updated } : o),
+      orders: state.orders.map((o) => (o.id === id ? { ...o, ...updated } : o)),
     }));
+    useProductStore.setState({ lastFetchedAt: 0 });
+    broadcastProductChange('ORDER_CANCELED', updated);
     return updated;
   },
 

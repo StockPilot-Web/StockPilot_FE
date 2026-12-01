@@ -1015,6 +1015,7 @@ export function PosPage() {
   };
 
   const handleCompleteSale = async (shouldPrint = false) => {
+    if (isProcessing) return;
     if (activeTab.items.length === 0) {
       toast({ title: 'Giỏ hàng trống', description: 'Vui lòng chọn ít nhất 1 mặt hàng', type: 'error' });
       return;

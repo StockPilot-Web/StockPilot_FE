@@ -2,23 +2,34 @@ import { create } from 'zustand';
 import { apiClient } from '../../lib/apiClient';
 import { useProductStore, broadcastProductChange } from './productStore';
 
+let pricingFetchSeq = 0;
+
 export const usePricingStore = create((set, get) => ({
   recommendations: [],
   history: [],
   isLoading: false,
+  lastFetchedAt: 0,
   error: null,
 
   getPendingCount: () => {
     return get().recommendations.filter((r) => r.status?.toLowerCase() === 'pending').length;
   },
 
-  fetchRecommendations: async () => {
-    set({ isLoading: true, error: null });
+  fetchRecommendations: async (options = {}) => {
+    const { silent = false } = options;
+    const seq = ++pricingFetchSeq;
+    const hasData = get().recommendations.length > 0;
+    if (!silent && !hasData) {
+      set({ isLoading: true, error: null });
+    } else {
+      set({ error: null });
+    }
     try {
       const [resRecs, resHist] = await Promise.allSettled([
         apiClient.get('/pricing'),
         apiClient.get('/pricing/history'),
       ]);
+      if (seq !== pricingFetchSeq) return;
 
       const extractErr = (reason, fallback) =>
         reason?.response?.data?.error?.message || reason?.message || fallback;

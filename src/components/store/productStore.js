@@ -217,8 +217,23 @@ export const useProductStore = create((set, get) => ({
     const data = await apiCreateProduct(payload);
     const item = normalizeProduct(data) || data;
     try { localStorage.removeItem('stockpilot_overrides'); } catch (_) {}
-    set((state) => ({ products: [item, ...state.products] }));
+    set((state) => {
+      const exists = state.products.some((p) => p.id === item?.id);
+      const nextProducts = exists
+        ? state.products.map((p) => (p.id === item.id ? item : p))
+        : [item, ...state.products];
+      return {
+        products: nextProducts,
+        lastFetchedAt: Date.now(),
+        pagination: {
+          ...state.pagination,
+          total: exists ? state.pagination.total : (state.pagination.total || state.products.length) + 1,
+        },
+      };
+    });
     broadcastProductChange('CREATE', item);
+    // Silent background sync để đồng bộ các trường tính toán từ server
+    get().fetchProducts({ force: true }).catch(() => {});
     return item;
   },
 
@@ -264,18 +279,26 @@ export const useProductStore = create((set, get) => ({
     broadcastProductChange('DELETE', { id });
   },
 
-  // ─── Aliases tương thích với code cũ ───
+  // ─── Aliases tương thích với code cũ (có rollback khi lỗi) ───
   deleteProduct: async (id) => {
-    get().removeProduct(id);
+    const prevProducts = get().products;
+    const prevPagination = get().pagination;
+    set((state) => ({
+      products: state.products.filter((p) => p.id !== id),
+      pagination: { ...state.pagination, total: Math.max(0, (state.pagination.total || state.products.length) - 1) },
+    }));
     try {
       await apiDeleteProduct(id);
+      broadcastProductChange('DELETE', { id });
     } catch (e) {
-      console.warn('Lỗi khi xóa sản phẩm từ backend:', e);
+      set({ products: prevProducts, pagination: prevPagination });
+      throw e;
     }
   },
 
   toggleProductStatus: async (id) => {
-    const p = get().products.find((item) => item.id === id);
+    const prevProducts = get().products;
+    const p = prevProducts.find((item) => item.id === id);
     if (!p) return;
     const nextActive = !(p.isActive ?? (p.status === 'active'));
     set((state) => ({
@@ -289,11 +312,12 @@ export const useProductStore = create((set, get) => ({
           : item
       ),
     }));
-    broadcastProductChange('UPDATE', { id, isActive: nextActive, status: nextActive ? 'active' : 'inactive' });
     try {
       await apiUpdateProduct(id, { isActive: nextActive });
+      broadcastProductChange('UPDATE', { id, isActive: nextActive, status: nextActive ? 'active' : 'inactive' });
     } catch (e) {
-      console.warn('Lỗi khi cập nhật trạng thái sản phẩm lên backend:', e);
+      set({ products: prevProducts });
+      throw e;
     }
   },
 
