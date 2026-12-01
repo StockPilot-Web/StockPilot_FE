@@ -61,7 +61,7 @@ export function LoginPage() {
       return;
     }
     setIsLoading(true);
-    const result = await login({ email: cleanEmail, password: cleanPassword, otpCode: needsOtp ? otpCode.trim() : undefined });
+    const result = await login({ email: cleanEmail, password: cleanPassword, otpCode: needsOtp ? otpCode.trim() : undefined, rememberMe });
     setIsLoading(false);
     if (result.success) {
       toast({

@@ -6,16 +6,17 @@ import { apiLogin, apiLogout, apiGetMe, getApiError } from '../../services/authS
 const getInitialStoredAuth = () => {
   try {
     const raw = typeof window !== 'undefined' ? localStorage.getItem('stockpilot-auth') : null;
-    if (!raw) return { user: null, token: null, refreshToken: null };
+    if (!raw) return { user: null, token: null, refreshToken: null, rememberMe: true };
     const parsed = JSON.parse(raw);
     const state = parsed?.state || {};
     return {
       user: state.user || null,
       token: state.token || null,
       refreshToken: state.refreshToken || null,
+      rememberMe: state.rememberMe !== false,
     };
   } catch {
-    return { user: null, token: null, refreshToken: null };
+    return { user: null, token: null, refreshToken: null, rememberMe: true };
   }
 };
 
@@ -27,6 +28,7 @@ export const useAuthStore = create(
       user: initialAuth.user,
       token: initialAuth.token,
       refreshToken: initialAuth.refreshToken,
+      rememberMe: initialAuth.rememberMe,
       isHydrated: true,
       isLoading: false,
       error: null,
@@ -34,11 +36,11 @@ export const useAuthStore = create(
       setHydrated: (val) => set({ isHydrated: val }),
 
       // ─── Đăng nhập thật qua API ───
-      login: async ({ email, password, otpCode }) => {
+      login: async ({ email, password, otpCode, rememberMe = true }) => {
         set({ isLoading: true, error: null });
         try {
           const { user, token, refreshToken } = await apiLogin({ email, password, otpCode });
-          set({ user, token, refreshToken, isLoading: false, error: null });
+          set({ user, token, refreshToken, rememberMe, isLoading: false, error: null });
           return { success: true, user };
         } catch (err) {
           const message = getApiError(err);
@@ -82,7 +84,7 @@ export const useAuthStore = create(
 
       // Establish the authenticated session returned by registration without
       // issuing a second login request and creating a duplicate session.
-      setSession: ({ user, token, refreshToken }) => set({ user, token, refreshToken, isLoading: false, error: null }),
+      setSession: ({ user, token, refreshToken }) => set({ user, token, refreshToken, rememberMe: true, isLoading: false, error: null }),
 
       // ─── Xóa state ───
       clearUser: () => set({ user: null, token: null, refreshToken: null }),
@@ -93,11 +95,9 @@ export const useAuthStore = create(
     }),
     {
       name: 'stockpilot-auth',
-      partialize: (state) => ({
-        user: state.user,
-        token: state.token,
-        refreshToken: state.refreshToken,
-      }),
+      partialize: (state) => state.rememberMe
+        ? { user: state.user, token: state.token, refreshToken: state.refreshToken, rememberMe: true }
+        : { user: null, token: null, refreshToken: null, rememberMe: false },
       onRehydrateStorage: () => (state) => {
         if (state) {
           state.setHydrated?.(true);
