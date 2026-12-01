@@ -686,7 +686,7 @@ export function BulkActionBar({ selectedCount = 0, onClear, actions = [] }) {
         </span>
       </div>
       {/* Điện thoại: các nút xuống hàng riêng và tự xuống dòng (không cắt, không phải cuộn ngang). */}
-      <div className="flex flex-wrap items-center gap-2 w-full order-last sm:w-auto sm:order-none">
+      <div className="flex flex-wrap items-center gap-2 w-full order-last sm:w-auto sm:order-0">
         {actions.map((act) => (
           <button
             key={act.label}
