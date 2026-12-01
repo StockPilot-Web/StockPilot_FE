@@ -517,7 +517,26 @@ const PAGE_CSS = `
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
-/* ─── Product Card Redesign ─── */
+.pp-root {
+  width: 100%;
+  min-width: 0;
+  max-width: 1200px;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+@media (max-width: 639px) {
+  .pp-cards-grid {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+  .pp-card-title, .pp-table-name {
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+  .pp-btn-add, .pp-btn-ghost, .pp-action-btn {
+    min-height: 44px;
+  }
+}
 .pp-cards-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));

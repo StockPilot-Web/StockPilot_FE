@@ -33,7 +33,7 @@ export function MainLayout() {
 
       <div
         className={cn(
-          'flex-1 flex flex-col transition-all duration-200 ease-in-out min-h-0',
+          'flex-1 flex flex-col transition-all duration-200 ease-in-out min-h-0 w-full min-w-0 max-w-full overflow-x-hidden',
           isAIAssistant && 'h-full overflow-hidden',
           sidebarCollapsed ? 'lg:pl-18' : 'lg:pl-64'
         )}
@@ -43,8 +43,10 @@ export function MainLayout() {
 
         <main
           className={cn(
-            'flex-1 w-full mx-auto flex flex-col min-h-0',
-            isAIAssistant ? 'p-0 max-w-none h-[calc(100vh-64px)] overflow-hidden' : 'p-3 sm:p-5 lg:p-6 max-w-[1720px]'
+            'flex-1 w-full min-w-0 max-w-full overflow-x-hidden mx-auto flex flex-col min-h-0 box-border',
+            isAIAssistant
+              ? 'p-0 max-w-none h-[calc(100vh-64px)] overflow-hidden'
+              : 'p-3 sm:p-5 lg:p-6 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 max-w-[1720px]'
           )}
         >
           <Outlet />

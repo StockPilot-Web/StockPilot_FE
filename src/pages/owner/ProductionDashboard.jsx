@@ -418,9 +418,14 @@ export function ProductionDashboard() {
   }
 
   return (
-    <div className="dashboard-page-scoped w-full min-w-0 max-w-[1520px] mx-auto space-y-6 pb-12 animate-in fade-in duration-300">
+    <div className="dashboard-page-scoped w-full min-w-0 max-w-full xl:max-w-[1520px] mx-auto space-y-5 sm:space-y-6 pb-8 animate-in fade-in duration-300 overflow-x-hidden box-border">
       <style>{`
         .dashboard-page-scoped {
+          width: 100%;
+          min-width: 0;
+          max-width: 100%;
+          overflow-x: hidden;
+          box-sizing: border-box;
           --ifm-color-primary: #2563eb;
           --ifm-color-primary-dark: #1d4ed8;
           --ifm-color-primary-darker: #1e40af;
@@ -445,6 +450,8 @@ export function ProductionDashboard() {
         .dashboard-page-scoped h4 {
           font-family: var(--font-ui);
           letter-spacing: -0.02em;
+          overflow-wrap: anywhere;
+          word-break: normal;
         }
 
         .dashboard-page-scoped .stat-number,
@@ -479,16 +486,15 @@ export function ProductionDashboard() {
           background: 'linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #7dd3fc 100%)',
           border: '1px solid #7dd3fc',
           borderRadius: 18,
-          padding: '18px 24px',
           boxShadow: '0 8px 22px -5px rgba(14, 165, 233, 0.22), 0 2px 6px -1px rgba(0, 0, 0, 0.04)',
         }}
-        className="relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-4"
+        className="relative overflow-hidden p-4 sm:px-6 sm:py-4.5 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 w-full min-w-0"
       >
         <div className="hidden sm:flex items-center shrink-0">
           <FreshProduceBasketIllustration className="w-24 h-20 sm:w-28 sm:h-22" />
         </div>
-        <div className="flex-1 text-center md:text-left space-y-1 w-full">
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900" style={{ color: '#0f172a' }}>
+        <div className="flex-1 min-w-0 text-center md:text-left space-y-1 w-full">
+          <h1 className="text-[22px] sm:text-3xl font-black tracking-tight text-slate-900 leading-snug wrap-anywhere break-normal" style={{ color: '#0f172a' }}>
             {isEn ? 'Warehouse & Inventory Management' : 'Hệ thống Quản lý & Tồn kho'}
           </h1>
           <p className="text-xs sm:text-sm font-medium" style={{ color: '#0f172a' }}>
@@ -599,7 +605,7 @@ export function ProductionDashboard() {
                 {isDayPickerOpen && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setIsDayPickerOpen(false)} />
-                    <div className="absolute left-0 top-full mt-2 z-50 bg-white rounded-2xl border border-slate-200/90 shadow-2xl p-4 w-[310px] animate-in fade-in-0 zoom-in-95 duration-150">
+                    <div className="absolute left-0 top-full mt-2 z-50 bg-white rounded-2xl border border-slate-200/90 shadow-2xl p-4 w-[min(310px,calc(100vw-2rem))] animate-in fade-in-0 zoom-in-95 duration-150">
                       {/* Header: Tháng X, Năm YYYY with Prev/Next */}
                       <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                         <button
@@ -741,7 +747,7 @@ export function ProductionDashboard() {
                 {isMonthPickerOpen && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setIsMonthPickerOpen(false)} />
-                    <div className="absolute left-0 top-full mt-2 z-50 bg-white rounded-2xl border border-slate-200/90 shadow-2xl p-4 w-[310px] animate-in fade-in-0 zoom-in-95 duration-150">
+                    <div className="absolute left-0 top-full mt-2 z-50 bg-white rounded-2xl border border-slate-200/90 shadow-2xl p-4 w-[min(310px,calc(100vw-2rem))] animate-in fade-in-0 zoom-in-95 duration-150">
                       {/* Header: Năm with Prev/Next */}
                       <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                         <button
@@ -832,7 +838,7 @@ export function ProductionDashboard() {
       {/* ============================================================== */}
       {/* 3. 5 STAT CARDS                                                */}
       {/* ============================================================== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-4">
+      <div className="grid grid-cols-1 min-[390px]:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         {/* Card 1: Doanh thu — Xanh Dương Pastel */}
         <div
           style={{
@@ -1001,9 +1007,9 @@ export function ProductionDashboard() {
       {/* ============================================================== */}
       {/* 4. SECTION C: CHARTS (2x2 Grid: Trái C1, Phải C2, Trái C3, Phải C4) */}
       {/* ============================================================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
         {/* CHART C1: Doanh thu theo danh mục — BIỂU ĐỒ CỘT DỌC BÊN TRÁI */}
-        <div className="bg-white rounded-2xl px-3.5 py-4 sm:py-5 shadow-[0_4px_20px_-4px_rgba(37,99,235,0.06)] border border-blue-100/70 flex flex-col justify-between relative">
+        <div className="bg-white rounded-2xl px-3.5 py-4 sm:py-5 shadow-[0_4px_20px_-4px_rgba(37,99,235,0.06)] border border-blue-100/70 flex flex-col justify-between relative min-w-0 overflow-hidden">
           <div>
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
@@ -1017,7 +1023,7 @@ export function ProductionDashboard() {
               <svg
                 viewBox={`0 0 ${C1_SVG_W} ${C1_SVG_H}`}
                 preserveAspectRatio="none"
-                className="w-full h-72 sm:h-80 overflow-visible select-none"
+                className="w-full h-52 sm:h-80 overflow-visible select-none"
                 style={{
                   fontFamily: "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
                   textRendering: 'geometricPrecision',
@@ -1232,7 +1238,7 @@ export function ProductionDashboard() {
               <svg
                 viewBox={`0 0 ${SVG_W} ${SVG_H}`}
                 preserveAspectRatio="none"
-                className="w-full h-72 sm:h-80 overflow-visible select-none"
+                className="w-full h-52 sm:h-80 overflow-visible select-none"
                 style={{
                   fontFamily: "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
                   textRendering: 'geometricPrecision',
@@ -1474,18 +1480,18 @@ export function ProductionDashboard() {
         </div>
 
         {/* CHART C4: Tình trạng tồn kho — BÊN PHẢI */}
-        <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-[0_4px_20px_-4px_rgba(37,99,235,0.06)] border border-blue-100/70 flex flex-col justify-between">
+        <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-[0_4px_20px_-4px_rgba(37,99,235,0.06)] border border-blue-100/70 flex flex-col justify-between min-w-0 overflow-hidden">
           <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <Boxes className="w-5 h-5 text-blue-600" />
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <div className="flex items-center gap-2 min-w-0">
+                <Boxes className="w-5 h-5 text-blue-600 shrink-0" />
                 <h3 className="text-base font-bold text-slate-900">{isEn ? 'C4. Inventory Health' : 'C4. Tình trạng tồn kho'}</h3>
               </div>
-              <span className="text-xs text-slate-400 font-medium">{(metrics?.totalStockQuantity ?? 0).toLocaleString('vi-VN')} {isEn ? 'products' : 'sản phẩm'}</span>
+              <span className="text-xs text-slate-400 font-medium shrink-0">{(metrics?.totalStockQuantity ?? 0).toLocaleString('vi-VN')} {isEn ? 'products' : 'sản phẩm'}</span>
             </div>
 
-            {/* Summary cards: 2x2 grid */}
-            <div className="grid grid-cols-2 gap-3 mt-2">
+            {/* Summary cards: 1 col below 390px, 2x2 grid above */}
+            <div className="grid grid-cols-1 min-[390px]:grid-cols-2 gap-2.5 sm:gap-3 mt-2">
               {[
                 { label: isEn ? 'Gross Revenue' : 'Doanh thu gộp', value: formatCompactVND(metrics?.grossRevenue ?? 0), color: 'bg-blue-50 text-blue-700', border: 'border-blue-200' },
                 { label: isEn ? 'Refunded' : 'Đã hoàn tiền', value: formatCompactVND(metrics?.refundedAmount ?? 0), color: 'bg-rose-50 text-rose-700', border: 'border-rose-200' },
@@ -1516,7 +1522,7 @@ export function ProductionDashboard() {
           </div>
 
           {/* 4 Large Action Cards matching Blue Theme */}
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 min-[390px]:grid-cols-2 gap-3 sm:gap-3.5">
             <button
               onClick={() => navigate('/products?new=1')}
               className="flex flex-col items-center justify-center p-6 rounded-2xl bg-blue-50/30 border border-blue-100/80 hover:bg-white hover:shadow-md hover:border-blue-300 transition-all group cursor-pointer"

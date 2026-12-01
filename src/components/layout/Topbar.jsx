@@ -250,22 +250,24 @@ export function Topbar() {
       )}
     >
       {/* Left: Mobile toggle & Breadcrumbs */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
         <button
           onClick={() => setSidebarMobileOpen(true)}
           className={cn(
-            'p-2 -ml-2 rounded-lg lg:hidden transition-colors',
+            'min-w-11 min-h-11 -ml-2 rounded-lg lg:hidden flex items-center justify-center shrink-0 transition-colors',
             'text-muted-foreground hover:text-foreground hover:bg-muted'
           )}
           aria-label="Mở thanh điều hướng"
         >
           <Menu className="w-5 h-5" />
         </button>
-        <Breadcrumbs />
+        <div className="min-w-0 flex-1 truncate">
+          <Breadcrumbs />
+        </div>
       </div>
 
       {/* Right: Actions */}
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
         {/* Role Badge (Phân định màu sắc chuẩn yêu cầu RBAC) */}
         <div
           className={cn(

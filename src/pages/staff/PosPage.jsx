@@ -1323,7 +1323,7 @@ export function PosPage() {
 
 
   return (
-    <div className="w-full min-w-0 flex flex-col lg:flex-row gap-3 h-[calc(100vh-5rem)] max-w-[1760px] mx-auto overflow-hidden">
+    <div className="w-full min-w-0 max-w-full flex flex-col lg:flex-row gap-3 min-h-0 h-auto lg:h-[calc(100vh-5rem)] xl:max-w-[1760px] mx-auto overflow-x-hidden lg:overflow-hidden box-border">
 
       {/* ─── LEFT COLUMN: CART (60%) ─── */}
       <div
@@ -1735,7 +1735,7 @@ export function PosPage() {
               <p className="text-xs text-slate-400 mt-1">Thử tìm theo từ khóa hoặc danh mục khác.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {paginatedProducts.map((p) => {
                 const stockItem = p.stockItems?.[0] || {};
                 const price = Number(stockItem.sellingPrice || p.sellingPrice || 0);
@@ -1762,7 +1762,7 @@ export function PosPage() {
                       }
                       addItemToCart(p);
                     }}
-                    className={`relative p-2.5 sm:p-2 rounded-xl border text-left flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 transition-all group ${
+                    className={`relative p-2.5 sm:p-2 rounded-xl border text-left flex flex-row items-center gap-3 sm:gap-2.5 transition-all group min-h-11 ${
                       isOutOfStock
                         ? 'bg-slate-50/80 border-slate-200 opacity-80 cursor-not-allowed select-none'
                         : inCart
@@ -1777,8 +1777,8 @@ export function PosPage() {
                       </span>
                     )}
 
-                    {/* Product Image (top on mobile, left on sm+) */}
-                    <div className="relative w-full h-20 sm:w-16 sm:h-16 shrink-0 rounded-lg overflow-hidden bg-white border border-slate-100 p-1 sm:p-0.5 flex items-center justify-center">
+                    {/* Product Image */}
+                    <div className="relative w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-lg overflow-hidden bg-white border border-slate-100 p-0.5 flex items-center justify-center">
                       {imgUrl && (
                         <img
                           src={imgUrl}

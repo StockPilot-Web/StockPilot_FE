@@ -572,11 +572,11 @@ export function AIChatBox() {
       {/* ========================================================================= */}
       {/* FLOATING PILL BUTTON (Matching user screenshot: [ 🤖 Hỏi Trợ lý AI 🟢 ]) */}
       {/* ========================================================================= */}
-      <div className="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-40">
+      <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] right-3 sm:bottom-5 sm:right-5 z-40">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className={`group flex items-center justify-center gap-1.5 sm:gap-2 w-11 h-11 sm:w-auto sm:h-auto sm:px-3.5 sm:py-2 rounded-full shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer select-none active:scale-95 ${isOpen
+          className={`group flex items-center justify-center gap-1.5 sm:gap-2 min-w-11 min-h-11 w-11 h-11 sm:w-auto sm:h-auto sm:px-3.5 sm:py-2 rounded-full shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer select-none active:scale-95 ${isOpen
             ? 'bg-slate-900 text-white shadow-slate-900/30 ring-2 ring-slate-800'
             : 'bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-blue-500/25 hover:scale-102'
             }`}

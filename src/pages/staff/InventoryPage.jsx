@@ -49,7 +49,15 @@ function movTypeBadge(type, isEn = false) {
 }
 
 const CSS = `
-.inv-root { width:100%; min-width:0; box-sizing:border-box; font-family:var(--font-ui); }
+.inv-root { width:100%; min-width:0; max-width:100%; overflow-x:hidden; box-sizing:border-box; font-family:var(--font-ui); padding:20px; }
+@media (max-width:639px) {
+  .inv-root { padding:12px 12px 24px; }
+  .inv-header { padding:16px !important; flex-direction:column !important; align-items:flex-start !important; gap:12px !important; }
+  .inv-header h1 { font-size:20px !important; overflow-wrap:anywhere; word-break:normal; }
+  .inv-tab-bar { overflow-x:auto; max-width:100%; }
+  .inv-tab { white-space:nowrap; min-height:44px; flex-shrink:0; }
+  .inv-btn-primary, .inv-action-btn, .inv-cancel-btn { min-height:44px; }
+}
 .inv-header {
   background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #7dd3fc 100%);
   border: 1px solid #7dd3fc; border-radius: 18px; padding: 18px 24px;
@@ -85,7 +93,7 @@ const CSS = `
 .inv-kpi { background:#fff; border:1px solid #edf2f7; border-radius:18px; padding:18px 20px; display:flex; align-items:center; gap:14px; box-shadow:0 2px 8px rgba(0,0,0,.03); transition:all .25s; }
 .inv-kpi-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
 @media (max-width:900px) { .inv-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media (max-width:640px) { .inv-kpi-grid { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:389px) { .inv-kpi-grid { grid-template-columns:minmax(0,1fr); } }
 .inv-kpi:hover { box-shadow:0 8px 24px rgba(0,0,0,.07); transform:translateY(-2px); }
 .inv-kpi-icon { width:48px; height:48px; border-radius:14px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
 .inv-kpi-label { font-size:11px; color:#64748b; font-weight:800; text-transform:uppercase; letter-spacing:.05em; margin-bottom:3px; }
@@ -362,7 +370,7 @@ export function InventoryPage() {
 
   /* ─── render ─── */
   return (
-    <div className="inv-root" style={{ maxWidth: 1200, margin: '0 auto', padding: '20px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+    <div className="inv-root" style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 18 }}>
       <style>{CSS}</style>
 
       {/* HEADER */}
