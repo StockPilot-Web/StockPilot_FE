@@ -8,6 +8,7 @@ import {
 import { useAuthStore } from '../../components/store/authStore';
 import { useToast } from '../../components/common/Toast';
 import { useTranslation } from '../../i18n/useTranslation';
+import { MobileAuthFooter } from '../../components/layout/AuthLayout';
 import { apiForgotPassword, apiVerifyOtp, apiResetPassword, getApiError } from '../../services/authService';
 
 export function ForgotPasswordPage() {
@@ -318,10 +319,10 @@ export function ForgotPasswordPage() {
   const strength = getPasswordStrength(newPassword);
 
   return (
-    <div className="w-full bg-white rounded-[28px] shadow-[0_25px_70px_-12px_rgba(30,58,138,0.18),0_10px_25px_-5px_rgba(15,23,42,0.08)] border border-white/80 ring-1 ring-blue-900/5 overflow-hidden flex flex-col md:flex-row">
+    <div className="w-full bg-white rounded-2xl sm:rounded-[28px] shadow-[0_25px_70px_-12px_rgba(30,58,138,0.18),0_10px_25px_-5px_rgba(15,23,42,0.08)] border border-white/80 ring-1 ring-blue-900/5 overflow-hidden flex flex-col md:flex-row">
 
-      {/* LEFT PANEL: Blue gradient matching LoginPage */}
-      <div className="md:w-[45%] bg-gradient-to-br from-sky-400 via-blue-400 to-indigo-400 p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+      {/* LEFT PANEL: Blue gradient matching LoginPage (hidden on mobile < md so recovery form appears first) */}
+      <div className="hidden md:flex md:w-[45%] bg-linear-to-br from-sky-400 via-blue-400 to-indigo-400 p-8 sm:p-10 flex-col justify-between relative overflow-hidden">
         {/* Soft glowing ambient circles */}
         <div className="absolute top-0 right-0 w-72 h-72 bg-white/20 rounded-full blur-3xl pointer-events-none -translate-y-1/3 translate-x-1/3" />
         <div className="absolute bottom-0 left-0 w-64 h-64 bg-sky-200/30 rounded-full blur-3xl pointer-events-none translate-y-1/3 -translate-x-1/3" />
@@ -394,14 +395,14 @@ export function ForgotPasswordPage() {
       </div>
 
       {/* RIGHT PANEL: Form with Phone OTP or Gmail OTP */}
-      <div className="md:w-[55%] p-8 sm:p-12 flex flex-col justify-between bg-white">
+      <div className="w-full md:w-[55%] p-5 sm:p-8 md:p-12 flex flex-col justify-between bg-white">
         <div className="max-w-md w-full mx-auto">
 
           {/* Back to Login Link */}
-          <div className="mb-5 flex items-center justify-between">
+          <div className="mb-4 sm:mb-5 flex items-center justify-between">
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-blue-600 transition-colors group"
+              className="inline-flex items-center gap-1.5 min-h-11 text-xs font-bold text-slate-600 hover:text-blue-600 transition-colors group"
             >
               <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
               <span>{isEn ? 'Back to Sign In' : 'Quay lại Đăng nhập'}</span>
@@ -769,10 +770,11 @@ export function ForgotPasswordPage() {
             </div>
           )}
 
+          <MobileAuthFooter isEn={isEn} />
         </div>
 
         {/* Footer */}
-        <div className="pt-8 text-center text-xs text-slate-400">
+        <div className="hidden md:block pt-8 text-center text-xs text-slate-400">
           {isEn ? 'Version 1.0 • © 2026 StockPilot Vietnam' : 'Phiên bản 1.0 • © 2026 StockPilot Vietnam'}
         </div>
       </div>

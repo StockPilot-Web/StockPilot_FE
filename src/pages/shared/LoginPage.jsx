@@ -8,6 +8,7 @@ import {
 import { useAuthStore } from '../../components/store/authStore';
 import { useToast } from '../../components/common/Toast';
 import { useTranslation } from '../../i18n/useTranslation';
+import { MobileAuthFooter } from '../../components/layout/AuthLayout';
 
 
 // Nút điền nhanh tài khoản demo (kèm mật khẩu) chỉ bật khi chạy dev hoặc khi build với VITE_SHOW_DEMO_ACCOUNTS=true
@@ -83,10 +84,10 @@ export function LoginPage() {
   };
 
   return (
-    <div className="w-full bg-white rounded-[28px] shadow-[0_25px_70px_-12px_rgba(30,58,138,0.18),0_10px_25px_-5px_rgba(15,23,42,0.08)] border border-white/80 ring-1 ring-blue-900/5 overflow-hidden flex flex-col md:flex-row">
+    <div className="w-full bg-white rounded-2xl sm:rounded-[28px] shadow-[0_25px_70px_-12px_rgba(30,58,138,0.18),0_10px_25px_-5px_rgba(15,23,42,0.08)] border border-white/80 ring-1 ring-blue-900/5 overflow-hidden flex flex-col md:flex-row">
 
-      {/* LEFT: Blue gradient panel with dark high-contrast typography */}
-      <div className="md:w-[45%] bg-linear-to-br from-sky-400 via-blue-400 to-indigo-400 p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+      {/* LEFT: Blue gradient panel with dark high-contrast typography (hidden on mobile < md so auth form is first) */}
+      <div className="hidden md:flex md:w-[45%] bg-linear-to-br from-sky-400 via-blue-400 to-indigo-400 p-8 sm:p-10 flex-col justify-between relative overflow-hidden">
         {/* Soft glowing ambient circles */}
         <div className="absolute top-0 right-0 w-72 h-72 bg-white/20 rounded-full blur-3xl pointer-events-none -translate-y-1/3 translate-x-1/3" />
         <div className="absolute bottom-0 left-0 w-64 h-64 bg-sky-200/30 rounded-full blur-3xl pointer-events-none translate-y-1/3 -translate-x-1/3" />
@@ -153,14 +154,14 @@ export function LoginPage() {
       </div>
 
       {/* RIGHT: White form */}
-      <div className="md:w-[55%] p-8 sm:p-12 flex flex-col justify-between bg-white">
+      <div className="w-full md:w-[55%] p-5 sm:p-8 md:p-12 flex flex-col justify-between bg-white">
         <div className="max-w-md w-full mx-auto">
-          <div className="mb-7">
-            <h2 className="text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight">
-              {isEn ? 'Sign In' : 'Đăng Nhập'}
+          <div className="mb-5 sm:mb-7">
+            <h2 className="text-xl sm:text-[26px] font-extrabold text-slate-900 tracking-tight">
+              {isEn ? 'Sign In to StockPilot' : 'Đăng nhập StockPilot'}
             </h2>
-            <p className="text-sm text-slate-500 mt-1">
-              {isEn ? 'Welcome back to StockPilot!' : 'Chào mừng bạn quay trở lại với StockPilot!'}
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              {isEn ? 'Welcome back! Enter your account details below.' : 'Chào mừng quay trở lại! Nhập tài khoản để tiếp tục.'}
             </p>
           </div>
 
@@ -281,7 +282,7 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full mt-2 py-3 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm rounded-xl shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-70"
+              className="w-full min-h-11 mt-2 py-3 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm rounded-xl shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-70"
             >
               {isLoading ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -302,7 +303,7 @@ export function LoginPage() {
           </div>
 
           {/* Role info cards */}
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 min-[390px]:grid-cols-3 gap-2">
             {[
               {
                 label: isEn ? 'Store Owner' : 'Chủ cửa hàng',
@@ -363,13 +364,15 @@ export function LoginPage() {
           {isEn ? "Don't have an account?" : 'Chưa có tài khoản?'}{' '}
           <Link
             to="/register"
-            className="font-semibold text-blue-600 hover:text-blue-700 hover:underline transition-colors"
+            className="inline-flex items-center min-h-11 px-1 font-semibold text-blue-600 hover:text-blue-700 hover:underline transition-colors"
           >
             {isEn ? 'Start Free Trial' : 'Đăng ký dùng thử'}
           </Link>
         </div>
 
-        <div className="pt-4 text-center text-xs text-slate-400">
+        <MobileAuthFooter isEn={isEn} />
+
+        <div className="hidden md:block pt-4 text-center text-xs text-slate-400">
           {isEn ? 'Version 1.0 • © 2026 StockPilot Vietnam' : 'Phiên bản 1.0 • © 2026 StockPilot Vietnam'}
         </div>
       </div>
