@@ -392,7 +392,7 @@ export function StaffPage() {
   };
 
   return (
-    <div className="space-y-4 font-sans text-slate-800">
+    <div className="space-y-4 pb-24 font-sans text-slate-800">
       {/* ==================================================================== */}
       {/* 1. TOP HERO BANNER: Framed Hero Gradient đồng bộ với Đơn hàng & Kho */}
       {/* ==================================================================== */}
@@ -628,8 +628,8 @@ export function StaffPage() {
           <div className="overflow-x-auto rounded-xl border border-slate-200/80">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50/90 text-slate-500 uppercase tracking-wider text-[11px] font-bold border-b border-slate-200 whitespace-nowrap">
-                  <th className="py-3 px-3 w-10 text-center whitespace-nowrap">
+                <tr className="bg-slate-50/90 text-slate-500 uppercase tracking-wider text-[10.5px] font-bold border-b border-slate-200 whitespace-nowrap">
+                  <th className="py-2.5 px-2 w-8 text-center whitespace-nowrap">
                     <input
                       type="checkbox"
                       checked={isAllSelected}
@@ -637,13 +637,13 @@ export function StaffPage() {
                       className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
                     />
                   </th>
-                  <th className="py-3 px-3 font-bold whitespace-nowrap">{isEn ? 'ID' : 'ID'}</th>
-                  <th className="py-3 px-3 font-bold whitespace-nowrap">{isEn ? 'Staff Member' : 'NHÂN VIÊN'}</th>
-                  <th className="py-3 px-3 font-bold whitespace-nowrap">{isEn ? 'Role' : 'VAI TRÒ'}</th>
-                  <th className="py-3 px-3 font-bold whitespace-nowrap">{isEn ? 'Status' : 'TRẠNG THÁI'}</th>
-                  <th className="py-3 px-3 font-bold text-center whitespace-nowrap">{isEn ? 'Completed' : 'ĐƠN HOÀN THÀNH'}</th>
-                  <th className="py-3 px-3 font-bold text-right whitespace-nowrap">{isEn ? 'Sales Paid' : 'TIỀN ĐÃ THANH TOÁN'}</th>
-                  <th className="py-3 px-3 font-bold text-center w-24 whitespace-nowrap">{isEn ? 'Actions' : 'THAO TÁC'}</th>
+                  <th className="py-2.5 px-2 font-bold whitespace-nowrap">{isEn ? 'ID' : 'ID'}</th>
+                  <th className="py-2.5 px-2 font-bold whitespace-nowrap">{isEn ? 'Staff Member' : 'NHÂN VIÊN'}</th>
+                  <th className="py-2.5 px-2 font-bold whitespace-nowrap">{isEn ? 'Role' : 'VAI TRÒ'}</th>
+                  <th className="py-2.5 px-2 font-bold whitespace-nowrap">{isEn ? 'Status' : 'TRẠNG THÁI'}</th>
+                  <th className="py-2.5 px-2 font-bold text-center whitespace-nowrap">{isEn ? 'Orders' : 'ĐƠN'}</th>
+                  <th className="py-2.5 px-2 font-bold text-right whitespace-nowrap">{isEn ? 'Sales' : 'DOANH SỐ'}</th>
+                  <th className="py-2.5 px-2 font-bold text-center w-20 whitespace-nowrap">{isEn ? 'Actions' : 'THAO TÁC'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -697,7 +697,7 @@ export function StaffPage() {
                         )}
                       >
                         {/* Checkbox */}
-                        <td className="py-3 px-3 text-center" onClick={(e) => handleToggleRow(staff.id, e)}>
+                        <td className="py-2.5 px-2 text-center" onClick={(e) => handleToggleRow(staff.id, e)}>
                           <input
                             type="checkbox"
                             checked={isChecked || isSelected}
@@ -707,16 +707,16 @@ export function StaffPage() {
                         </td>
 
                         {/* ID */}
-                        <td className="py-3 px-3 font-bold text-slate-700">
+                        <td className="py-2.5 px-2 font-bold text-slate-700 whitespace-nowrap">
                           {staffIdStr}
                         </td>
 
                         {/* Staff: Avatar + Name + Email */}
-                        <td className="py-3 px-3">
-                          <div className="flex items-center gap-2.5">
+                        <td className="py-2.5 px-2 max-w-[165px]">
+                          <div className="flex items-center gap-2">
                             <div
                               className={cn(
-                                'w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-2xs bg-gradient-to-br',
+                                'w-7 h-7 rounded-full flex items-center justify-center text-white font-bold text-[11px] shrink-0 shadow-2xs bg-gradient-to-br',
                                 getAvatarGradient(idx)
                               )}
                             >
@@ -734,10 +734,10 @@ export function StaffPage() {
                         </td>
 
                         {/* Role badge */}
-                        <td className="py-3 px-3 whitespace-nowrap">
+                        <td className="py-2.5 px-2 whitespace-nowrap">
                           <span
                             className={cn(
-                              'px-2.5 py-0.5 rounded-full text-[11px] font-bold border inline-block whitespace-nowrap',
+                              'px-2 py-0.5 rounded-full text-[11px] font-bold border inline-block whitespace-nowrap',
                               roleInfo.className
                             )}
                           >
@@ -746,34 +746,34 @@ export function StaffPage() {
                         </td>
 
                         {/* Status */}
-                        <td className="py-3 px-3 whitespace-nowrap">
+                        <td className="py-2.5 px-2 whitespace-nowrap">
                           {staff.isActive ? (
-                            <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                            <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                               {isEn ? 'Active' : 'Hoạt động'}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">
+                            <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">
                               {isEn ? 'Locked' : 'Tạm khóa'}
                             </span>
                           )}
                         </td>
 
                         {/* Completed Orders Count */}
-                        <td className="py-3 px-3 text-center whitespace-nowrap">
+                        <td className="py-2.5 px-2 text-center whitespace-nowrap">
                           <span className="font-bold text-blue-600 text-xs px-2 py-0.5 rounded-lg bg-blue-50/80 border border-blue-100 tabular-nums">
                             {staff.completedOrdersCount || 0}
                           </span>
                         </td>
 
                         {/* Total Amount Paid */}
-                        <td className="py-3 px-3 text-right whitespace-nowrap">
+                        <td className="py-2.5 px-2 text-right whitespace-nowrap">
                           <span className="font-bold text-slate-900 tabular-nums">
                             {formatVND(staff.totalAmountPaid || 0)}
                           </span>
                         </td>
 
                         {/* Actions */}
-                        <td className="py-3 px-3 text-center">
+                        <td className="py-2.5 px-2 text-center whitespace-nowrap">
                           <div className="flex items-center justify-center gap-1" onClick={(e) => e.stopPropagation()}>
                             <button
                               onClick={() => handleSelectStaff(staff)}
@@ -857,7 +857,7 @@ export function StaffPage() {
         {/* RIGHT COLUMN: CHI TIẾT & CHỈNH SỬA / THÊM NHÂN VIÊN MỚI           */}
         {/* ------------------------------------------------------------------ */}
         {isPanelOpen && (
-          <div className="w-full lg:w-[390px] xl:w-[410px] shrink-0 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col gap-4 self-start sticky top-4">
+          <div className="w-full lg:w-[340px] xl:w-[360px] shrink-0 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col gap-4 self-start sticky top-4 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto mb-16">
             {/* Panel Top Header */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-bold text-slate-900">

@@ -1347,11 +1347,12 @@ export function ProductsPage() {
   }, [products, searchQuery, selectedCategory, statusTab, sortBy]);
 
   const stats = useMemo(() => {
-    const total = products.length;
-    const lowStock = products.filter((p) => p.stock > 0 && p.stock <= (p.alertThreshold || 5)).length;
-    const totalInventoryValue = products.reduce((acc, p) => acc + ((p.costPrice || 0) * (p.stock || 0)), 0);
-    const activeCount = products.filter((p) => p.status === "active").length;
-    const outOfStock = products.filter((p) => (p.stock || 0) <= 0).length;
+    const activeProducts = products.filter((p) => p.isActive !== false && p.status !== "inactive");
+    const total = activeProducts.length;
+    const lowStock = activeProducts.filter((p) => p.stock > 0 && p.stock <= (p.alertThreshold || 5)).length;
+    const totalInventoryValue = activeProducts.reduce((acc, p) => acc + ((p.costPrice || 0) * (p.stock || 0)), 0);
+    const activeCount = activeProducts.length;
+    const outOfStock = activeProducts.filter((p) => (p.stock || 0) <= 0).length;
 
     return {
       total,
@@ -1364,13 +1365,14 @@ export function ProductsPage() {
 
   // Nhóm hàng thật của cửa hàng, nhiều sản phẩm nhất trước.
   const categoryPills = useMemo(() => {
+    const activeProducts = products.filter((p) => p.isActive !== false && p.status !== "inactive");
     const counts = new Map();
-    products.forEach((p) => {
+    activeProducts.forEach((p) => {
       const name = p.categoryName || "Khác";
       counts.set(name, (counts.get(name) || 0) + 1);
     });
     return [
-      { key: "all", label: t('catAll', 'Tất cả'), count: products.length },
+      { key: "all", label: t('catAll', 'Tất cả'), count: activeProducts.length },
       ...[...counts.entries()]
         .sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], "vi"))
         .map(([name, count]) => ({ key: name, label: formatCategoryName(name, isEn), count })),

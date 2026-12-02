@@ -174,15 +174,19 @@ export function InventoryPage() {
   const [takeCounts, setTakeCounts] = useState({});
 
   /* ─── derived ─── */
-  const selProduct = useMemo(() => products.find(p => String(p.id) === String(selProductId)), [products, selProductId]);
+  const activeProducts = useMemo(
+    () => products.filter(p => p.isActive !== false && p.status !== 'inactive'),
+    [products]
+  );
+  const selProduct = useMemo(() => activeProducts.find(p => String(p.id) === String(selProductId)), [activeProducts, selProductId]);
 
-  const kpiOut  = useMemo(() => products.filter(p => p.stock === 0).length, [products]);
-  const kpiLow  = useMemo(() => products.filter(p => p.stock > 0 && p.stock <= (p.alertThreshold || 10)).length, [products]);
-  const kpiOver = useMemo(() => products.filter(p => p.stock >= 50).length, [products]);
-  const kpiVal  = useMemo(() => products.reduce((s, p) => s + (p.stock||0)*(p.costPrice||0), 0), [products]);
+  const kpiOut  = useMemo(() => activeProducts.filter(p => p.stock === 0).length, [activeProducts]);
+  const kpiLow  = useMemo(() => activeProducts.filter(p => p.stock > 0 && p.stock <= (p.alertThreshold || 10)).length, [activeProducts]);
+  const kpiOver = useMemo(() => activeProducts.filter(p => p.stock >= 50).length, [activeProducts]);
+  const kpiVal  = useMemo(() => activeProducts.reduce((s, p) => s + (p.stock||0)*(p.costPrice||0), 0), [activeProducts]);
 
   const filteredProducts = useMemo(() => {
-    return products.filter(p => {
+    return activeProducts.filter(p => {
       if (stockFilter === 'OUT'    && p.stock !== 0) return false;
       if (stockFilter === 'LOW'    && (p.stock === 0 || p.stock > (p.alertThreshold||10))) return false;
       if (stockFilter === 'OVER'   && p.stock < 50) return false;

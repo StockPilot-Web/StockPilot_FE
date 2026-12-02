@@ -39,24 +39,41 @@ export async function apiCreateProduct(payload) {
     initialStock = Number(payload.stock || 0);
 
     let catId = undefined;
+    let normalizedCode = undefined;
+    let expectedCategoryName = undefined;
     if (typeof payload.categoryId === 'number') {
       catId = payload.categoryId;
     } else if (payload.category) {
       const categories = await apiGetCategories().catch(() => []);
       const catList = Array.isArray(categories) ? categories : [];
-      // Map frontend value codes (tpcn, drink, ...) to DB codes (TPCN, DRINK, ...)
-      const catValueToCode = {
-        'tpcn': 'TPCN', 'thuc-pham': 'TPCN', 'do-an': 'TPCN',
-        'drink': 'DRINK', 'do-uong': 'DRINK',
-        'spice': 'SPICE', 'gia-vi': 'SPICE',
-        'house': 'HOUSE', 'gia-dinh': 'HOUSE', 'gia-dung': 'HOUSE',
-        'care': 'CARE', 'ca-nhan': 'CARE',
-        'office': 'OFFICE', 'van-phong': 'OFFICE',
-        'misc': 'MISC', 'tieu-dung': 'MISC',
+      // Map frontend value codes (tpcn, drink, ...) to DB codes (TPCN, DRINK, ...) & Vietnamese names
+      const catValueToMeta = {
+        'tpcn': { code: 'TPCN', name: 'Thực phẩm' },
+        'thuc-pham': { code: 'TPCN', name: 'Thực phẩm' },
+        'do-an': { code: 'TPCN', name: 'Thực phẩm' },
+        'drink': { code: 'DRINK', name: 'Đồ uống' },
+        'do-uong': { code: 'DRINK', name: 'Đồ uống' },
+        'spice': { code: 'SPICE', name: 'Gia vị & Đồ khô' },
+        'gia-vi': { code: 'SPICE', name: 'Gia vị & Đồ khô' },
+        'house': { code: 'HOUSE', name: 'Đồ dùng gia đình' },
+        'gia-dinh': { code: 'HOUSE', name: 'Đồ dùng gia đình' },
+        'gia-dung': { code: 'HOUSE', name: 'Đồ dùng gia đình' },
+        'care': { code: 'CARE', name: 'Chăm sóc cá nhân' },
+        'ca-nhan': { code: 'CARE', name: 'Chăm sóc cá nhân' },
+        'office': { code: 'OFFICE', name: 'Đồ dùng văn phòng' },
+        'van-phong': { code: 'OFFICE', name: 'Đồ dùng văn phòng' },
+        'misc': { code: 'MISC', name: 'Tiêu dùng khác' },
+        'tieu-dung': { code: 'MISC', name: 'Tiêu dùng khác' },
       };
-      const normalizedCode = catValueToCode[String(payload.category).toLowerCase()] || String(payload.category).toUpperCase();
+      const key = String(payload.category).toLowerCase().trim();
+      const meta = catValueToMeta[key];
+      normalizedCode = meta?.code || String(payload.category).toUpperCase().trim();
+      expectedCategoryName = meta?.name || String(payload.category).trim();
       const matched = catList.find(
-        (c) => c.code?.toUpperCase() === normalizedCode || c.id === Number(payload.category)
+        (c) =>
+          c.code?.toUpperCase() === normalizedCode ||
+          c.name?.toLowerCase().trim() === expectedCategoryName.toLowerCase() ||
+          c.id === Number(payload.category)
       );
       if (matched) catId = matched.id;
     }
@@ -67,6 +84,8 @@ export async function apiCreateProduct(payload) {
       description: payload.description || undefined,
       imageUrl: payload.imageUrl || undefined,
       categoryId: catId,
+      categoryCode: catId ? undefined : normalizedCode,
+      categoryName: catId ? undefined : expectedCategoryName,
       items: [
         {
           sku,
