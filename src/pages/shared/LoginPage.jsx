@@ -180,7 +180,14 @@ export function LoginPage() {
                   name="username"
                   type="text"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value.replace(/\s+/g, ''))}
+                  onChange={(e) => {
+                    setEmail(e.target.value.replace(/\s+/g, ''));
+                    if (needsOtp) {
+                      setNeedsOtp(false);
+                      setOtpCode('');
+                    }
+                    if (loginError) setLoginError('');
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === ' ') e.preventDefault();
                   }}
@@ -205,7 +212,10 @@ export function LoginPage() {
                   name="password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value.replace(/\s+/g, ''))}
+                  onChange={(e) => {
+                    setPassword(e.target.value.replace(/\s+/g, ''));
+                    if (loginError) setLoginError('');
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === ' ') e.preventDefault();
                   }}
