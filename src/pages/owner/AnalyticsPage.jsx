@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
-  TrendingUp, TrendingDown, DollarSign, ShoppingBag, ShoppingCart,
-  Calendar, Download, ArrowUpRight, BarChart3, PieChart,
-  Layers, Package, CheckCircle2, AlertTriangle, Sparkles, Loader2, RefreshCw,
-  Box, CreditCard, Percent, ChevronRight
+  TrendingUp, DollarSign, ShoppingBag, ShoppingCart,
+  Download, BarChart3,
+  Package, CheckCircle2, AlertTriangle, Sparkles, Loader2, RefreshCw,
+  Box
 } from 'lucide-react';
 import { useToast } from '../../components/common/Toast';
 import { apiGetAnalyticsSummary } from '../../services/analyticsService';
@@ -81,7 +81,7 @@ export function AnalyticsPage() {
           fetchAnalytics(timeRange);
         }
       };
-    } catch (_) {}
+      } catch {}
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {

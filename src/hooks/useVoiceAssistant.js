@@ -57,8 +57,9 @@ export function cleanMarkdownForSpeech(text) {
     .replace(/^[-,:\s|]{3,}$/gm, '')
     // Remove horizontal rules
     .replace(/^[-*_]{3,}\s*$/gm, '')
-    // Remove emojis or special symbols that might sound weird
-    .replace(/[✨⚡🔥📦💡🔍⚠️🚨✅❌🤖📋]/g, '')
+    // Remove emojis or special symbols that might sound weird.
+    // oxlint-disable-next-line no-misleading-character-class
+    .replace(/[✨⚡🔥📦💡🔍⚠️🚨✅❌🤖📋]/gu, '')
     // Clean up currency format for natural speech: 5.000 đ -> 5000 đồng
     .replace(/(\d+)\.000\s*đ/g, '$1 nghìn đồng')
     .replace(/(\d+)\s*đ/g, '$1 đồng')
@@ -140,13 +141,13 @@ export function useVoiceAssistant({ language = 'vi' } = {}) {
         clearTimeout(silenceTimeoutRef.current);
       }
       if (recognitionRef.current) {
-        try { recognitionRef.current.abort(); } catch (_) {}
+        try { recognitionRef.current.abort(); } catch  {}
       }
       if (mediaStreamRef.current) {
         mediaStreamRef.current.getTracks().forEach((t) => t.stop());
       }
       if (typeof window !== 'undefined' && window.speechSynthesis) {
-        try { window.speechSynthesis.cancel(); } catch (_) {}
+        try { window.speechSynthesis.cancel(); } catch  {}
       }
     };
   }, [language]);
@@ -173,7 +174,7 @@ export function useVoiceAssistant({ language = 'vi' } = {}) {
   }, []);
 
   // ─── 1. Dừng nghe và gửi kết quả duy nhất ───
-  const stopListening = useCallback(async ({ onFinal, onError, cancel = false } = {}) => {
+  const stopListening = useCallback(async ({ onFinal, _onError, cancel = false } = {}) => {
     if (silenceTimeoutRef.current) {
       clearTimeout(silenceTimeoutRef.current);
       silenceTimeoutRef.current = null;
@@ -184,14 +185,14 @@ export function useVoiceAssistant({ language = 'vi' } = {}) {
       hasSubmittedTurnRef.current = true;
       capturedTextRef.current = '';
       if (recognitionRef.current) {
-        try { recognitionRef.current.abort(); } catch (_) {}
+        try { recognitionRef.current.abort(); } catch  {}
       }
       if (mediaStreamRef.current) {
         mediaStreamRef.current.getTracks().forEach((t) => t.stop());
         mediaStreamRef.current = null;
       }
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-        try { mediaRecorderRef.current.stop(); } catch (_) {}
+        try { mediaRecorderRef.current.stop(); } catch  {}
       }
       setIsTranscribing(false);
       isTranscribingRef.current = false;
@@ -209,7 +210,7 @@ export function useVoiceAssistant({ language = 'vi' } = {}) {
 
     // 1. Dừng Web Speech Recognition
     if (recognitionRef.current) {
-      try { recognitionRef.current.stop(); } catch (_) {}
+      try { recognitionRef.current.stop(); } catch  {}
     }
 
     // ⭐️ ƯU TIÊN VĂN BẢN TRỰC TIẾP TỪ WEB SPEECH (WYSIWYG) ⭐️
@@ -223,7 +224,7 @@ export function useVoiceAssistant({ language = 'vi' } = {}) {
         mediaStreamRef.current = null;
       }
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-        try { mediaRecorderRef.current.stop(); } catch (_) {}
+        try { mediaRecorderRef.current.stop(); } catch  {}
       }
       setIsTranscribing(false);
       isTranscribingRef.current = false;
@@ -273,7 +274,7 @@ export function useVoiceAssistant({ language = 'vi' } = {}) {
 
       try {
         recorder.stop();
-      } catch (e) {
+      } catch  {
         setIsTranscribing(false);
         isTranscribingRef.current = false;
         const fallbackText = normalizeVietnameseSpeechText(capturedTextRef.current);
@@ -292,7 +293,7 @@ export function useVoiceAssistant({ language = 'vi' } = {}) {
   }, [submitTextOnce]);
 
   // ─── 2. Speech-To-Text với Groq Whisper và Tự động gửi sau 2 giây im lặng ───
-  const startListening = useCallback(async ({ onInterim, onFinal, onError }) => {
+  const startListening = useCallback(async ({ onInterim, onFinal, _onError }) => {
     if (typeof window === 'undefined') return;
 
     // Dừng phát âm thanh ngay lập tức nếu AI đang nói
@@ -343,7 +344,7 @@ export function useVoiceAssistant({ language = 'vi' } = {}) {
     if (SpeechRecognition) {
       try {
         if (recognitionRef.current) {
-          try { recognitionRef.current.abort(); } catch (_) {}
+          try { recognitionRef.current.abort(); } catch  {}
         }
         const recognition = new SpeechRecognition();
         recognition.lang = language === 'en' ? 'en-US' : 'vi-VN';

@@ -1,10 +1,9 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import {
-  Package, Upload, X, ChevronDown, AlertTriangle,
-  DollarSign, BarChart2, Truck, Calendar,
-  FileText, Info, CheckCircle2, ArrowLeft, Save,
-  Camera, Hash, Layers, TrendingUp, ShoppingBag, Plus,
-  Loader2, CloudUpload, ScanLine
+  Package, Upload, X, AlertTriangle,
+  DollarSign, FileText, CheckCircle2, ArrowLeft, Save,
+  Camera, Layers, TrendingUp, Plus,
+  Loader2, ScanLine
 } from "lucide-react";
 import { useProductStore, CATEGORIES, UNITS, formatUnit } from "./store/productStore";
 import { uploadImageToCloudinary } from "../services/uploadService";
@@ -124,8 +123,9 @@ export function AddProduct({ onBack }) {
   const [imageDragging, setImageDragging] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
-  const [createdProduct, setCreatedProduct] = useState(null);
+  const [, setCreatedProduct] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [showBarcodeDecoder, setShowBarcodeDecoder] = useState(false);
   const fileInputRef = useRef(null);
 
@@ -218,6 +218,7 @@ export function AddProduct({ onBack }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     const errs = validate();
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
@@ -240,6 +241,7 @@ export function AddProduct({ onBack }) {
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
     try {
       let finalImageUrl = uploadedUrl;
@@ -251,7 +253,7 @@ export function AddProduct({ onBack }) {
           finalImageUrl = await uploadImageToCloudinary(imageFile);
           setUploadedUrl(finalImageUrl);
         } catch (uploadErr) {
-          throw new Error(`Tải ảnh lên thất bại: ${uploadErr.message}`);
+          throw new Error(isEn ? `Image upload failed: ${uploadErr?.message || 'Unknown error'}` : `Tải ảnh lên thất bại: ${uploadErr?.message || 'Lỗi không xác định'}`);
         } finally {
           setIsUploading(false);
         }
@@ -268,8 +270,11 @@ export function AddProduct({ onBack }) {
       setCreatedProduct(item);
       setSubmitted(true);
     } catch (err) {
-      setErrors({ form: err?.message || 'Lỗi khi tạo sản phẩm' });
+      setErrors({
+        form: err?.response?.data?.error?.message || err?.message || (isEn ? 'Failed to create product' : 'Lỗi khi tạo sản phẩm'),
+      });
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };

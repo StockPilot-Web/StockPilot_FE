@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   Users, UserPlus, Search, Edit2, Trash2, CheckCircle2, XCircle,
   X, Shield, KeyRound, Mail, User, AlertTriangle, Loader2,
-  ShoppingBag, DollarSign, TrendingUp, Sparkles, Eye, EyeOff, Calendar, Award
+  ShoppingBag, DollarSign, Eye, EyeOff
 } from 'lucide-react';
 import { apiGetStaffList, apiCreateStaff, apiUpdateStaff, apiDeleteStaff } from '../../services/staffService';
 import { useToast } from '../common/Toast';

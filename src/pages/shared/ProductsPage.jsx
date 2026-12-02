@@ -3,17 +3,17 @@ import {
   Package, Plus, Search, Layers, AlertTriangle,
   Trash2, Eye, RefreshCw,
   DollarSign, LayoutGrid, List,
-  Calendar, ShoppingBag, X, ZoomIn, Check, Info, Ban, CheckCircle2,
-  Store, ChevronRight, Pencil, Upload, Camera, FileUp
+  ShoppingBag, X, ZoomIn, Check, Ban, CheckCircle2,
+  Pencil, Upload, FileUp
 } from "lucide-react";
-import { useProductStore, CATEGORIES, formatCategoryName } from "../../components/store/productStore";
+import { useProductStore, formatCategoryName } from "../../components/store/productStore";
 import { useAuthStore } from "../../store/authStore";
 import { canViewCostPrice, canDeleteProduct, normalizeRole } from "../../config/permissions.config";
 import { Link, useSearchParams } from "react-router-dom";
 import { AddProduct } from "../../components/AddProduct";
 import { useToast } from "../../components/common/Toast";
 import { useTranslation } from "../../i18n/useTranslation";
-import { uploadImageToCloudinary, uploadBase64ToCloudinary } from "../../services/uploadService";
+import { uploadBase64ToCloudinary } from "../../services/uploadService";
 import { RedLightningLogo } from "../../components/common/RedLightningLogo";
 import { useEnterSearch } from '../../hooks/useEnterSearch';
 import { formatVND as sharedFormatVND } from '../../utils/formatters';
@@ -517,7 +517,26 @@ const PAGE_CSS = `
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
-/* ─── Product Card Redesign ─── */
+.pp-root {
+  width: 100%;
+  min-width: 0;
+  max-width: 1200px;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+@media (max-width: 639px) {
+  .pp-cards-grid {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+  .pp-card-title, .pp-table-name {
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+  .pp-btn-add, .pp-btn-ghost, .pp-action-btn {
+    min-height: 44px;
+  }
+}
 .pp-cards-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
@@ -1196,7 +1215,7 @@ export function ProductsPage() {
           fetchProducts({ force: true });
         }
       };
-    } catch (_) {}
+    } catch  {}
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -1720,7 +1739,17 @@ export function ProductsPage() {
                       </td>
                       <td style={{ textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
                         <button
-                          onClick={() => toggleProductStatus(prod.id)}
+                          onClick={async () => {
+                            try {
+                              await toggleProductStatus(prod.id);
+                            } catch (err) {
+                              toast({
+                                type: "error",
+                                title: isEn ? "Status update failed" : "Cập nhật trạng thái thất bại",
+                                message: err?.response?.data?.error?.message || err?.message || (isEn ? "Could not update status." : "Không thể cập nhật trạng thái sản phẩm."),
+                              });
+                            }
+                          }}
                           style={{
                             padding: "4px 10px",
                             borderRadius: 20,
@@ -1861,17 +1890,25 @@ export function ProductsPage() {
                       onClick={async () => {
                         const p = zoomImageProduct;
                         const nextActive = isInactive; // Nếu đang ngưng bán -> mở lại (true)
-                        await toggleProductStatus(p.id);
-                        setZoomImageProduct((prev) =>
-                          prev ? { ...prev, isActive: nextActive, status: nextActive ? "active" : "inactive" } : null
-                        );
-                        toast({
-                          type: nextActive ? "success" : "info",
-                          title: nextActive ? "Đã mở bán lại" : "Đã ngưng bán",
-                          message: nextActive
-                            ? `Sản phẩm "${p.name}" đã được chuyển sang trạng thái Đang bán!`
-                            : `Sản phẩm "${p.name}" đã được chuyển sang trạng thái Ngưng bán và xếp ở cuối danh sách!`,
-                        });
+                        try {
+                          await toggleProductStatus(p.id);
+                          setZoomImageProduct((prev) =>
+                            prev ? { ...prev, isActive: nextActive, status: nextActive ? "active" : "inactive" } : null
+                          );
+                          toast({
+                            type: nextActive ? "success" : "info",
+                            title: nextActive ? "Đã mở bán lại" : "Đã ngưng bán",
+                            message: nextActive
+                              ? `Sản phẩm "${p.name}" đã được chuyển sang trạng thái Đang bán!`
+                              : `Sản phẩm "${p.name}" đã được chuyển sang trạng thái Ngưng bán và xếp ở cuối danh sách!`,
+                          });
+                        } catch (err) {
+                          toast({
+                            type: "error",
+                            title: "Cập nhật trạng thái thất bại",
+                            message: err?.response?.data?.error?.message || err?.message || "Không thể cập nhật trạng thái sản phẩm.",
+                          });
+                        }
                       }}
                       title={isInactive ? "Mở bán lại sản phẩm này" : "Ngưng bán sản phẩm này"}
                     >
@@ -2076,12 +2113,20 @@ export function ProductsPage() {
                   onClick={async () => {
                     const idToDelete = deleteConfirmId;
                     setDeleteConfirmId(null);
-                    await deleteProduct(idToDelete);
-                    toast({
-                      type: "success",
-                      title: t('delete', 'Đã xóa hàng hóa'),
-                      message: `"${item?.name || ""}"`,
-                    });
+                    try {
+                      await deleteProduct(idToDelete);
+                      toast({
+                        type: "success",
+                        title: t('delete', 'Đã xóa hàng hóa'),
+                        message: `"${item?.name || ""}"`,
+                      });
+                    } catch (err) {
+                      toast({
+                        type: "error",
+                        title: isEn ? "Delete failed" : "Xóa hàng hóa thất bại",
+                        message: err?.response?.data?.error?.message || err?.message || (isEn ? "Could not delete product." : "Không thể xóa hàng hóa này."),
+                      });
+                    }
                   }}
                 >
                   {t('confirmDelete', 'Xác nhận xóa')}

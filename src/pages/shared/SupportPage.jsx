@@ -115,7 +115,7 @@ function NewTicketForm({ initialCategory, onCreated, onCancel, isEn }) {
       <div>
         <span className="block text-[13px] font-medium text-[#334155] mb-1.5">{isEn ? 'Support Topic' : 'Bạn cần hỗ trợ về'}</span>
         <div className="grid sm:grid-cols-3 gap-2">
-          {Object.entries(SUPPORT_CATEGORY_LABELS).map(([value, label]) => (
+          {Object.entries(SUPPORT_CATEGORY_LABELS).map(([value]) => (
             <button
               key={value}
               type="button"

@@ -34,7 +34,7 @@ import { adminStyles as ui } from './adminStyles';
 import { segmentedButton, segmentedWrapper } from './ops/opsShared';
 import {
   PageHeader,
-  Toolbar,
+  CollapsibleFilterGroup,
   SearchInput,
   FilterSelect,
   FilterChips,
@@ -42,6 +42,7 @@ import {
   Th,
   Td,
   TableBody,
+  MobileListBody,
   EmptyState,
   Pagination,
   Badge,
@@ -426,7 +427,7 @@ export function AdminAuditPage() {
       />
 
       {/* Compliance / Security Info Banner */}
-      <div className="flex items-center gap-3 px-4 py-3 rounded-lg border border-slate-200 bg-white text-[13px] text-slate-600">
+      <div className="hidden sm:flex items-center gap-3 px-4 py-3 rounded-lg border border-slate-200 bg-white text-[13px] text-slate-600">
         <ShieldCheck className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
         <span className="leading-relaxed">
           {t(
@@ -437,74 +438,155 @@ export function AdminAuditPage() {
       </div>
 
       {/* Bộ lọc đa tầng */}
-      <div className="space-y-3">
-        <Toolbar>
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder={t('Tìm theo email, họ tên, mã đối tượng, địa chỉ IP…', 'Search by email, name, target ID, IP…')}
-            className="w-full lg:w-80"
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            <FilterSelect label={t('Người thực hiện', 'Actor')} value={actorRole} onChange={(v) => updateParams({ actor: v })} options={ACTOR_OPTIONS} />
-            <FilterSelect label={t('Hành động', 'Action')} value={action} onChange={(v) => updateParams({ action: v })} options={ACTION_OPTIONS} className="max-w-55" />
-            <FilterSelect label={t('Phân hệ', 'Module')} value={entityType} onChange={(v) => updateParams({ entity: v })} options={ENTITY_OPTIONS} />
-            <FilterSelect
-              label={t('Cửa hàng', 'Store')}
-              value={storeId}
-              onChange={(v) => updateParams({ store: v })}
-              options={[{ value: '', label: t('Mọi cửa hàng', 'All stores') }, ...storeOptions.map((s) => ({ value: String(s.id), label: s.name }))]}
-              className="max-w-50"
-            />
-          </div>
-        </Toolbar>
+      <div className="space-y-2.5 sm:space-y-3">
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder={t('Tìm theo email, họ tên, mã đối tượng, địa chỉ IP…', 'Search by email, name, target ID, IP…')}
+          className="w-full lg:w-96"
+        />
 
-        {/* Thanh chọn thời gian */}
-        <div className="flex flex-wrap items-center gap-3 text-[13px]">
-          <span className="font-semibold text-slate-700 flex items-center gap-1.5">
-            <Calendar className="w-4 h-4 text-slate-500" aria-hidden="true" />
-            {t('Khoảng thời gian:', 'Date range:')}
-          </span>
-          <div className={segmentedWrapper} role="group" aria-label={t('Khoảng thời gian', 'Date range')}>
-            {DATE_PRESETS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => applyPreset(p.days)}
-                aria-pressed={activePreset?.id === p.id}
-                className={segmentedButton(activePreset?.id === p.id)}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
+        <CollapsibleFilterGroup activeCount={chips.length}>
+          <div className="space-y-2.5 sm:space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2">
+              <FilterSelect label={t('Người thực hiện', 'Actor')} value={actorRole} onChange={(v) => updateParams({ actor: v })} options={ACTOR_OPTIONS} />
+              <FilterSelect label={t('Hành động', 'Action')} value={action} onChange={(v) => updateParams({ action: v })} options={ACTION_OPTIONS} className="lg:max-w-55" />
+              <FilterSelect label={t('Phân hệ', 'Module')} value={entityType} onChange={(v) => updateParams({ entity: v })} options={ENTITY_OPTIONS} />
+              <FilterSelect
+                label={t('Cửa hàng', 'Store')}
+                value={storeId}
+                onChange={(v) => updateParams({ store: v })}
+                options={[{ value: '', label: t('Mọi cửa hàng', 'All stores') }, ...storeOptions.map((s) => ({ value: String(s.id), label: s.name }))]}
+                className="lg:max-w-50"
+              />
+            </div>
 
-          <div className="flex items-center gap-2">
-            <input
-              type="date"
-              value={fromDate}
-              max={toDate || undefined}
-              onChange={(e) => updateParams({ from: e.target.value })}
-              aria-label={t('Từ ngày', 'From date')}
-              className={`${ui.input} h-8 w-auto tabular-nums cursor-pointer`}
-            />
-            <span className="text-slate-400">{t('đến', 'to')}</span>
-            <input
-              type="date"
-              value={toDate}
-              min={fromDate || undefined}
-              onChange={(e) => updateParams({ to: e.target.value })}
-              aria-label={t('Đến ngày', 'To date')}
-              className={`${ui.input} h-8 w-auto tabular-nums cursor-pointer`}
-            />
+            {/* Thanh chọn thời gian */}
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3 text-[13px]">
+              <span className="font-semibold text-slate-700 flex items-center gap-1.5 shrink-0">
+                <Calendar className="w-4 h-4 text-slate-500" aria-hidden="true" />
+                {t('Khoảng thời gian:', 'Date range:')}
+              </span>
+              <div className={`${segmentedWrapper} overflow-x-auto max-w-full`} role="group" aria-label={t('Khoảng thời gian', 'Date range')}>
+                {DATE_PRESETS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => applyPreset(p.days)}
+                    aria-pressed={activePreset?.id === p.id}
+                    className={`${segmentedButton(activePreset?.id === p.id)} whitespace-nowrap shrink-0`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-2">
+                <input
+                  type="date"
+                  value={fromDate}
+                  max={toDate || undefined}
+                  onChange={(e) => updateParams({ from: e.target.value })}
+                  aria-label={t('Từ ngày', 'From date')}
+                  className={`${ui.input} h-8 w-full sm:w-auto tabular-nums cursor-pointer`}
+                />
+                <span className="text-slate-400 text-center">{t('đến', 'to')}</span>
+                <input
+                  type="date"
+                  value={toDate}
+                  min={fromDate || undefined}
+                  onChange={(e) => updateParams({ to: e.target.value })}
+                  aria-label={t('Đến ngày', 'To date')}
+                  className={`${ui.input} h-8 w-full sm:w-auto tabular-nums cursor-pointer`}
+                />
+              </div>
+            </div>
           </div>
-        </div>
+        </CollapsibleFilterGroup>
 
         <FilterChips chips={chips} onClearAll={clearFilters} />
       </div>
 
       {/* Bảng Nhật ký kiểm toán */}
       <TableCard
+        mobileList={
+          <MobileListBody
+            loading={isLoading}
+            error={error}
+            onRetry={load}
+            empty={
+              logs.length === 0 && (
+                <EmptyState
+                  title={t('Không có sự kiện kiểm toán phù hợp', 'No matching audit events')}
+                  description={t('Hãy thử mở rộng khoảng thời gian hoặc bỏ bớt các bộ lọc hiện tại.', 'Try a wider date range or remove some filters.')}
+                  action={
+                    chips.length || search ? (
+                      <button type="button" onClick={clearFilters} className={ui.btnSecondary}>
+                        {t('Xóa bộ lọc', 'Clear filters')}
+                      </button>
+                    ) : null
+                  }
+                />
+              )
+            }
+          >
+            {logs.map((log) => {
+              const isExpanded = expandedLogId === log.id;
+              const sensitive = isSensitiveAction(log.action);
+
+              return (
+                <div key={log.id} className="bg-white">
+                  <div
+                    onClick={() => setExpandedLogId(isExpanded ? null : log.id)}
+                    className={`p-3.5 space-y-2 cursor-pointer transition-colors active:bg-slate-50 ${isExpanded ? 'bg-slate-50' : ''}`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        {log.user ? (
+                          <>
+                            <Avatar
+                              name={log.user.fullName}
+                              size={32}
+                              tone={log.user.role === 'ADMIN' ? 'brand' : 'neutral'}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="font-semibold text-[13px] text-slate-900 truncate">{log.user.fullName}</p>
+                              <p className="text-[12px] text-slate-500 truncate">{roleLabel(log.user.role)}</p>
+                            </div>
+                          </>
+                        ) : (
+                          <span className="text-[13px] text-slate-600 font-medium">{t('Tác vụ tự động', 'Automated task')}</span>
+                        )}
+                      </div>
+                      <span
+                        className={`inline-flex p-1.5 rounded-lg text-slate-400 transition-transform shrink-0 ${
+                          isExpanded ? 'rotate-180 text-slate-900' : ''
+                        }`}
+                        aria-hidden="true"
+                      >
+                        <ChevronDown className="w-4 h-4" />
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge tone={sensitive ? 'danger' : 'neutral'} dot={sensitive}>
+                        {actionLabel(log.action)}
+                      </Badge>
+                      <span className="text-[12px] font-semibold text-slate-800">{entityLabel(log.entityType)}</span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-slate-500">
+                      <span>{formatRelativeTime(log.createdAt) || formatVNDateTime(log.createdAt)}</span>
+                      <span>· {log.store?.name || t('Quản trị Nền tảng', 'Platform admin')}</span>
+                      {log.ipAddress && <span className="font-mono">· {log.ipAddress}</span>}
+                    </div>
+                  </div>
+                  {isExpanded && <AuditDiffViewer log={log} />}
+                </div>
+              );
+            })}
+          </MobileListBody>
+        }
         footer={
           !error &&
           pagination?.total > 0 && (

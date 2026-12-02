@@ -158,6 +158,17 @@ const CSS = `
 }
 .st-tab.active { border-bottom-color:#0ea5e9; color:#0284c7; }
 .st-tab:hover:not(.active) { color:#0f172a; border-bottom-color:#cbd5e1; }
+.st-tab-select { display:none; }
+.st-setup-cta {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:12px 14px; border:1px solid #bae6fd; border-radius:14px;
+  background:linear-gradient(135deg,#f0f9ff,#ffffff); color:#075985;
+}
+.st-setup-cta-copy { min-width:0; }
+.st-setup-cta-title { font-size:13px; font-weight:800; color:#0c4a6e; }
+.st-setup-cta-desc { font-size:11px; line-height:1.45; color:#0369a1; margin-top:2px; }
+.st-setup-cta-btn { min-height:40px; padding:8px 12px; border-radius:10px; border:1px solid #0284c7; background:#0284c7; color:#fff; font-size:12px; font-weight:800; white-space:nowrap; }
+.st-setup-cta-btn:hover { background:#0369a1; }
 .st-tab:focus-visible,
 .st-btn-primary:focus-visible,
 .st-btn-secondary:focus-visible,
@@ -263,6 +274,19 @@ const CSS = `
   display:flex; gap:10px; padding:12px 14px; border-radius:12px;
   border:1px solid #fde68a; background:#fffbeb;
   font-size:12px; color:#92400e; font-weight:500;
+}
+@media (max-width: 640px) {
+  .st-header { padding:16px; border-radius:14px; align-items:flex-start; }
+  .st-header-left { align-items:flex-start; gap:10px; }
+  .st-header-icon { width:40px; height:40px; }
+  .st-header h1 { font-size:17px; }
+  .st-header p { font-size:12px; line-height:1.5; }
+  .st-user-card { width:100%; flex-basis:100%; }
+  .st-tab-bar { display:none; }
+  .st-tab-select-label { display:block; }
+  .st-tab-select { display:block; width:100%; min-height:44px; padding:10px 12px; border:1px solid #cbd5e1; border-radius:12px; background:#fff; color:#0f172a; font:700 13px var(--font-ui); }
+  .st-setup-cta { align-items:flex-start; }
+  .st-setup-cta-btn { min-width:104px; }
 }
 @keyframes st-spin { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
 .st-spinning { animation:st-spin .8s linear infinite; display:inline-block; }
@@ -535,7 +559,7 @@ export function SettingsPage() {
     try {
       await apiUpdateNotificationSettings(notif);
       toast({ title: isEn ? 'Saved' : 'Đã lưu', description: isEn ? 'Notification settings updated.' : 'Cài đặt nhận thông báo đã được lưu thành công.', type: 'success' });
-    } catch (err) {
+    } catch  {
       toast({ title: isEn ? 'Error' : 'Lỗi', description: isEn ? 'Could not save notifications.' : 'Không thể lưu cài đặt thông báo.', type: 'error' });
     } finally {
       setSaving(false);
@@ -627,14 +651,32 @@ export function SettingsPage() {
           </div>
         </div>
 
+        {activeTab !== 'payment' && (
+          <div className="st-setup-cta">
+            <div className="st-setup-cta-copy">
+              <div className="st-setup-cta-title">{isEn ? 'Accept QR payments faster' : 'Kết nối tài khoản thanh toán nhanh hơn'}</div>
+              <div className="st-setup-cta-desc">{isEn ? 'Connect PayOS once and let POS confirm VietQR payments automatically.' : 'Kết nối PayOS một lần để POS tự xác nhận thanh toán VietQR.'}</div>
+            </div>
+            <button type="button" className="st-setup-cta-btn" onClick={() => setActiveTab('payment')}>
+              {isEn ? 'Connect now' : 'Kết nối ngay'}
+            </button>
+          </div>
+        )}
+
         {/* Tab Bar */}
-        <div className="st-tab-bar">
+        <div className="st-tab-bar" role="tablist" aria-label={isEn ? 'Settings sections' : 'Các mục cài đặt'}>
           {TABS.map(t => (
-            <button key={t.id} className={`st-tab ${activeTab === t.id ? 'active' : ''}`} onClick={() => setActiveTab(t.id)}>
+            <button key={t.id} type="button" role="tab" aria-selected={activeTab === t.id} className={`st-tab ${activeTab === t.id ? 'active' : ''}`} onClick={() => setActiveTab(t.id)}>
               {t.icon}{t.label}
             </button>
           ))}
         </div>
+        <label className="st-tab-select-label" htmlFor="settings-section-select">
+          <span className="sr-only">{isEn ? 'Settings section' : 'Mục cài đặt'}</span>
+          <select id="settings-section-select" className="st-tab-select" value={activeTab} onChange={e => setActiveTab(e.target.value)}>
+            {TABS.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+          </select>
+        </label>
 
         {/* STORE TAB */}
         {activeTab === 'store' && (

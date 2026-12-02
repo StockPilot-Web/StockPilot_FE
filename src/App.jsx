@@ -1,16 +1,15 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useEffect, Component, lazy, Suspense } from 'react';
 import { useAuthStore } from './components/store/authStore';
-import { MainLayout } from './components/layout/MainLayout';
-import { AuthLayout } from './components/layout/AuthLayout';
-// Landing Page
-import { LandingPage } from './pages/LandingPage';
 import { ToastContainer } from './components/common/Toast';
 
 const lazyPage = (loader, exportName) =>
   lazy(() => loader().then((m) => ({ default: m[exportName] })));
 
 // Auth & Shared Pages
+const MainLayout = lazyPage(() => import('./components/layout/MainLayout'), 'MainLayout');
+const AuthLayout = lazyPage(() => import('./components/layout/AuthLayout'), 'AuthLayout');
+const LandingPage = lazyPage(() => import('./pages/LandingPage'), 'LandingPage');
 const LoginPage = lazyPage(() => import('./pages/shared/LoginPage'), 'LoginPage');
 const RegisterPage = lazyPage(() => import('./pages/shared/RegisterPage'), 'RegisterPage');
 const ForgotPasswordPage = lazyPage(() => import('./pages/shared/ForgotPasswordPage'), 'ForgotPasswordPage');

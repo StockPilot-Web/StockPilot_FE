@@ -60,7 +60,7 @@ export const TurnstileWidget = forwardRef(function TurnstileWidget(
   const containerRef = useRef(null);
   const widgetIdRef = useRef(null);
   const [loadError, setLoadError] = useState(false);
-  const [isVerifying, setIsVerifying] = useState(true);
+  const [, setIsVerifying] = useState(true);
 
   useImperativeHandle(ref, () => ({
     reset: () => {
@@ -103,7 +103,7 @@ export const TurnstileWidget = forwardRef(function TurnstileWidget(
         if (widgetIdRef.current !== null) {
           try {
             turnstile.remove(widgetIdRef.current);
-          } catch (_) {}
+          } catch  {}
           widgetIdRef.current = null;
         }
         if (containerRef.current) {
@@ -152,7 +152,7 @@ export const TurnstileWidget = forwardRef(function TurnstileWidget(
       if (widgetIdRef.current !== null && window.turnstile) {
         try {
           window.turnstile.remove(widgetIdRef.current);
-        } catch (_) {}
+        } catch  {}
         widgetIdRef.current = null;
       }
     };

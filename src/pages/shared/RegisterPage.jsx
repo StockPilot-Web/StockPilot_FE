@@ -2,8 +2,7 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  User, Mail, Lock, Eye, EyeOff, ArrowRight, Store,
-  Phone, Globe2, MapPin, CheckCircle2, Circle, Shield,
+  User, Mail, Lock, Eye, EyeOff, ArrowRight, Phone, Globe2, MapPin, CheckCircle2, Circle, Shield,
   Sparkles, Package, DollarSign, AlertTriangle, Check,
   ChevronRight, Building2, Tag, KeyRound, RefreshCw, X
 } from 'lucide-react';
@@ -11,6 +10,7 @@ import { useAuthStore } from '../../components/store/authStore';
 import { useToast } from '../../components/common/Toast';
 import { useTranslation } from '../../i18n/useTranslation';
 import { TurnstileWidget } from '../../components/common/TurnstileWidget';
+import { MobileAuthFooter } from '../../components/layout/AuthLayout';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -71,40 +71,6 @@ function TextInput({ icon, className = '', ...props }) {
       className={`w-full ${hasIcon ? 'pl-10' : 'pl-3.5'} pr-4 py-2.5 bg-slate-50 text-slate-900 text-sm rounded-xl border border-slate-200 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all placeholder:text-slate-400 font-medium ${className}`}
       {...props}
     />
-  );
-}
-
-// ─── Password input with toggle ──────────────────────────────────────────────────
-
-function PasswordInput({ id, placeholder, value, onChange, showMatch }) {
-  const [show, setShow] = useState(false);
-  return (
-    <div className="relative">
-      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-        <Lock className="w-4 h-4" />
-      </div>
-      <input
-        id={id}
-        type={show ? 'text' : 'password'}
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value.replace(/\s+/g, ''))}
-        onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); }}
-        className="w-full pl-10 pr-10 py-2.5 bg-slate-50 text-slate-900 text-sm rounded-xl border border-slate-200 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all placeholder:text-slate-400 font-medium"
-      />
-      {showMatch && (
-        <div className="absolute inset-y-0 right-8 flex items-center pr-1">
-          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-        </div>
-      )}
-      <button
-        type="button"
-        onClick={() => setShow(!show)}
-        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600"
-      >
-        {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-      </button>
-    </div>
   );
 }
 
@@ -441,7 +407,7 @@ function StepStore({ form, errors, onChange, isEn }) {
 
 export function RegisterPage() {
   const navigate = useNavigate();
-  const { login } = useAuthStore();
+  const { setSession } = useAuthStore();
   const { toast } = useToast();
   const { language } = useTranslation();
   const isEn = language === 'en';
@@ -699,7 +665,7 @@ export function RegisterPage() {
     setIsVerifyingOtp(true);
     try {
       const { apiRegister } = await import('../../services/authService');
-      await apiRegister({
+      const registration = await apiRegister({
         fullName: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
@@ -711,8 +677,10 @@ export function RegisterPage() {
         turnstileToken: turnstileToken || undefined,
       });
 
-      // Tự động đăng nhập sau khi đăng ký thành công
-      await login({ email: form.email.trim(), password: form.password });
+      // The registration response already contains an authenticated session.
+      // Re-login would create a duplicate session and could report a false
+      // registration failure after the account was already created.
+      setSession(registration);
 
       toast({
         type: 'success',
@@ -775,10 +743,10 @@ export function RegisterPage() {
 
   return (
     <>
-      <div className="w-full bg-white rounded-[28px] shadow-[0_25px_70px_-12px_rgba(30,58,138,0.18),0_10px_25px_-5px_rgba(15,23,42,0.08)] border border-white/80 ring-1 ring-blue-900/5 overflow-hidden flex flex-col md:flex-row">
+      <div className="w-full bg-white rounded-2xl sm:rounded-[28px] shadow-[0_25px_70px_-12px_rgba(30,58,138,0.18),0_10px_25px_-5px_rgba(15,23,42,0.08)] border border-white/80 ring-1 ring-blue-900/5 overflow-hidden flex flex-col md:flex-row">
 
-        {/* ─── LEFT panel ─────────────────────────────────────────────────────── */}
-        <div className="md:w-[40%] bg-gradient-to-br from-sky-400 via-blue-400 to-indigo-400 p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+        {/* ─── LEFT panel (hidden on mobile < md so registration form appears above the fold) ─── */}
+        <div className="hidden md:flex md:w-[40%] bg-linear-to-br from-sky-400 via-blue-400 to-indigo-400 p-8 sm:p-10 flex-col justify-between relative overflow-hidden">
           {/* Ambient glowing orbs */}
           <div className="absolute top-0 right-0 w-80 h-80 bg-white/20 rounded-full blur-3xl pointer-events-none -translate-y-1/3 translate-x-1/3" />
           <div className="absolute bottom-0 left-0 w-72 h-72 bg-sky-200/30 rounded-full blur-3xl pointer-events-none translate-y-1/3 -translate-x-1/3" />
@@ -860,17 +828,20 @@ export function RegisterPage() {
         </div>
 
         {/* ─── RIGHT panel ─────────────────────────────────────────────────────── */}
-        <div className="md:w-[60%] p-8 sm:p-10 flex flex-col justify-between bg-white">
+        <div className="w-full md:w-[60%] p-5 sm:p-8 md:p-10 flex flex-col justify-between bg-white">
           <div className="max-w-lg w-full mx-auto">
 
             {/* Header */}
-            <div className="mb-5">
-              <h2 className="text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight">
+            <div className="mb-4 sm:mb-5">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-700 mb-2">
+                <span>{isEn ? 'Free Trial • No credit card' : 'Dùng thử miễn phí • Không cần thẻ'}</span>
+              </div>
+              <h2 className="text-xl sm:text-[26px] font-extrabold text-slate-900 tracking-tight">
                 {step === 1
                   ? (isEn ? 'Create StockPilot Account' : 'Tạo tài khoản StockPilot')
                   : (isEn ? 'Set Up Your Store' : 'Thiết lập cửa hàng của bạn')}
               </h2>
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
                 {step === 1
                   ? (isEn ? 'Step 1 / 2 — Personal info & account credentials' : 'Bước 1 / 2 — Điền thông tin cá nhân và mật khẩu đăng nhập')
                   : (isEn ? 'Step 2 / 2 — Store profile & configuration' : 'Bước 2 / 2 — Thiết lập hồ sơ và thông tin cửa hàng')}
@@ -887,7 +858,7 @@ export function RegisterPage() {
 
                 <button
                   type="submit"
-                  className="w-full mt-2 py-3 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm rounded-xl shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  className="w-full min-h-11 mt-2 py-3 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm rounded-xl shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
                 >
                   <span>{isEn ? 'Continue → Store Setup' : 'Tiếp tục → Thiết lập cửa hàng'}</span>
                   <ChevronRight className="w-4 h-4" />
@@ -915,7 +886,7 @@ export function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => { setStep(1); setErrors({}); }}
-                    className="shrink-0 px-5 py-3 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold transition-all cursor-pointer"
+                    className="shrink-0 min-h-11 px-5 py-3 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold transition-all cursor-pointer"
                   >
                     {isEn ? '← Back' : '← Quay lại'}
                   </button>
@@ -923,7 +894,7 @@ export function RegisterPage() {
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm rounded-xl shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-70"
+                    className="flex-1 min-h-11 py-3 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm rounded-xl shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-70"
                   >
                     {isLoading ? (
                       <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -939,15 +910,17 @@ export function RegisterPage() {
             )}
 
             {/* Login link */}
-            <div className="mt-6 text-center text-xs text-slate-400">
+            <div className="mt-5 text-center text-sm text-slate-500">
               {isEn ? 'Already have a store account?' : 'Đã có tài khoản cửa hàng?'}{' '}
-              <Link to="/login" className="font-semibold text-blue-600 hover:text-blue-700 hover:underline">
+              <Link to="/login" className="inline-flex items-center min-h-11 px-1 font-semibold text-blue-600 hover:text-blue-700 hover:underline">
                 {isEn ? 'Sign in now' : 'Đăng nhập ngay'}
               </Link>
             </div>
+
+            <MobileAuthFooter isEn={isEn} />
           </div>
 
-          <div className="pt-6 text-center text-xs text-slate-400">
+          <div className="hidden md:block pt-6 text-center text-xs text-slate-400">
             {isEn ? 'Version 1.0 • © 2026 StockPilot Vietnam' : 'Phiên bản 1.0 • © 2026 StockPilot Vietnam'}
           </div>
         </div>
@@ -955,13 +928,13 @@ export function RegisterPage() {
 
       {/* ─── MODAL NHẬP MÃ OTP XÁC THỰC ĐĂNG KÝ (Render via Portal to cover entire viewport) ─── */}
       {showOtpModal && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-100 flex items-center justify-center bg-slate-900/60 backdrop-blur-md p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-100 relative animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-100 flex items-center justify-center bg-slate-900/60 backdrop-blur-md p-3 sm:p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto p-5 sm:p-8 shadow-2xl border border-slate-100 relative animate-in zoom-in-95 duration-200">
             {/* Close / Go back button */}
             <button
               type="button"
               onClick={() => setShowOtpModal(false)}
-              className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="absolute top-4 right-4 min-w-11 min-h-11 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -1037,7 +1010,7 @@ export function RegisterPage() {
                 <button
                   type="button"
                   onClick={() => setShowOtpModal(false)}
-                  className="flex-1 py-3 px-4 border border-slate-200 text-slate-600 font-semibold text-sm rounded-xl hover:bg-slate-50 transition-all cursor-pointer"
+                  className="flex-1 min-h-11 py-3 px-4 border border-slate-200 text-slate-600 font-semibold text-sm rounded-xl hover:bg-slate-50 transition-all cursor-pointer"
                 >
                   {isEn ? 'Back' : 'Quay về'}
                 </button>
@@ -1045,7 +1018,7 @@ export function RegisterPage() {
                 <button
                   type="submit"
                   disabled={isVerifyingOtp}
-                  className="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm rounded-xl shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-70"
+                  className="flex-1 min-h-11 py-3 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm rounded-xl shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-70"
                 >
                   {isVerifyingOtp ? (
                     <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

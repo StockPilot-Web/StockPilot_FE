@@ -16,7 +16,7 @@ function getAuthToken() {
       const parsed = JSON.parse(stored);
       return parsed?.state?.token || null;
     }
-  } catch (_) {}
+  } catch  {}
   return null;
 }
 
@@ -56,7 +56,7 @@ export async function uploadImageToCloudinary(file, _options = {}) {
     try {
       const err = await response.json();
       errMsg = err?.error?.message || errMsg;
-    } catch (_) {}
+    } catch  {}
     throw new Error(errMsg);
   }
 

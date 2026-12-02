@@ -14,6 +14,8 @@ import { canRunDecisionEngine } from '../../config/permissions.config';
 
 const mayRunEngine = () => canRunDecisionEngine(useAuthStore.getState().user?.role);
 
+let alertsFetchSeq = 0;
+
 export const useAlertsStore = create((set, get) => ({
   alerts: [],
   stats: {
@@ -28,15 +30,24 @@ export const useAlertsStore = create((set, get) => ({
   },
   isLoading: false,
   isRecalculating: false,
+  lastFetchedAt: 0,
   error: null,
 
   fetchAlerts: async (params = {}) => {
-    set({ isLoading: true, error: null });
+    const { silent = false, ...apiParams } = params;
+    const seq = ++alertsFetchSeq;
+    const hasData = get().alerts.length > 0;
+    if (!silent && !hasData) {
+      set({ isLoading: true, error: null });
+    } else {
+      set({ error: null });
+    }
     try {
       const [data, statsData] = await Promise.allSettled([
-        apiGetAlerts(params),
+        apiGetAlerts(apiParams),
         apiGetAlertStats(),
       ]);
+      if (seq !== alertsFetchSeq) return;
 
       const extractErr = (reason, fallback) =>
         reason?.response?.data?.error?.message || reason?.message || fallback;

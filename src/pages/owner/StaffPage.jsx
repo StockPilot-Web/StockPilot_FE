@@ -1,12 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
-  Users, UserPlus, Search, Edit2, Trash2, CheckCircle2, XCircle,
-  X, Shield, KeyRound, Mail, Phone, User, AlertTriangle, Loader2,
-  ShoppingBag, DollarSign, Eye, EyeOff, FileSpreadsheet, Download,
-  Trophy, Award, Filter, ChevronLeft, ChevronRight, Check, TrendingUp, Sparkles
+  Users, UserPlus, Search, Edit2, Trash2, CheckCircle2, X, Phone, AlertTriangle, Loader2,
+  ShoppingBag, DollarSign, Eye, EyeOff, FileSpreadsheet,
+  Trophy, Filter, ChevronLeft, ChevronRight, Check, Sparkles
 } from 'lucide-react';
 import { apiGetStaffList, apiCreateStaff, apiUpdateStaff, apiDeleteStaff } from '../../services/staffService';
-import { useAuthStore } from '../../components/store/authStore';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useToast } from '../../components/common/Toast';
 import { cn } from '../../components/lib/utils';
@@ -15,7 +13,6 @@ import { formatVND, formatDateVN } from '../../utils/formatters';
 import { ErrorState } from '../../components/common/StandardUI';
 
 export function StaffPage() {
-  const { user } = useAuthStore();
   const { language } = useTranslation();
   const isEn = language === 'en';
   const { toast } = useToast();

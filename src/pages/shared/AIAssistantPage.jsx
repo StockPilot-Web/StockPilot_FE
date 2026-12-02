@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  Bot, Plus, Trash2, MessageSquare, Sparkles,
-  Mic, MicOff, Volume2, VolumeX,
+  Plus, Trash2, MessageSquare, Sparkles,
+  Mic,
   Copy, Check, ArrowRight, RefreshCw,
   Search, PanelLeftClose, PanelLeft, TrendingUp, AlertTriangle, Package, DollarSign, ShoppingCart, ArrowUpRight, Lightbulb, CheckCircle2,
   ArrowDown, RotateCcw
@@ -13,7 +13,6 @@ import { isStaff } from '../../config/permissions.config';
 import { useAssistantChat, CURRENT_SESSION_ID } from '../../features/assistant/useAssistantChat';
 import { useStickToBottom } from '../../features/assistant/useStickToBottom';
 import { useTranslation } from '../../i18n/useTranslation';
-import { AISourceBadge } from '../../components/assistant/AISourceBadge';
 import { AISuggestionsPanel } from '../../components/assistant/AISuggestionsPanel';
 import { detectSpeechLanguage, useVoiceAssistant } from '../../hooks/useVoiceAssistant';
 import { StockPilotAILogo } from '../../components/common/StockPilotAILogo';
@@ -265,7 +264,7 @@ function renderRichMarkdown(text, isUser) {
                 {isNumbered ? trimmed.match(/^\d+\./)[0] : '•'}
               </span>
               <div className="flex-1">
-                {parseInlineMarkdown(trimmed.replace(/^(\d+\.|\-|\•)\s+/, ''))}
+                {parseInlineMarkdown(trimmed.replace(/^(\d+\.|-|•)\s+/, ''))}
               </div>
             </div>
           );
@@ -310,13 +309,9 @@ export function AIAssistantPage() {
     isListening,
     isTranscribing,
     isSpeaking,
-    speakingMessageId,
-    autoSpeakEnabled,
-    setAutoSpeakEnabled,
     voiceSupported,
     startListening,
     stopListening,
-    speak,
     stopSpeaking,
   } = useVoiceAssistant({ language });
 

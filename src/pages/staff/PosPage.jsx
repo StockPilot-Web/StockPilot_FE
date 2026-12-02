@@ -1,11 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
-  Search, Plus, Trash2, Printer, CheckCircle, CreditCard,
-  Banknote, QrCode, User, Phone, X, ShoppingBag, ArrowRight,
-  RotateCcw, Sparkles, Tag, ChevronRight, ChevronLeft, Check, AlertCircle,
-  FileText, Percent, Minus, SlidersHorizontal, Package, RefreshCw,
-  Receipt, Zap, Scan, Wifi, WifiOff, Link2, Loader2, Copy, ExternalLink,
-  Smartphone, ShieldCheck, CheckCircle2
+  Search, Plus, Trash2, Printer, CheckCircle, Banknote, QrCode, X, ShoppingBag, ChevronRight, ChevronLeft, Check, AlertCircle,
+  FileText, Minus, Package, RefreshCw,
+  Receipt, Scan, Wifi, Loader2, Copy, ExternalLink,
+  Smartphone, ShieldCheck
 } from 'lucide-react';
 import { useToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../components/store/authStore';
@@ -38,13 +36,13 @@ function getPosProductsCacheKey() {
     const stored = JSON.parse(localStorage.getItem('stockpilot-auth') || '{}');
     const state = stored.state || stored;
     return String(state.user?.storeId || state.user?.store?.id || state.user?.id || state.token || 'anonymous');
-  } catch (_) {
+  } catch  {
     return 'anonymous';
   }
 }
 
 
-function buildPairingQrPayload(code) {
+function _buildPairingQrPayload(code) {
   const baseUrl = apiClient.defaults?.baseURL || '';
   if (baseUrl && !baseUrl.includes('localhost') && !baseUrl.includes('127.0.0.1')) {
     return JSON.stringify({ code, serverUrl: baseUrl });
@@ -72,7 +70,7 @@ function PairingQrSvg({ value, size = 160 }) {
       svg.setAttribute('height', String(size));
       svg.style.display = 'block';
       el.appendChild(svg);
-    } catch (_) {
+    } catch  {
       // Fallback handled cleanly if writer fails
     }
   }, [value, size]);
@@ -121,8 +119,8 @@ function getPosProductImage(p) {
   return typeof p?.imageUrl === 'string' && p.imageUrl.trim() ? p.imageUrl.trim() : '';
 }
 
-function applyPosOverrides(products) {
-  try { localStorage.removeItem('stockpilot_overrides'); } catch (_) {}
+function _applyPosOverrides(products) {
+  try { localStorage.removeItem('stockpilot_overrides'); } catch  {}
   return products;
 }
 
@@ -161,6 +159,7 @@ export function PosPage() {
   const [paymentMethod, setPaymentMethod] = useState('CASH');
   const [amountGiven, setAmountGiven] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const processingRef = useRef(false);
 
   const [printReceiptData, setPrintReceiptData] = useState(null);
   const [completedReceipt, setCompletedReceipt] = useState(null);
@@ -192,7 +191,6 @@ export function PosPage() {
   const [momoData, setMomoData] = useState(null);
   const [momoStatus, setMomoStatus] = useState('WAITING'); // 'WAITING' | 'SUCCESS' | 'EXPIRED'
   const [momoCountdown, setMomoCountdown] = useState(900);
-  const [momoQrTab, setMomoQrTab] = useState('p2p'); // 'p2p' | 'vietqr' | 'gateway'
   const [isMomoSimulating, setIsMomoSimulating] = useState(false);
   const momoPollRef = useRef(null);
   const momoPollInFlightRef = useRef(false);
@@ -210,7 +208,6 @@ export function PosPage() {
       : 'exp://192.168.102.4:8081';
   const EXPO_STORAGE_KEY = isLocalWebHost ? 'stockpilot_expo_metro_url_local' : 'stockpilot_expo_metro_url_cloud';
 
-  const [scannerOpen, setScannerOpen] = useState(false);
   const [expoQrOpen, setExpoQrOpen] = useState(false);
   const [expoMetroUrl, setExpoMetroUrl] = useState(() => {
     try {
@@ -231,7 +228,7 @@ export function PosPage() {
       ) {
         return saved;
       }
-    } catch (_) {}
+    } catch  {}
     return isLocalWebHost ? EXPO_LOCAL_URL : EXPO_CLOUD_URL;
   });
 
@@ -246,7 +243,7 @@ export function PosPage() {
           setExpoMetroUrl(latestUrl);
           try {
             localStorage.setItem(EXPO_STORAGE_KEY, latestUrl);
-          } catch (_) {}
+          } catch  {}
         }
       })
       .catch(() => {});
@@ -259,12 +256,12 @@ export function PosPage() {
   const [scannerCode, setScannerCode] = useState(() => {
     try {
       return localStorage.getItem(scannerStorageKey) || null;
-    } catch (_) {
+    } catch  {
       return null;
     }
   }); // 6-char pairing code
   const [scannerStatus, setScannerStatus] = useState('idle'); // idle | connecting | connected | error
-  const [lastScan, setLastScan] = useState(null);           // { name, sku, price, scannedAt }
+  const [, setLastScan] = useState(null);           // { name, sku, price, scannedAt }
   const sseRef = useRef(null);
   const reconnectTimeoutRef = useRef(null);
 
@@ -348,7 +345,7 @@ export function PosPage() {
   const openSseStream = useCallback((code) => {
     if (!code) return;
     if (sseRef.current) {
-      try { sseRef.current.abort(); } catch (_) {}
+      try { sseRef.current.abort(); } catch  {}
       sseRef.current = null;
     }
     if (reconnectTimeoutRef.current) {
@@ -358,7 +355,7 @@ export function PosPage() {
 
     const stored = localStorage.getItem('stockpilot-auth');
     let token = '';
-    try { token = JSON.parse(stored)?.state?.token || ''; } catch (_) {}
+    try { token = JSON.parse(stored)?.state?.token || ''; } catch  {}
     if (!token) {
       setScannerStatus('idle');
       return;
@@ -376,7 +373,7 @@ export function PosPage() {
       if (!res.ok) {
         if (res.status === 404) {
           // Session doesn't exist anymore on server
-          try { localStorage.removeItem(scannerStorageKey); } catch (_) {}
+          try { localStorage.removeItem(scannerStorageKey); } catch  {}
           setScannerCode(null);
           setScannerStatus('idle');
           return;
@@ -414,11 +411,11 @@ export function PosPage() {
               setLastScan(payload);
               toast({ title: `✓ Quét: ${payload.name}`, description: `${payload.sku} — ${Number(payload.sellingPrice).toLocaleString('vi-VN')} đ`, type: 'success' });
             } else if (eventName === 'expired' || eventName === 'closed') {
-              try { localStorage.removeItem(scannerStorageKey); } catch (_) {}
+              try { localStorage.removeItem(scannerStorageKey); } catch  {}
               setScannerStatus('idle');
               setScannerCode(null);
             }
-          } catch (_) {}
+          } catch  {}
         }
       }
 
@@ -452,7 +449,7 @@ export function PosPage() {
       const { data } = await apiClient.post('/scanner/sessions', { label: 'POS Web' });
       const code = data.data.code;
       setScannerCode(code);
-      try { localStorage.setItem(scannerStorageKey, code); } catch (_) {}
+      try { localStorage.setItem(scannerStorageKey, code); } catch  {}
       openSseStream(code);
       if (showToast) {
         toast({
@@ -472,30 +469,30 @@ export function PosPage() {
       reconnectTimeoutRef.current = null;
     }
     if (sseRef.current) {
-      try { sseRef.current.abort(); } catch (_) {}
+      try { sseRef.current.abort(); } catch  {}
       sseRef.current = null;
     }
     if (scannerCode) {
-      try { await apiClient.delete(`/scanner/sessions/${scannerCode}`); } catch (_) {}
+      try { await apiClient.delete(`/scanner/sessions/${scannerCode}`); } catch  {}
     }
-    try { localStorage.removeItem(scannerStorageKey); } catch (_) {}
+    try { localStorage.removeItem(scannerStorageKey); } catch  {}
     setScannerCode(null);
     await startScannerSession(true);
   };
 
-  const stopScannerSession = async () => {
+  const _stopScannerSession = async () => {
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
       reconnectTimeoutRef.current = null;
     }
     if (sseRef.current) {
-      try { sseRef.current.abort(); } catch (_) {}
+      try { sseRef.current.abort(); } catch  {}
       sseRef.current = null;
     }
     if (scannerCode) {
-      try { await apiClient.delete(`/scanner/sessions/${scannerCode}`); } catch (_) {}
+      try { await apiClient.delete(`/scanner/sessions/${scannerCode}`); } catch  {}
     }
-    try { localStorage.removeItem(scannerStorageKey); } catch (_) {}
+    try { localStorage.removeItem(scannerStorageKey); } catch  {}
     setScannerCode(null);
     setScannerStatus('idle');
     setLastScan(null);
@@ -515,7 +512,7 @@ export function PosPage() {
         if (sessions.length > 0) {
           const activeCode = sessions[0].code;
           setScannerCode(activeCode);
-          try { localStorage.setItem(scannerStorageKey, activeCode); } catch (_) {}
+          try { localStorage.setItem(scannerStorageKey, activeCode); } catch  {}
           openSseStream(activeCode);
         } else if (storedCode) {
           setScannerCode(storedCode);
@@ -534,7 +531,7 @@ export function PosPage() {
       isCancelled = true;
       if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
       if (sseRef.current) {
-        try { sseRef.current.abort(); } catch (_) {}
+        try { sseRef.current.abort(); } catch  {}
       }
     };
   }, [openSseStream]);
@@ -563,7 +560,7 @@ export function PosPage() {
     setIsLoadingProducts(products.length === 0);
     posProductsRequest = (async () => {
     try {
-      try { localStorage.removeItem('stockpilot_overrides'); } catch (_) {}
+      try { localStorage.removeItem('stockpilot_overrides'); } catch  {}
       const data = await apiGetPosProducts();
       const raw = Array.isArray(data) ? data : (data?.items || []);
       const mapped = raw.map((p) => {
@@ -619,7 +616,7 @@ export function PosPage() {
           loadProducts({ force: true });
         }
       };
-    } catch (_) {}
+    } catch  {}
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -907,7 +904,7 @@ export function PosPage() {
       const bc = new BroadcastChannel('stockpilot_channel');
       bc.postMessage({ type: 'ORDERS_UPDATED' });
       bc.close();
-    } catch (_) {}
+    } catch  {}
   };
 
 
@@ -959,7 +956,7 @@ export function PosPage() {
     setTimeout(() => setCopiedField(null), 2000);
   };
 
-  const handleSimulateMomoPaid = async () => {
+  const _handleSimulateMomoPaid = async () => {
     if (!momoData?.momoOrderId || isMomoSimulating) return;
     setIsMomoSimulating(true);
     try {
@@ -1015,6 +1012,7 @@ export function PosPage() {
   };
 
   const handleCompleteSale = async (shouldPrint = false) => {
+    if (processingRef.current || isProcessing) return;
     if (activeTab.items.length === 0) {
       toast({ title: 'Giỏ hàng trống', description: 'Vui lòng chọn ít nhất 1 mặt hàng', type: 'error' });
       return;
@@ -1033,6 +1031,7 @@ export function PosPage() {
 
     // ── XỬ LÝ THANH TOÁN VÍ ĐIỆN TỬ MOMO TỰ ĐỘNG NHẬN DIỆN ──
     if (paymentMethod === 'MOMO') {
+      processingRef.current = true;
       setIsProcessing(true);
       try {
         const payload = {
@@ -1127,6 +1126,7 @@ export function PosPage() {
           type: 'error',
         });
       } finally {
+        processingRef.current = false;
         setIsProcessing(false);
       }
       return;
@@ -1134,6 +1134,7 @@ export function PosPage() {
 
     // ── XỬ LÝ THANH TOÁN CHUYỂN KHOẢN / PAYOS NHẬN DIỆN TỰ ĐỘNG ──
     if (paymentMethod === 'PAYOS' || paymentMethod === 'BANK_TRANSFER') {
+      processingRef.current = true;
       setIsProcessing(true);
       try {
         const payload = {
@@ -1228,6 +1229,7 @@ export function PosPage() {
           type: 'error',
         });
       } finally {
+        processingRef.current = false;
         setIsProcessing(false);
       }
       return;
@@ -1244,6 +1246,7 @@ export function PosPage() {
       return;
     }
 
+    processingRef.current = true;
     setIsProcessing(true);
     try {
       const payload = {
@@ -1309,13 +1312,14 @@ export function PosPage() {
         || 'Lỗi khi tạo đơn.';
       toast({ title: 'Thanh toán thất bại', message: errMsg, description: errMsg, type: 'error' });
     } finally {
+      processingRef.current = false;
       setIsProcessing(false);
     }
   };
 
 
   return (
-    <div className="w-full min-w-0 flex flex-col lg:flex-row gap-3 h-[calc(100vh-5rem)] max-w-[1760px] mx-auto overflow-hidden">
+    <div className="w-full min-w-0 max-w-full flex flex-col lg:flex-row gap-3 min-h-0 h-auto lg:h-[calc(100vh-5rem)] xl:max-w-[1760px] mx-auto overflow-x-hidden lg:overflow-hidden box-border">
 
       {/* ─── LEFT COLUMN: CART (60%) ─── */}
       <div
@@ -1727,7 +1731,7 @@ export function PosPage() {
               <p className="text-xs text-slate-400 mt-1">Thử tìm theo từ khóa hoặc danh mục khác.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {paginatedProducts.map((p) => {
                 const stockItem = p.stockItems?.[0] || {};
                 const price = Number(stockItem.sellingPrice || p.sellingPrice || 0);
@@ -1754,7 +1758,7 @@ export function PosPage() {
                       }
                       addItemToCart(p);
                     }}
-                    className={`relative p-2.5 sm:p-2 rounded-xl border text-left flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 transition-all group ${
+                    className={`relative p-2.5 sm:p-2 rounded-xl border text-left flex flex-row items-center gap-3 sm:gap-2.5 transition-all group min-h-11 ${
                       isOutOfStock
                         ? 'bg-slate-50/80 border-slate-200 opacity-80 cursor-not-allowed select-none'
                         : inCart
@@ -1769,8 +1773,8 @@ export function PosPage() {
                       </span>
                     )}
 
-                    {/* Product Image (top on mobile, left on sm+) */}
-                    <div className="relative w-full h-20 sm:w-16 sm:h-16 shrink-0 rounded-lg overflow-hidden bg-white border border-slate-100 p-1 sm:p-0.5 flex items-center justify-center">
+                    {/* Product Image */}
+                    <div className="relative w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-lg overflow-hidden bg-white border border-slate-100 p-0.5 flex items-center justify-center">
                       {imgUrl && (
                         <img
                           src={imgUrl}

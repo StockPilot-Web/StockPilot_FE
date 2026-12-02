@@ -1,10 +1,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   Tag, TrendingUp, TrendingDown, ArrowRight, Check, X,
   Edit3, Sparkles, RefreshCw, AlertCircle, ShieldAlert,
-  Percent, DollarSign, Bot, Eye, HelpCircle, History,
-  Search, Filter, CheckCircle2, ChevronRight, Loader2
+  DollarSign, Eye, History,
+  Search, CheckCircle2
 } from 'lucide-react';
 import { usePricingStore } from '../../components/store/pricingStore';
 import { useToast } from '../../components/common/Toast';
@@ -52,7 +51,6 @@ function formatFactorName(name, isEn) {
 }
 
 export function PricingPage() {
-  const navigate = useNavigate();
   const { toast } = useToast();
   const { language } = useTranslation();
   const isEn = language === 'en';
@@ -67,7 +65,7 @@ export function PricingPage() {
     acceptRecommendation,
     rejectRecommendation,
     modifyRecommendation,
-    resetRecommendations
+    resetRecommendations: _resetRecommendations
   } = usePricingStore();
 
   useEffect(() => {
@@ -76,7 +74,7 @@ export function PricingPage() {
 
   const [activeTab, setActiveTab] = useState('pending'); // pending | accepted | modified | rejected | history
   const { draft: searchDraft, query: searchQuery, setDraft: setSearchDraft, apply: applySearch } = useEnterSearch();
-  const [selectedAction, setSelectedAction] = useState('ALL'); // ALL | INCREASE | DECREASE | MAINTAIN
+  const [selectedAction] = useState('ALL'); // ALL | INCREASE | DECREASE | MAINTAIN
 
   // Modals state
   const [detailModalItem, setDetailModalItem] = useState(null);

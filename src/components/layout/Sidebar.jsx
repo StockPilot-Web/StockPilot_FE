@@ -1,9 +1,9 @@
 import { useMemo, useEffect, useState, useCallback } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard, Package, FolderTree, ShoppingCart, ShoppingBag, Boxes, TrendingUp,
-  AlertTriangle, Tag, Bot, Settings, Users, FileText, ChevronLeft,
-  ChevronRight, LogOut, Sparkles, ShieldCheck, Store, Warehouse, X,
+  LayoutDashboard, Package, ShoppingCart, ShoppingBag, Boxes, TrendingUp,
+  AlertTriangle, Tag, Settings, Users, FileText, ChevronLeft,
+  ChevronRight, LogOut, ShieldCheck, Store, Warehouse, X,
   UserCheck, Server, LifeBuoy, FileUp,
 } from 'lucide-react';
 import { apiAdminListTickets, apiGetMyUnreadCount } from '../../services/supportService';
@@ -92,7 +92,7 @@ export function Sidebar() {
           refreshBadges();
         }
       };
-    } catch (_) {}
+    } catch  {}
 
     return () => {
       window.removeEventListener('stockpilot_product_updated', refreshBadges);

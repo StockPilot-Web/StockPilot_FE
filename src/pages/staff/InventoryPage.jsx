@@ -1,8 +1,8 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
-  Boxes, ArrowDownToLine, ArrowUpFromLine, SlidersHorizontal, RefreshCw,
+  ArrowDownToLine, ArrowUpFromLine, SlidersHorizontal, RefreshCw,
   Search, ClipboardList, Package, DollarSign, AlertTriangle, ShieldOff,
-  TrendingUp, X, Check, ArrowRight, Activity, BarChart3, FileUp
+  TrendingUp, X, Check, ArrowRight, BarChart3, FileUp
 } from 'lucide-react';
 import { useProductStore, formatCategoryName, formatUnit } from '../../components/store/productStore';
 import { useInventoryStore } from '../../components/store/inventoryStore';
@@ -49,7 +49,15 @@ function movTypeBadge(type, isEn = false) {
 }
 
 const CSS = `
-.inv-root { width:100%; min-width:0; box-sizing:border-box; font-family:var(--font-ui); }
+.inv-root { width:100%; min-width:0; max-width:100%; overflow-x:hidden; box-sizing:border-box; font-family:var(--font-ui); padding:20px; }
+@media (max-width:639px) {
+  .inv-root { padding:12px 12px 24px; }
+  .inv-header { padding:16px !important; flex-direction:column !important; align-items:flex-start !important; gap:12px !important; }
+  .inv-header h1 { font-size:20px !important; overflow-wrap:anywhere; word-break:normal; }
+  .inv-tab-bar { overflow-x:auto; max-width:100%; }
+  .inv-tab { white-space:nowrap; min-height:44px; flex-shrink:0; }
+  .inv-btn-primary, .inv-action-btn, .inv-cancel-btn { min-height:44px; }
+}
 .inv-header {
   background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #7dd3fc 100%);
   border: 1px solid #7dd3fc; border-radius: 18px; padding: 18px 24px;
@@ -85,7 +93,7 @@ const CSS = `
 .inv-kpi { background:#fff; border:1px solid #edf2f7; border-radius:18px; padding:18px 20px; display:flex; align-items:center; gap:14px; box-shadow:0 2px 8px rgba(0,0,0,.03); transition:all .25s; }
 .inv-kpi-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
 @media (max-width:900px) { .inv-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media (max-width:640px) { .inv-kpi-grid { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:389px) { .inv-kpi-grid { grid-template-columns:minmax(0,1fr); } }
 .inv-kpi:hover { box-shadow:0 8px 24px rgba(0,0,0,.07); transform:translateY(-2px); }
 .inv-kpi-icon { width:48px; height:48px; border-radius:14px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
 .inv-kpi-label { font-size:11px; color:#64748b; font-weight:800; text-transform:uppercase; letter-spacing:.05em; margin-bottom:3px; }
@@ -144,7 +152,8 @@ export function InventoryPage() {
   const isEn = language === 'en';
   const canSeeCost = canViewCostPrice(user?.role);
   const { products, fetchProducts, isLoading: productsLoading, error: productsError } = useProductStore();
-  const { movements, stockIn, stockOut, stockAdjustment, fetchMovements, fetchBalances, isLoading, error: inventoryError } = useInventoryStore();
+  const { movements, stockIn, stockOut, stockAdjustment, fetchMovements, fetchBalances, isLoading, error: inventoryError, syncError, retrySync } = useInventoryStore();
+  const savingRef = useRef(false);
 
   /* load */
   useEffect(() => {
@@ -225,6 +234,7 @@ export function InventoryPage() {
   };
 
   const handleStockIn = async () => {
+    if (savingRef.current || saving) return;
     if (!ensureProductActive()) return;
     const stockItemId = getStockItemId(selProductId);
     if (!stockItemId || !qty || Number(qty) <= 0) {
@@ -235,10 +245,10 @@ export function InventoryPage() {
       });
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     try {
       await stockIn({ items: [{ stockItemId, quantity: Number(qty) }], note: note || (isEn ? 'Manual stock inflow' : 'Nhập kho thủ công') });
-      await fetchProducts({ force: true });
       toast({
         type: 'success',
         title: isEn ? 'Stock received' : 'Nhập kho thành công',
@@ -251,10 +261,11 @@ export function InventoryPage() {
         title: isEn ? 'Stock In error' : 'Lỗi nhập kho',
         message: err?.response?.data?.error?.message || err?.message || (isEn ? 'Failed to receive stock.' : 'Không thể nhập kho.'),
       });
-    } finally { setSaving(false); }
+    } finally { savingRef.current = false; setSaving(false); }
   };
 
   const handleStockOut = async () => {
+    if (savingRef.current || saving) return;
     if (!ensureProductActive()) return;
     const stockItemId = getStockItemId(selProductId);
     if (!stockItemId || !qty || Number(qty) <= 0) {
@@ -273,10 +284,10 @@ export function InventoryPage() {
       });
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     try {
       await stockOut({ items: [{ stockItemId, quantity: Number(qty) }], note: `${outReason}${note ? ': ' + note : ''}` });
-      await fetchProducts({ force: true });
       toast({
         type: 'success',
         title: isEn ? 'Stock issued' : 'Xuất kho thành công',
@@ -289,10 +300,11 @@ export function InventoryPage() {
         title: isEn ? 'Stock Out error' : 'Lỗi xuất kho',
         message: err?.response?.data?.error?.message || err?.message || (isEn ? 'Failed to issue stock.' : 'Không thể xuất kho.'),
       });
-    } finally { setSaving(false); }
+    } finally { savingRef.current = false; setSaving(false); }
   };
 
   const handleAdjust = async () => {
+    if (savingRef.current || saving) return;
     if (!ensureProductActive()) return;
     const stockItemId = getStockItemId(selProductId);
     if (!stockItemId || qty === '' || Number(qty) < 0) {
@@ -303,10 +315,10 @@ export function InventoryPage() {
       });
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     try {
       await stockAdjustment({ items: [{ stockItemId, countedQuantity: Number(qty) }], note: note || (isEn ? 'Inventory adjustment' : 'Điều chỉnh tồn kho') });
-      await fetchProducts({ force: true });
       toast({
         type: 'success',
         title: isEn ? 'Adjustment completed' : 'Điều chỉnh thành công',
@@ -319,10 +331,11 @@ export function InventoryPage() {
         title: isEn ? 'Adjustment error' : 'Lỗi điều chỉnh',
         message: err?.response?.data?.error?.message || err?.message || (isEn ? 'Failed to adjust stock.' : 'Không thể điều chỉnh tồn.'),
       });
-    } finally { setSaving(false); }
+    } finally { savingRef.current = false; setSaving(false); }
   };
 
   const handleStockTake = async () => {
+    if (savingRef.current || saving) return;
     const keys = Object.keys(takeCounts).filter(id => takeCounts[id] !== '' && takeCounts[id] !== undefined);
     if (keys.length === 0) {
       toast({
@@ -332,6 +345,7 @@ export function InventoryPage() {
       });
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     try {
       const items = [];
@@ -343,7 +357,6 @@ export function InventoryPage() {
       }
       if (items.length === 0) throw new Error(isEn ? 'Could not retrieve stock item ID for selected products' : 'Không lấy được stockItemId cho sản phẩm đã chọn');
       await stockAdjustment({ items, note: isEn ? 'Physical stocktake audit' : 'Kiểm kê kho thực tế' });
-      await fetchProducts({ force: true });
       setTakeCounts({});
       toast({
         type: 'success',
@@ -356,12 +369,12 @@ export function InventoryPage() {
         title: isEn ? 'Stocktake error' : 'Lỗi kiểm kê',
         message: err?.response?.data?.error?.message || err?.message || (isEn ? 'Failed to perform stocktake.' : 'Không thể thực hiện kiểm kê.'),
       });
-    } finally { setSaving(false); }
+    } finally { savingRef.current = false; setSaving(false); }
   };
 
   /* ─── render ─── */
   return (
-    <div className="inv-root" style={{ maxWidth: 1200, margin: '0 auto', padding: '20px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+    <div className="inv-root" style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 18 }}>
       <style>{CSS}</style>
 
       {/* HEADER */}
@@ -423,6 +436,45 @@ export function InventoryPage() {
           </div>
         </div>
       </div>
+
+      {syncError && (
+        <div
+          role="alert"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            padding: '10px 14px',
+            borderRadius: 12,
+            background: '#fffbeb',
+            border: '1px solid #fde68a',
+            color: '#92400e',
+            fontSize: 13,
+          }}
+        >
+          <span>
+            {isEn ? `Background sync issue: ${syncError}` : `Đồng bộ nền chưa hoàn tất: ${syncError}`}
+          </span>
+          <button
+            type="button"
+            onClick={() => retrySync()}
+            style={{
+              padding: '5px 12px',
+              borderRadius: 8,
+              border: '1px solid #f59e0b',
+              background: '#fff',
+              color: '#b45309',
+              fontWeight: 700,
+              fontSize: 12,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {isEn ? 'Retry sync' : 'Đồng bộ lại'}
+          </button>
+        </div>
+      )}
 
       {/* TAB BAR */}
       <div className="inv-tab-bar">

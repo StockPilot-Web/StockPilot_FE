@@ -18,26 +18,11 @@ const SALES_BATCH = 5000;
 const MAX_FILE_MB = 10;
 const ACCEPTED = /\.(xlsx|csv)$/i;
 
-const PRODUCT_MODES = [
-  [PRODUCT_IMPORT_MODES.CREATE_ONLY, 'Chỉ thêm mã hàng mới', 'Mã đã có trong StockPilot được báo lỗi, không bị ghi đè.'],
-  [PRODUCT_IMPORT_MODES.UPSERT_METADATA, 'Cập nhật tên, giá, nhóm hàng', 'Không thay đổi tồn kho hiện có.'],
-  [
-    PRODUCT_IMPORT_MODES.REPLACE_STOCK,
-    'Cập nhật tồn theo kiểm kê',
-    'Tồn kho của mã đã có = số đếm trong file, ghi phiếu điều chỉnh vào sổ kho. Không đổi tên, giá.',
-  ],
-];
-
 // Chế độ nhập quyết định cảnh báo nào ở bước 2 còn liên quan.
 const IGNORED_WARNING_FIELDS = {
   [PRODUCT_IMPORT_MODES.UPSERT_METADATA]: ['initialQuantity'],
   [PRODUCT_IMPORT_MODES.REPLACE_STOCK]: ['costPrice', 'sellingPrice'],
 };
-
-const KINDS = [
-  { id: IMPORT_KINDS.PRODUCTS, icon: Package, title: 'Sản phẩm & tồn kho', desc: 'Mã hàng, tên, nhóm hàng, giá bán, giá vốn, tồn kho hiện tại.' },
-  { id: IMPORT_KINDS.SALES, icon: Receipt, title: 'Lịch sử bán hàng', desc: 'Hóa đơn cũ giúp dự báo và cảnh báo tồn kho chính xác hơn.' },
-];
 
 // Hướng dẫn xuất file theo từng phần mềm, đối chiếu tài liệu chính thức (10/2026):
 // kiotviet.vn/huong-dan-su-dung-kiotviet, help.sapo.vn, helpeshop.misa.vn. Tên menu có thể đổi theo phiên bản.
@@ -239,8 +224,6 @@ function stockChangesOf(res, toExcelRow) {
   };
 }
 
-const formatSigned = (n) => `${n > 0 ? '+' : ''}${n.toLocaleString('vi-VN')}`;
-
 function StockChangeSummary({ changes, isEn }) {
   const fmtSigned = (n) => `${n > 0 ? '+' : ''}${n.toLocaleString(isEn ? 'en-US' : 'vi-VN')}`;
   return (
@@ -385,6 +368,7 @@ export function ImportDataPage() {
         description: isEn ? 'File may be corrupted or password-protected. Please export again.' : 'File có thể bị hỏng hoặc đang đặt mật khẩu. Hãy xuất lại file.',
       });
     } finally {
+      commitLockRef.current = false;
       setBusy('');
     }
   };
@@ -447,6 +431,7 @@ export function ImportDataPage() {
         description: err?.response?.data?.error?.message || (isEn ? 'Could not reach server.' : 'Không kết nối được máy chủ.'),
       });
     } finally {
+      commitLockRef.current = false;
       setBusy('');
     }
   };
@@ -464,7 +449,11 @@ export function ImportDataPage() {
     handleCheck(next);
   };
 
+  const commitLockRef = useRef(false);
+
   const handleCommit = async () => {
+    if (commitLockRef.current || busy === 'commit') return;
+    commitLockRef.current = true;
     setBusy('commit');
     try {
       if (kind === IMPORT_KINDS.PRODUCTS) {
@@ -494,7 +483,7 @@ export function ImportDataPage() {
         const bc = new BroadcastChannel('stockpilot_channel');
         bc.postMessage({ type: 'ORDERS_UPDATED' });
         bc.close();
-      } catch (_) {}
+      } catch {}
       toast({ type: 'success', title: isEn ? 'Data imported successfully' : 'Nhập dữ liệu thành công' });
     } catch (err) {
       toast({
@@ -503,6 +492,7 @@ export function ImportDataPage() {
         description: err?.response?.data?.error?.message || (isEn ? 'Could not reach server.' : 'Không kết nối được máy chủ.'),
       });
     } finally {
+      commitLockRef.current = false;
       setBusy('');
     }
   };

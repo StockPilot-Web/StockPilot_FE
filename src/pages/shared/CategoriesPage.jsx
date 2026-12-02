@@ -1,9 +1,8 @@
 import { useState, useMemo } from 'react';
 import { useProductStore, CATEGORIES } from '../../components/store/productStore';
 import {
-  Package, Tag, TrendingUp, TrendingDown, AlertCircle,
-  Search, ChevronRight, BarChart2, ShoppingBag, Star,
-  Grid, List, ArrowUp, ArrowDown, Boxes, Flame, Zap
+  Package, Tag, TrendingUp, AlertCircle,
+  Search, ChevronRight, BarChart2, ShoppingBag, ArrowUp, ArrowDown, Boxes, Flame
 } from 'lucide-react';
 import { useEnterSearch } from '../../hooks/useEnterSearch';
 
@@ -182,7 +181,7 @@ export function CategoriesPage() {
           fetchProducts({ force: true });
         }
       };
-    } catch (_) {}
+    } catch  {}
     return () => {
       window.removeEventListener('stockpilot_product_updated', handleSync);
       if (bc) bc.close();

@@ -4,7 +4,7 @@ import {
   AlertTriangle, ShieldAlert, ShieldCheck, XCircle,
   RefreshCw, Bot, Search, Filter, X, Check, CheckCircle2, Eye, Clock,
   Package, TrendingDown, Zap, Archive, BarChart3,
-  Bell, BellOff, Activity, AlertCircle, Boxes, Loader2,
+  AlertCircle, Boxes, Loader2,
 } from 'lucide-react';
 import { useAlertsStore } from '../../components/store/alertsStore';
 import { useToast } from '../../components/common/Toast';
@@ -123,7 +123,7 @@ function cleanAlertText(str, isEn) {
       .replace(/^(?:Cảnh báo biến động nhu cầu|Biến động nhu cầu|Cảnh báo nhu cầu bất thường|Nhu cầu bất thường):\s*/i, 'Unusual Demand: ')
 
       // Out of stock descriptions
-      .replace(/^(?:Sản phẩm\s+)?(\S+)\s+(?:hiện\s+)?có sẵn\s+(\d+)\s*(?:sản phẩm|đơn vị)?\s*trong kho[\.\s]*Cần nhập hàng khẩn cấp\.?/i, 'Product $1 currently has $2 available units in stock. Urgent replenishment required.')
+      .replace(/^(?:Sản phẩm\s+)?(\S+)\s+(?:hiện\s+)?có sẵn\s+(\d+)\s*(?:sản phẩm|đơn vị)?\s*trong kho[.\s]*Cần nhập hàng khẩn cấp\.?/i, 'Product $1 currently has $2 available units in stock. Urgent replenishment required.')
       .replace(/^(?:Sản phẩm\s+)?(\S+)\s+đã hết hàng hoàn toàn trong kho\.?/i, 'Product $1 is completely out of stock in warehouse.')
 
       // Unusual demand descriptions
@@ -138,8 +138,8 @@ function cleanAlertText(str, isEn) {
         if (!/tồn khả dụng|đủ bán khoảng|sức bán/i.test(body)) return match;
         let translated = body
           .replace(/tồn khả dụng\s+(\d+)\s+vượt mức tối đa\s+(\d+)(?:\s*\(dư\s+(\d+)\))?/gi, 'available stock $1 exceeds maximum of $2 (surplus $3)')
-          .replace(/đủ bán khoảng\s+([\d\.]+)\s+ngày,\s*gấp\s+([\d\.]+)\s+lần mục tiêu\s+([\d\.]+)\s+ngày(?:\s*\(dư khoảng\s+([\d\.]+)\s+đơn vị\))?/gi, 'coverage for ~$1 days, $2x vs target of $3 days (~$4 surplus units)')
-          .replace(/sức bán 7 ngày gần đây chỉ bằng\s+([\d\.]+)%\s+trung bình 30 ngày/gi, 'recent 7-day sales velocity is only $1% of 30-day average');
+          .replace(/đủ bán khoảng\s+([\d.]+)\s+ngày,\s*gấp\s+([\d.]+)\s+lần mục tiêu\s+([\d.]+)\s+ngày(?:\s*\(dư khoảng\s+([\d.]+)\s+đơn vị\))?/gi, 'coverage for ~$1 days, $2x vs target of $3 days (~$4 surplus units)')
+          .replace(/sức bán 7 ngày gần đây chỉ bằng\s+([\d.]+)%\s+trung bình 30 ngày/gi, 'recent 7-day sales velocity is only $1% of 30-day average');
         return 'Product ' + sku + ': ' + translated;
       })
       .replace(/^(?:Sản phẩm\s+)?(\S+)\s+có mức tồn kho vượt ngưỡng an toàn so với tốc độ tiêu thụ hiện tại\.?/i, 'Product $1 stock level exceeds safe threshold relative to current sales velocity.')
@@ -152,7 +152,7 @@ function cleanAlertText(str, isEn) {
       })
 
       // Dead stock descriptions
-      .replace(/^(?:Sản phẩm\s+)?(\S+)\s+không có giao dịch bán hàng trong\s+(\d+)\s+ngày qua[\.\s]*Cần xem xét giảm giá xả hàng\.?/i, 'Product $1 has had no sales transactions in the past $2 days. Consider discount clearance.')
+      .replace(/^(?:Sản phẩm\s+)?(\S+)\s+không có giao dịch bán hàng trong\s+(\d+)\s+ngày qua[.\s]*Cần xem xét giảm giá xả hàng\.?/i, 'Product $1 has had no sales transactions in the past $2 days. Consider discount clearance.')
       .replace(/^(?:Sản phẩm\s+)?(\S+)\s+hoàn toàn không có giao dịch trong\s+(\d+)\s+ngày\.?/i, 'Product $1 has had zero transactions for $2 days.')
 
       // Standalone Z-Score replace
@@ -287,12 +287,11 @@ function KpiCard({ icon: Icon, label, value, sub, bg, text, border, pulse }) {
 }
 
 /* ═══ ALERT CARD ═════════════════════════════════════════════════ */
-function AlertCard({ alert, onAcknowledge, onResolve, onView, isEn }) {
+function AlertCard({ alert, onView, isEn }) {
   const meta = getMeta(alert.type, isEn);
   const sevCfg = getSev(alert.severity, isEn);
   const Icon = meta.icon;
   const rs = Number(alert.riskScore || 0);
-  const conf = Number(alert.confidence || 0);
   const status = (alert.status || '').toUpperCase();
 
   const displayTitle = cleanAlertText(alert.title, isEn) || (meta.label + ' — ' + (alert.stockItem?.name || (isEn ? 'SKU: ' : 'Mã SP: ') + alert.stockItem?.sku));
@@ -372,7 +371,7 @@ function AlertCard({ alert, onAcknowledge, onResolve, onView, isEn }) {
 }
 
 /* ═══ DETAIL MODAL ═══════════════════════════════════════════════ */
-function AlertDetailModal({ alert, onClose, onAcknowledge, onResolve, onAskAI, isEn }) {
+function AlertDetailModal({ alert, onClose, onResolve, onAskAI, isEn }) {
   if (!alert) return null;
   const meta = getMeta(alert.type, isEn);
   const sevCfg = getSev(alert.severity, isEn);
