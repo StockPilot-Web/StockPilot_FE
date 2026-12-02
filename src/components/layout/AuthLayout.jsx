@@ -62,7 +62,7 @@ export function AuthLayout() {
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[450px] bg-blue-300/20 rounded-full blur-[120px] pointer-events-none" />
 
       {/* Compact Top Bar on Mobile, Floating Corners on Desktop */}
-      <div className="relative z-20 w-full max-w-[960px] flex items-center justify-between gap-2 mb-3 md:mb-0 md:absolute md:top-5 md:inset-x-5 md:max-w-none">
+      <div className="relative z-20 w-full max-w-[960px] flex items-center justify-between gap-2 mb-3 md:mb-0 md:absolute md:top-5 md:inset-x-0 md:px-6 md:max-w-none">
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full bg-white/85 backdrop-blur-md border border-slate-200 text-xs font-bold text-slate-700 hover:text-blue-600 hover:border-blue-300 transition-all shadow-2xs shrink-0"
