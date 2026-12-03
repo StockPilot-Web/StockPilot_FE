@@ -568,8 +568,8 @@ export function ImportDataPage() {
             {kind === IMPORT_KINDS.SALES && (
               <p className="mt-3 text-[13px] text-[#64748B]">
                 {isEn
-                  ? 'Import products first: sales history can only be matched with SKUs already existing in StockPilot.'
-                  : 'Nhập sản phẩm trước: lịch sử bán hàng chỉ ghép được với mã hàng đã có trong StockPilot.'}
+                  ? 'Import products first when possible. If a SKU is not in StockPilot yet, its history is saved temporarily and linked automatically after that SKU is imported.'
+                  : 'Nên nhập sản phẩm trước. Nếu SKU chưa có trong StockPilot, lịch sử vẫn được lưu tạm và sẽ tự động ghép lại sau khi mã hàng được nhập.'}
               </p>
             )}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E7EB] pt-4">
