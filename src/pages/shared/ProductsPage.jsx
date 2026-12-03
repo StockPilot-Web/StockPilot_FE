@@ -1278,6 +1278,11 @@ export function ProductsPage() {
       toast({ type: "warning", title: "Thiếu tên sản phẩm", message: "Vui lòng nhập tên sản phẩm!" });
       return;
     }
+    // An emptied price field must not silently save a 0 đ selling price (POS would sell it for free).
+    if (canSeeCost && !(Number(editForm.salePrice) > 0)) {
+      toast({ type: "warning", title: "Giá bán chưa hợp lệ", message: "Vui lòng nhập giá bán lớn hơn 0." });
+      return;
+    }
     setIsSaving(true);
     try {
       let finalImageUrl = editForm.imageUrl.trim();
@@ -1292,10 +1297,12 @@ export function ProductsPage() {
         }
       }
 
+      // Staff may only edit name/image: the server rejects price fields from warehouse staff.
       await updateProduct(editingProduct.id, {
         name: editForm.name.trim(),
-        salePrice: Number(editForm.salePrice) || 0,
-        costPrice: Number(editForm.costPrice) || 0,
+        ...(canSeeCost
+          ? { salePrice: Number(editForm.salePrice), costPrice: Number(editForm.costPrice) || 0 }
+          : {}),
         imageUrl: finalImageUrl || undefined,
       });
       toast({

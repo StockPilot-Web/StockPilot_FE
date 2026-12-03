@@ -38,7 +38,7 @@ export function StaffPage() {
   // Edit form state
   const [editName, setEditName] = useState('');
   const [editEmail, setEditEmail] = useState('');
-  const [editPhone, setEditPhone] = useState('0909324543');
+  const [editPhone, setEditPhone] = useState('');
   const [editPassword, setEditPassword] = useState('');
   const [editIsActive, setEditIsActive] = useState(true);
   const [showEditPassword, setShowEditPassword] = useState(false);
@@ -47,7 +47,7 @@ export function StaffPage() {
   const [addName, setAddName] = useState('');
   const [addEmail, setAddEmail] = useState('');
   const [addPhone, setAddPhone] = useState('');
-  const [addPassword, setAddPassword] = useState('12345678');
+  const [addPassword, setAddPassword] = useState('');
   const [addIsActive, setAddIsActive] = useState(true);
   const [showAddPassword, setShowAddPassword] = useState(false);
 
@@ -100,7 +100,7 @@ export function StaffPage() {
     if (selectedStaff) {
       setEditName(selectedStaff.fullName || '');
       setEditEmail(selectedStaff.email || '');
-      setEditPhone(selectedStaff.phone || '0909324543');
+      setEditPhone(selectedStaff.phone || '');
       setEditPassword('');
       setEditIsActive(Boolean(selectedStaff.isActive));
       setShowEditPassword(false);
@@ -119,7 +119,7 @@ export function StaffPage() {
     setAddName('');
     setAddEmail('');
     setAddPhone('');
-    setAddPassword('12345678');
+    setAddPassword('');
     setAddIsActive(true);
     setShowAddPassword(false);
     setPanelMode('add');
@@ -190,6 +190,15 @@ export function StaffPage() {
       return;
     }
 
+    // A new password shorter than 6 characters must not be dropped silently.
+    if (editPassword && editPassword.trim().length > 0 && editPassword.trim().length < 6) {
+      toast({
+        type: 'error',
+        title: isEn ? 'Password too short' : 'Mật khẩu quá ngắn',
+        message: isEn ? 'The new password needs at least 6 characters.' : 'Mật khẩu mới cần ít nhất 6 ký tự.',
+      });
+      return;
+    }
     setSubmitting(true);
     try {
       const payload = {

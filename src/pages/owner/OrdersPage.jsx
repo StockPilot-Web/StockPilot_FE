@@ -73,6 +73,21 @@ function ReturnOrderIcon({ className = "w-4 h-4" }) {
 
 
 
+/**
+ * Số tiền hoàn của q món trên một dòng, tính giống backend (return.service): theo số tiền
+ * được hoàn của dòng (đã phân bổ giảm giá), trả hết phần còn lại thì hoàn đúng phần còn lại.
+ */
+function refundPreview(item, q) {
+  if (!q) return 0;
+  const qty = safeNum(item.quantity);
+  const refundable = item.refundableAmount != null
+    ? safeNum(item.refundableAmount)
+    : item.subtotal != null ? safeNum(item.subtotal) : safeNum(item.unitPriceSnapshot) * qty;
+  const remaining = Math.max(0, refundable - safeNum(item.refundedAmount));
+  if (q >= qty - safeNum(item.returnedQuantity)) return remaining;
+  return Math.min(Math.round(((refundable * q) / Math.max(qty, 1)) * 100) / 100, remaining);
+}
+
 function safeNum(val) {
 
   if (val === null || val === undefined) return 0;
@@ -419,7 +434,7 @@ export function OrdersPage() {
 
       if (mode === 'day') {
 
-        const [y, m, d] = (dayStr || '2026-10-17').split('-').map(Number);
+        const [y, m, d] = (dayStr || getTodayVN().dateStr).split('-').map(Number);
 
         return {
 
@@ -433,7 +448,7 @@ export function OrdersPage() {
 
       if (mode === 'month') {
 
-        const [y, m] = (monthStr || '2026-10').split('-').map(Number);
+        const [y, m] = (monthStr || getTodayVN().monthStr).split('-').map(Number);
 
         const lastDay = new Date(y, m, 0).getDate();
 
@@ -1655,11 +1670,11 @@ export function OrdersPage() {
 
       cashier: 'Thu ngân tại quầy',
 
-      storeName: 'STOCKPILOT STORE',
+      storeName: user?.store?.name || user?.storeName || 'StockPilot Store',
 
-      storeAddress: 'Chi nhánh bán hàng trực tiếp tại quầy',
+      storeAddress: user?.store?.address || '',
 
-      storePhone: '0978.387.857',
+      storePhone: user?.store?.phone || '',
 
       items: ord.items?.map((it) => ({
 
@@ -2473,11 +2488,11 @@ export function OrdersPage() {
 
                   onClick={() => {
 
-                    const [y, m] = (selectedCustomDate || '2026-10-17').split('-').map(Number);
+                    const [y, m] = (selectedCustomDate || getTodayVN().dateStr).split('-').map(Number);
 
-                    setPickerYear(y || 2026);
+                    setPickerYear(y);
 
-                    setPickerMonthIndex((m || 10) - 1);
+                    setPickerMonthIndex(m - 1);
 
                     setIsDayPickerOpen(!isDayPickerOpen);
 
@@ -2746,9 +2761,9 @@ export function OrdersPage() {
 
                   onClick={() => {
 
-                    const [y] = (selectedCustomMonth || '2026-10').split('-').map(Number);
+                    const [y] = (selectedCustomMonth || getTodayVN().monthStr).split('-').map(Number);
 
-                    setPickerYear(y || 2026);
+                    setPickerYear(y);
 
                     setIsMonthPickerOpen(!isMonthPickerOpen);
 
@@ -2890,9 +2905,9 @@ export function OrdersPage() {
 
                           onClick={() => {
 
-                            handleCustomMonthChange('2026-10');
+                            handleCustomMonthChange(getTodayVN().monthStr);
 
-                            setPickerYear(2026);
+                            setPickerYear(getTodayVN().year);
 
                             setIsMonthPickerOpen(false);
 
@@ -2902,7 +2917,7 @@ export function OrdersPage() {
 
                         >
 
-                          {isEn ? 'Month 10/2026 (Current)' : 'Tháng 10/2026 (Hiện tại)'}
+                          {isEn ? `Month ${getTodayVN().monthIndex + 1}/${getTodayVN().year} (Current)` : `Tháng ${getTodayVN().monthIndex + 1}/${getTodayVN().year} (Hiện tại)`}
 
                         </button>
 
@@ -4340,7 +4355,7 @@ export function OrdersPage() {
 
                       totalQty += q;
 
-                      totalRefund += q * safeNum(it.unitPriceSnapshot);
+                      totalRefund += refundPreview(it, q);
 
                     });
 
@@ -4510,7 +4525,7 @@ export function OrdersPage() {
 
                     totalQty += q;
 
-                    totalRefund += q * safeNum(it.unitPriceSnapshot);
+                    totalRefund += refundPreview(it, q);
 
                   });
 

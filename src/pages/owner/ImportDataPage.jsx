@@ -403,14 +403,19 @@ export function ImportDataPage() {
         });
       } else {
         // Backend nhận tối đa 5.000 dòng/lần: chia lô, mỗi lô một job.
-        const totals = { batches: [], total: 0, valid: 0, invalid: 0, warnings: 0, issues: [] };
+        // WARNING rows (SKU not in the catalog yet) are imported too and linked once the SKU is added;
+        // DUPLICATE rows were imported before and are skipped.
+        const totals = { batches: [], total: 0, valid: 0, invalid: 0, warnings: 0, duplicates: 0, issues: [] };
         for (let i = 0; i < parsed.payload.length; i += SALES_BATCH) {
           const res = await apiPreviewSalesImport(parsed.payload.slice(i, i + SALES_BATCH));
-          totals.batches.push(res.jobId);
+          const importable = (res.validRows || 0) + (res.warningRows || 0);
+          // Committing a batch with nothing to import is rejected by the server.
+          if (importable > 0) totals.batches.push(res.jobId);
           totals.total += res.totalRows;
-          totals.valid += res.validRows;
+          totals.valid += importable;
           totals.invalid += res.invalidRows;
-          totals.warnings += (res.warningRows || 0) + (res.duplicateRows || 0);
+          totals.warnings += res.warningRows || 0;
+          totals.duplicates += res.duplicateRows || 0;
           totals.issues.push(
             ...(res.previewSample || [])
               .filter((r) => r.status && r.status !== 'VALID')
@@ -568,8 +573,8 @@ export function ImportDataPage() {
             {kind === IMPORT_KINDS.SALES && (
               <p className="mt-3 text-[13px] text-[#64748B]">
                 {isEn
-                  ? 'Import products first: sales history can only be matched with SKUs already existing in StockPilot.'
-                  : 'Nhập sản phẩm trước: lịch sử bán hàng chỉ ghép được với mã hàng đã có trong StockPilot.'}
+                  ? 'Import products first when possible. If a SKU is not in StockPilot yet, its history is saved temporarily and linked automatically after that SKU is imported.'
+                  : 'Nên nhập sản phẩm trước. Nếu SKU chưa có trong StockPilot, lịch sử vẫn được lưu tạm và sẽ tự động ghép lại sau khi mã hàng được nhập.'}
               </p>
             )}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E7EB] pt-4">
@@ -803,10 +808,13 @@ export function ImportDataPage() {
 
             {preview && !result && (
               <div className="space-y-3">
-                <div className="grid grid-cols-3 gap-2 text-center">
+                <div className={`grid gap-2 text-center ${preview.duplicates ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
                   {[
                     [isEn ? 'Will import' : 'Sẽ nhập', preview.valid, 'text-emerald-700'],
-                    [isEn ? 'Warnings' : 'Cảnh báo', preview.warnings, preview.warnings ? 'text-[#D97706]' : 'text-[#334155]'],
+                    [kind === IMPORT_KINDS.SALES ? (isEn ? 'Warnings (still imported)' : 'Cảnh báo (vẫn nhập)') : (isEn ? 'Warnings' : 'Cảnh báo'), preview.warnings, preview.warnings ? 'text-[#D97706]' : 'text-[#334155]'],
+                    ...(preview.duplicates
+                      ? [[isEn ? 'Already imported (skip)' : 'Đã nhập trước đó, bỏ qua', preview.duplicates, 'text-[#334155]']]
+                      : []),
                     [isEn ? 'Errors (will skip)' : 'Lỗi, sẽ bỏ qua', preview.invalid, preview.invalid ? 'text-[#DC2626]' : 'text-[#334155]'],
                   ].map(([label, value, color]) => (
                     <div key={label} className="p-3 rounded-lg border border-[#E5E7EB]">
@@ -816,6 +824,13 @@ export function ImportDataPage() {
                   ))}
                 </div>
                 {preview.stockChanges && <StockChangeSummary changes={preview.stockChanges} isEn={isEn} />}
+                {preview.duplicates > 0 && preview.valid === 0 && preview.invalid === 0 && (
+                  <p className="text-[13px] text-[#334155] p-3 rounded-lg border border-[#E5E7EB] bg-[#F8FAFC]">
+                    {isEn
+                      ? 'This file was already imported. Its sales are in StockPilot and appear in Analytics & Reports for the matching dates.'
+                      : 'File này đã được nhập trước đó. Dữ liệu bán hàng đã có trong StockPilot và hiện trong Phân tích & Báo cáo theo đúng ngày bán.'}
+                  </p>
+                )}
                 {preview.issues.length > 0 && (
                   <ul className="max-h-56 overflow-y-auto border border-[#E5E7EB] rounded-lg divide-y divide-[#E5E7EB] text-[13px]">
                     {preview.issues.slice(0, 100).map((issue, i) => (
@@ -832,7 +847,9 @@ export function ImportDataPage() {
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={handleCommit} disabled={busy === 'commit' || preview.valid === 0} className={ui.btnPrimary}>
                     {busy === 'commit' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    {isEn ? `Import ${preview.valid.toLocaleString('en-US')} valid rows` : `Nhập ${preview.valid.toLocaleString('vi-VN')} dòng hợp lệ`}
+                    {kind === IMPORT_KINDS.SALES
+                      ? (isEn ? `Import ${preview.valid.toLocaleString('en-US')} rows` : `Nhập ${preview.valid.toLocaleString('vi-VN')} dòng`)
+                      : (isEn ? `Import ${preview.valid.toLocaleString('en-US')} valid rows` : `Nhập ${preview.valid.toLocaleString('vi-VN')} dòng hợp lệ`)}
                   </button>
                   {kind === IMPORT_KINDS.PRODUCTS && preview.invalid > 0 && (
                     <button type="button" onClick={excludeErrorRowsAndRecheck} disabled={busy === 'check'} className={ui.btnSecondary}>

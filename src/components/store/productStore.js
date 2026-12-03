@@ -134,7 +134,7 @@ export function normalizeProduct(p) {
     imageUrl: p.imageUrl || '',
     unit: p.unit || 'Cái',
     status: (p.isActive ?? true) ? 'active' : 'inactive',
-    alertThreshold: si.minStockLevel || p.alertThreshold || 10,
+    alertThreshold: si.minStockLevel ?? p.alertThreshold ?? 10,
     category: catCode,
     categoryLabel: catName,
     categoryName: catName,
