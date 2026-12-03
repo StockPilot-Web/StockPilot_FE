@@ -33,8 +33,34 @@ const TIME_RANGES = [
   { key: '7d', labelVi: '7 ngày qua', labelEn: 'Past 7 days' },
   { key: '30d', labelVi: '30 ngày qua', labelEn: 'Past 30 days' },
   { key: 'month', labelVi: 'Tháng này', labelEn: 'This month' },
+  { key: 'last_month', labelVi: 'Tháng trước', labelEn: 'Last month' },
   { key: 'year', labelVi: 'Năm nay', labelEn: 'This year' },
+  { key: 'last_year', labelVi: 'Năm trước', labelEn: 'Last year' },
 ];
+
+// A picked period is kept in timeRange as "y:YYYY" (whole year) or "m:YYYY-MM" (one month).
+function rangeToParams(range) {
+  if (range.startsWith('y:')) {
+    const y = range.slice(2);
+    return { timeRange: 'custom', from: `${y}-01-01`, to: `${y}-12-31` };
+  }
+  if (range.startsWith('m:')) {
+    const [y, m] = range.slice(2).split('-').map(Number);
+    const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return { timeRange: 'custom', from: `${range.slice(2)}-01`, to: `${range.slice(2)}-${String(lastDay).padStart(2, '0')}` };
+  }
+  return { timeRange: range };
+}
+
+function rangeLabelOf(range, isEn) {
+  if (range.startsWith('y:')) return isEn ? `Year ${range.slice(2)}` : `Năm ${range.slice(2)}`;
+  if (range.startsWith('m:')) {
+    const [y, m] = range.slice(2).split('-');
+    return isEn ? `Month ${Number(m)}/${y}` : `Tháng ${Number(m)}/${y}`;
+  }
+  const t = TIME_RANGES.find((r) => r.key === range);
+  return t ? (isEn ? t.labelEn : t.labelVi) : range;
+}
 
 export function AnalyticsPage() {
   const { toast } = useToast();
@@ -50,7 +76,7 @@ export function AnalyticsPage() {
     setIsLoading(true);
     setFetchError(null);
     try {
-      const summary = await apiGetAnalyticsSummary({ timeRange: selectedRange });
+      const summary = await apiGetAnalyticsSummary(rangeToParams(selectedRange));
       setData(summary);
     } catch (err) {
       console.warn('Lỗi khi tải báo cáo từ database:', err?.message);
@@ -106,8 +132,7 @@ export function AnalyticsPage() {
     if (!data) return;
 
     try {
-      const currentRangeObj = TIME_RANGES.find(t => t.key === timeRange);
-      const rangeLabel = isEn ? currentRangeObj?.labelEn : currentRangeObj?.labelVi;
+      const rangeLabel = rangeLabelOf(timeRange, isEn);
 
       const lines = [];
       lines.push([isEn ? 'BUSINESS & INVENTORY ANALYTICS - STOCKPILOT' : 'BÁO CÁO KINH DOANH VÀ TỒN KHO - STOCKPILOT']);
@@ -159,7 +184,7 @@ export function AnalyticsPage() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.setAttribute('href', url);
-      link.setAttribute('download', `StockPilot_BaoCao_${timeRange}_${new Date().toISOString().slice(0, 10)}.csv`);
+      link.setAttribute('download', `StockPilot_BaoCao_${timeRange.replace(':', '-')}_${new Date().toISOString().slice(0, 10)}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -186,8 +211,15 @@ export function AnalyticsPage() {
   const chartSeries = data?.chartSeries || [];
 
   const maxSeriesRevenue = Math.max(1, ...(chartSeries.map(s => s.revenue) || [1]));
-  const currentRangeObj = TIME_RANGES.find(t => t.key === timeRange);
-  const currentRangeLabel = isEn ? currentRangeObj?.labelEn : currentRangeObj?.labelVi;
+  const currentRangeLabel = rangeLabelOf(timeRange, isEn);
+  const nowVn = new Date(Date.now() + 7 * 3600000);
+  const currentYear = nowVn.getUTCFullYear();
+  const yearlyRevenue = data?.yearlyRevenue || [];
+  // Years with data first; always offer the last 5 years so an empty year can still be checked.
+  const yearOptions = Array.from(
+    new Set([...yearlyRevenue.map((y) => y.year), ...Array.from({ length: 5 }, (_, i) => currentYear - i)])
+  ).sort((a, b) => b - a);
+  const maxYearRevenue = Math.max(1, ...yearlyRevenue.map((y) => y.revenue));
 
   return (
     <div className="analytics-page-scoped space-y-6 max-w-7xl w-full min-w-0 mx-auto pb-16">
@@ -385,6 +417,35 @@ export function AnalyticsPage() {
               {isEn ? t.labelEn : t.labelVi}
             </button>
           ))}
+        </div>
+
+        {/* Xem một năm hoặc một tháng bất kỳ */}
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="sr-only" htmlFor="analytics-year">{isEn ? 'Pick a year' : 'Chọn năm'}</label>
+          <select
+            id="analytics-year"
+            value={timeRange.startsWith('y:') ? timeRange.slice(2) : ''}
+            onChange={(e) => e.target.value && handleRangeChange(`y:${e.target.value}`)}
+            className={`h-9 px-2.5 text-xs font-semibold rounded-xl border bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/30 ${
+              timeRange.startsWith('y:') ? 'border-blue-600 text-blue-700' : 'border-slate-200 text-slate-600'
+            }`}
+          >
+            <option value="">{isEn ? 'Pick a year' : 'Chọn năm'}</option>
+            {yearOptions.map((y) => (
+              <option key={y} value={y}>{isEn ? `Year ${y}` : `Năm ${y}`}</option>
+            ))}
+          </select>
+          <label className="sr-only" htmlFor="analytics-month">{isEn ? 'Pick a month' : 'Chọn tháng'}</label>
+          <input
+            id="analytics-month"
+            type="month"
+            max={`${currentYear}-${String(nowVn.getUTCMonth() + 1).padStart(2, '0')}`}
+            value={timeRange.startsWith('m:') ? timeRange.slice(2) : ''}
+            onChange={(e) => e.target.value && handleRangeChange(`m:${e.target.value}`)}
+            className={`h-9 px-2.5 text-xs font-semibold rounded-xl border bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/30 ${
+              timeRange.startsWith('m:') ? 'border-blue-600 text-blue-700' : 'border-slate-200 text-slate-600'
+            }`}
+          />
         </div>
 
         {/* Nút Xuất Excel/CSV */}
@@ -672,6 +733,37 @@ export function AnalyticsPage() {
             </div>
           )}
 
+          {/* Net revenue per year (POS + imported sales history), click a year to open it */}
+          {yearlyRevenue.length > 0 && (
+            <div className="analytics-card p-4 sm:p-5">
+              <h3 className="font-extrabold text-sm text-slate-900">{isEn ? 'Net revenue by year' : 'Doanh thu thuần theo năm'}</h3>
+              <p className="text-xs text-slate-500 mt-0.5 mb-3">
+                {isEn ? 'Completed orders and imported sales history, minus refunds. Select a year to view its report.' : 'Gồm đơn hoàn thành và lịch sử bán hàng đã nhập, trừ hoàn tiền. Bấm vào một năm để xem báo cáo năm đó.'}
+              </p>
+              <ul className="space-y-2">
+                {[...yearlyRevenue].reverse().map((y) => (
+                  <li key={y.year}>
+                    <button
+                      type="button"
+                      onClick={() => handleRangeChange(`y:${y.year}`)}
+                      className={`w-full grid grid-cols-[64px_1fr_auto] items-center gap-3 px-2 py-1.5 rounded-lg text-left text-xs cursor-pointer hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500/30 ${
+                        timeRange === `y:${y.year}` ? 'bg-blue-50/60' : ''
+                      }`}
+                    >
+                      <span className="font-bold text-slate-700">{y.year}</span>
+                      <span className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <span className="block h-full bg-blue-600 rounded-full" style={{ width: `${Math.round((y.revenue / maxYearRevenue) * 100)}%` }} />
+                      </span>
+                      <span className="tabular-nums text-slate-700 whitespace-nowrap">
+                        {formatVND(y.revenue)} · {y.orderCount.toLocaleString(isEn ? 'en-US' : 'vi-VN')} {isEn ? 'orders' : 'đơn'}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {/* Category Performance Table */}
           <div className="analytics-card overflow-hidden">
             <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
@@ -691,7 +783,7 @@ export function AnalyticsPage() {
                   {isEn ? 'No transaction records in selected timeframe.' : 'Chưa có giao dịch phát sinh trong khoảng thời gian đã chọn.'}
                 </p>
                 <p className="text-xs mt-1">
-                  {isEn ? 'Fulfilled orders will automatically allocate metrics into categories.' : 'Các đơn hàng hoàn thành (FULFILLED) sẽ được tự động phân bổ vào ngành hàng tương ứng.'}
+                  {isEn ? 'Completed orders and imported sales history are allocated to their categories automatically.' : 'Đơn hàng hoàn thành và lịch sử bán hàng đã nhập sẽ được tự động phân bổ vào ngành hàng tương ứng.'}
                 </p>
               </div>
             ) : (

@@ -80,7 +80,6 @@ export function PricingPage() {
   const [detailModalItem, setDetailModalItem] = useState(null);
   const [modifyModalItem, setModifyModalItem] = useState(null);
   const [modifyPriceInput, setModifyPriceInput] = useState('');
-  const [overrideMinMargin, setOverrideMinMargin] = useState(false);
   const [modifyReason, setModifyReason] = useState('');
 
   // Counts
@@ -127,8 +126,16 @@ export function PricingPage() {
     });
   }, [recommendations, activeTab, selectedAction, searchQuery]);
 
-  const handleAccept = (item) => {
-    acceptRecommendation(item.id);
+  const errorText = (err) =>
+    err?.response?.data?.error?.message || (isEn ? 'Could not reach the server. Please try again.' : 'Không kết nối được máy chủ. Vui lòng thử lại.');
+
+  const handleAccept = async (item) => {
+    try {
+      await acceptRecommendation(item.id);
+    } catch (err) {
+      toast({ title: isEn ? 'Price not applied' : 'Chưa áp dụng được giá', description: errorText(err), type: 'error' });
+      return;
+    }
     toast({
       title: isEn ? 'New price accepted' : 'Đã chấp nhận mức giá mới',
       description: isEn
@@ -138,8 +145,13 @@ export function PricingPage() {
     });
   };
 
-  const handleReject = (item) => {
-    rejectRecommendation(item.id, isEn ? 'Not suitable for current business plan' : 'Chưa phù hợp kế hoạch hiện tại');
+  const handleReject = async (item) => {
+    try {
+      await rejectRecommendation(item.id, isEn ? 'Not suitable for current business plan' : 'Chưa phù hợp kế hoạch hiện tại');
+    } catch (err) {
+      toast({ title: isEn ? 'Could not reject' : 'Chưa từ chối được đề xuất', description: errorText(err), type: 'error' });
+      return;
+    }
     toast({
       title: isEn ? 'Price recommendation rejected' : 'Đã từ chối đề xuất giá',
       description: isEn
@@ -152,11 +164,10 @@ export function PricingPage() {
   const openModifyModal = (item) => {
     setModifyModalItem(item);
     setModifyPriceInput(String(item.suggestedPrice));
-    setOverrideMinMargin(false);
     setModifyReason('');
   };
 
-  const handleSaveModify = () => {
+  const handleSaveModify = async () => {
     if (!modifyModalItem) return;
     const finalPriceNum = Number(String(modifyPriceInput).replace(/\D/g, '') || 0);
 
@@ -169,22 +180,29 @@ export function PricingPage() {
       return;
     }
 
-    if (finalPriceNum < modifyModalItem.minPrice && !overrideMinMargin) {
+    // The server enforces the store's minimum margin (Settings → Decision Engine); no override.
+    if (finalPriceNum < modifyModalItem.minPrice) {
       toast({
-        title: isEn ? 'Violates minimum safe margin' : 'Vi phạm biên lãi tối thiểu',
+        title: isEn ? 'Below the minimum price' : 'Thấp hơn giá sàn',
         description: isEn
-          ? `Price must be at least ${formatVND(modifyModalItem.minPrice)} (Min Margin ${modifyModalItem.minMarginPct}%). Or check override.`
-          : `Giá phải tối thiểu là ${formatVND(modifyModalItem.minPrice)} (Min Margin ${modifyModalItem.minMarginPct}%). Hoặc tích chọn ghi đè.`,
+          ? `Price must be at least ${formatVND(modifyModalItem.minPrice)} to keep the store's minimum margin.`
+          : `Giá phải tối thiểu ${formatVND(modifyModalItem.minPrice)} để giữ biên lãi tối thiểu của cửa hàng.`,
         type: 'error'
       });
       return;
     }
 
-    modifyRecommendation(
-      modifyModalItem.id,
-      finalPriceNum,
-      modifyReason || (isEn ? 'Customized by Store Owner' : 'Chủ shop tự điều chỉnh')
-    );
+    try {
+      await modifyRecommendation(
+        modifyModalItem.id,
+        finalPriceNum,
+        false,
+        modifyReason || (isEn ? 'Customized by Store Owner' : 'Chủ shop tự điều chỉnh')
+      );
+    } catch (err) {
+      toast({ title: isEn ? 'Price not saved' : 'Chưa lưu được giá', description: errorText(err), type: 'error' });
+      return;
+    }
 
     toast({
       title: isEn ? 'Custom price saved' : 'Đã lưu giá điều chỉnh',
@@ -519,7 +537,12 @@ export function PricingPage() {
               </p>
               <button
                 onClick={async () => {
-                  await triggerRecalculate();
+                  try {
+                    await triggerRecalculate();
+                  } catch (err) {
+                    toast({ title: isEn ? 'Recalculation failed' : 'Tính toán chưa thành công', description: errorText(err), type: 'error' });
+                    return;
+                  }
                   toast({
                     title: isEn ? 'Analysis Complete' : 'Đã hoàn thành',
                     description: isEn ? 'Finished scanning inventory and optimal pricing.' : 'Đã quét xong tồn kho và giá bán.',
@@ -821,20 +844,9 @@ export function PricingPage() {
                   <p className="font-semibold flex items-center gap-1.5">
                     <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
                     {isEn
-                      ? 'Warning: This price falls below minimum safe margin (10%)!'
-                      : 'Cảnh báo: Mức giá này thấp hơn biên lãi an toàn tối thiểu (10%)!'}
+                      ? `This price is below the minimum price ${formatVND(modifyModalItem.minPrice)} (store's minimum margin). It cannot be saved.`
+                      : `Mức giá này thấp hơn giá sàn ${formatVND(modifyModalItem.minPrice)} (biên lãi tối thiểu của cửa hàng) nên không lưu được.`}
                   </p>
-                  <label className="flex items-center gap-2 cursor-pointer font-medium text-red-800">
-                    <input
-                      type="checkbox"
-                      checked={overrideMinMargin}
-                      onChange={(e) => setOverrideMinMargin(e.target.checked)}
-                      className="rounded border-red-300 text-red-600 focus:ring-red-500"
-                    />
-                    {isEn
-                      ? 'I understand and wish to override minimum profit safety floor.'
-                      : 'Tôi hiểu và xác nhận muốn ghi đè (override) mức lãi tối thiểu.'}
-                  </label>
                 </div>
               )}
 

@@ -184,15 +184,17 @@ export const usePricingStore = create((set, get) => ({
       await apiClient.post('/decision-engine/recalculate');
       await get().fetchRecommendations();
       useProductStore.setState({ lastFetchedAt: 0 });
-      broadcastProductChange('PRICE_ACCEPTED', { id });
+      broadcastProductChange('PRICE_ACCEPTED', {});
     } catch (err) {
       console.error('Error recalculating pricing engine:', err);
+      // Background refreshes stay silent; a user-triggered recalculation must see the failure.
+      if (!options.background) throw err;
     } finally {
       set({ isLoading: false, isCalculating: false });
     }
   },
 
   resetRecommendations: () => {
-    get().triggerRecalculate();
+    return get().triggerRecalculate();
   },
 }));

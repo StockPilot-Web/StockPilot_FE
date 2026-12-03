@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../components/store/authStore';
+import { isOwner } from '../../config/permissions.config';
 import { useTranslation } from '../../i18n/useTranslation';
 import { formatCategoryName } from '../../components/store/productStore';
 import { useEnterSearch } from '../../hooks/useEnterSearch';
@@ -129,6 +130,8 @@ function _applyPosOverrides(products) {
 export function PosPage() {
   const { toast } = useToast();
   const { user } = useAuthStore();
+  // Only the shop owner may sell at a price other than the catalog price (enforced by the server too).
+  const canEditPrice = isOwner(user?.role);
   const { t, language } = useTranslation();
   const isEn = language === 'en';
 
@@ -979,7 +982,7 @@ export function PosPage() {
           cashier: user?.fullName || user?.email || 'Thu ngân',
           storeName: user?.store?.name || 'StockPilot Store',
           storeAddress: user?.store?.address || 'Chi nhánh trung tâm',
-          storePhone: user?.store?.phone || '0978.387.857',
+          storePhone: user?.store?.phone || '',
           items: [...activeTab.items],
           subtotal: subtotalAmount,
           discount: discountAmount,
@@ -1088,7 +1091,7 @@ export function PosPage() {
                 cashier: user?.fullName || user?.email || 'Thu ngân',
                 storeName: user?.store?.name || 'StockPilot Store',
                 storeAddress: user?.store?.address || 'Chi nhánh trung tâm',
-                storePhone: user?.store?.phone || '0978.387.857',
+                storePhone: user?.store?.phone || '',
                 items: [...activeTab.items],
                 subtotal: subtotalAmount,
                 discount: discountAmount,
@@ -1191,7 +1194,7 @@ export function PosPage() {
                 cashier: user?.fullName || user?.email || 'Thu ngân',
                 storeName: user?.store?.name || 'StockPilot Store',
                 storeAddress: user?.store?.address || 'Chi nhánh trung tâm',
-                storePhone: user?.store?.phone || '0978.387.857',
+                storePhone: user?.store?.phone || '',
                 items: [...activeTab.items],
                 subtotal: subtotalAmount,
                 discount: discountAmount,
@@ -1259,7 +1262,8 @@ export function PosPage() {
         items: activeTab.items.map((it) => ({
           stockItemId: Number(it.stockItemId),
           quantity: Number(it.quantity) || 1,
-          price: Number(it.price) || 0,
+          // Staff sell at the catalog price the server holds (a cached price may be stale mid-shift).
+          ...(canEditPrice ? { price: Number(it.price) || 0 } : {}),
         })),
       };
       const res = await apiCreatePosSale(payload);
@@ -1274,7 +1278,7 @@ export function PosPage() {
         cashier: user?.fullName || user?.email || 'Thu ngân',
         storeName: user?.store?.name || 'StockPilot Store',
         storeAddress: user?.store?.address || 'Chi nhánh trung tâm',
-        storePhone: user?.store?.phone || '0978.387.857',
+        storePhone: user?.store?.phone || '',
         items: [...activeTab.items],
         subtotal: subtotalAmount,
         discount: discountAmount,
@@ -1567,9 +1571,10 @@ export function PosPage() {
                     min="0"
                     step="any"
                     value={safeNum(item.price).toLocaleString('vi-VN')}
-                    onChange={(e) => updateItemPrice(item.stockItemId, e.target.value.replace(/\D/g, ''))}
+                    readOnly={!canEditPrice}
+                    onChange={(e) => canEditPrice && updateItemPrice(item.stockItemId, e.target.value.replace(/\D/g, ''))}
                     aria-label={isEn ? `Unit price of ${item.name}` : `Đơn giá ${item.name}`}
-                    title="Nhấp để sửa đơn giá nếu cần"
+                    title={canEditPrice ? (isEn ? 'Click to change the unit price if needed' : 'Nhấp để sửa đơn giá nếu cần') : (isEn ? 'Only the shop owner can change prices' : 'Chỉ chủ cửa hàng được sửa giá')}
                     style={{
                       width: '100%',
                       textAlign: 'right',

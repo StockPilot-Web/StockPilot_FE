@@ -78,7 +78,16 @@ export function StaffOperationalDashboard() {
       const results = await Promise.allSettled([
         fetchProducts({ force: true }),
         fetchAlerts(),
-        apiGetOrders({ limit: 1 }),
+        // Completed sales of today (Vietnam day), not every order ever created.
+        (() => {
+          const vnToday = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+          return apiGetOrders({
+            limit: 1,
+            status: 'FULFILLED',
+            from: new Date(`${vnToday}T00:00:00+07:00`).toISOString(),
+            to: new Date(`${vnToday}T23:59:59.999+07:00`).toISOString(),
+          });
+        })(),
       ]);
 
       const ordersRes = results[2];

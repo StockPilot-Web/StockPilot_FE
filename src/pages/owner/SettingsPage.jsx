@@ -342,10 +342,10 @@ export function SettingsPage() {
 
   const [salesWindow, setSalesWindow] = useState(7);
   const [minDOI, setMinDOI] = useState(3);
-  const [maxDOI, setMaxDOI] = useState(45);
-  const [slowDays, setSlowDays] = useState(14);
-  const [minMargin, setMinMargin] = useState(10);
-  const [maxPriceChange, setMaxPriceChange] = useState(15);
+  const [maxDOI, setMaxDOI] = useState(30);
+  const [slowDays, setSlowDays] = useState(60);
+  const [minMargin, setMinMargin] = useState(20);
+  const [maxPriceChange, setMaxPriceChange] = useState(30);
   const [engineDirty, setEngineDirty] = useState(false);
 
   const [notif, setNotif] = useState({
@@ -383,12 +383,12 @@ export function SettingsPage() {
   useEffect(() => {
     apiGetDecisionConfig().then(cfg => {
       if (!cfg) return;
-      setSalesWindow(cfg.leadTimeDays || cfg.salesWindow || 7);
-      setMinDOI(cfg.safetyDays || 3);
-      setMaxDOI(cfg.targetCoverageDays || 45);
-      setSlowDays(cfg.slowMovingDays || 14);
-      setMinMargin(cfg.minimumMarginPct != null ? Math.round(cfg.minimumMarginPct * 100) : 10);
-      setMaxPriceChange(cfg.maxMarkdownPct != null ? Math.round(cfg.maxMarkdownPct * 100) : 15);
+      setSalesWindow(cfg.leadTimeDays ?? 7);
+      setMinDOI(cfg.safetyDays ?? 3);
+      setMaxDOI(cfg.targetCoverageDays ?? 30);
+      setSlowDays(cfg.slowMovingDays ?? 60);
+      setMinMargin(cfg.minimumMarginPct != null ? Math.round(cfg.minimumMarginPct * 100) : 20);
+      setMaxPriceChange(cfg.maxMarkdownPct != null ? Math.round(cfg.maxMarkdownPct * 100) : 30);
     }).catch(() => {});
   }, []);
 
@@ -539,13 +539,14 @@ export function SettingsPage() {
     }
   };
 
+  // Same values as the backend defaults (DEFAULT_ENGINE_CONFIG).
   const handleResetEngine = () => {
     setSalesWindow(7);
     setMinDOI(3);
-    setMaxDOI(45);
-    setSlowDays(14);
-    setMinMargin(10);
-    setMaxPriceChange(15);
+    setMaxDOI(30);
+    setSlowDays(60);
+    setMinMargin(20);
+    setMaxPriceChange(30);
     setEngineDirty(true);
   };
 
@@ -745,12 +746,12 @@ export function SettingsPage() {
                 )}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 26 }}>
                   <SliderField
-                    label={isEn ? "Sales Velocity Window (Moving Average)" : "Cửa sổ tính tốc độ bán (Moving Average)"}
+                    label={isEn ? "Supplier lead time" : "Thời gian nhà cung cấp giao hàng"}
                     value={salesWindow}
                     min={3}
                     max={30}
                     unit={isEn ? " days" : " ngày"}
-                    desc={isEn ? "Number of past days used to calculate average consumption rate (SP/day)." : "Số ngày gần nhất dùng để tính tốc độ tiêu thụ trung bình (sp/ngày)."}
+                    desc={isEn ? "Days from placing a purchase order until goods arrive. Used for the reorder point." : "Số ngày từ lúc đặt hàng đến khi hàng về kho. Dùng để tính điểm đặt hàng lại."}
                     onChange={eChange(setSalesWindow)}
                   />
                   <SliderField
@@ -801,7 +802,7 @@ export function SettingsPage() {
                 </div>
                 <div style={{ marginTop: 22, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {[
-                    { l: 'Velocity', v: `${salesWindow} ${isEn ? 'days' : 'ngày'}` },
+                    { l: isEn ? 'Lead time' : 'Giao hàng', v: `${salesWindow} ${isEn ? 'days' : 'ngày'}` },
                     { l: 'Min DOI', v: `${minDOI} ${isEn ? 'days' : 'ngày'}` },
                     { l: 'Max DOI', v: `${maxDOI} ${isEn ? 'days' : 'ngày'}` },
                     { l: 'Slow', v: `${slowDays} ${isEn ? 'days' : 'ngày'}` },

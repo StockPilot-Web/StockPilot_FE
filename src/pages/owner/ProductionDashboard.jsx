@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Boxes, DollarSign, TrendingUp, AlertTriangle,
@@ -61,6 +61,11 @@ function splitLabel(name) {
   const half = Math.ceil(words.length / 2);
   return [words.slice(0, half).join(' '), words.slice(half).join(' ')];
 }
+/** Ngày theo giờ Việt Nam (UTC+7), dịch `offsetDays` ngày: 'YYYY-MM-DD'. */
+function vnDateKey(offsetDays = 0) {
+  return new Date(Date.now() + 7 * 3600000 + offsetDays * 86400000).toISOString().slice(0, 10);
+}
+
 export function ProductionDashboard() {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -75,12 +80,15 @@ export function ProductionDashboard() {
   // Filters & State
   const [timeRange, setTimeRange] = useState('today');
   const [customFilterMode, setCustomFilterMode] = useState('day'); // 'day' | 'month'
-  const [selectedCustomDate, setSelectedCustomDate] = useState('2026-10-17');
-  const [selectedCustomMonth, setSelectedCustomMonth] = useState('2026-10');
+  const todayKey = vnDateKey(0);
+  const yesterdayKey = vnDateKey(-1);
+  const currentMonthKey = todayKey.slice(0, 7);
+  const [selectedCustomDate, setSelectedCustomDate] = useState(todayKey);
+  const [selectedCustomMonth, setSelectedCustomMonth] = useState(currentMonthKey);
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
   const [isDayPickerOpen, setIsDayPickerOpen] = useState(false);
-  const [pickerYear, setPickerYear] = useState(2026);
-  const [pickerMonthIndex, setPickerMonthIndex] = useState(9); // 0-indexed: 9 = Tháng 10
+  const [pickerYear, setPickerYear] = useState(Number(todayKey.slice(0, 4)));
+  const [pickerMonthIndex, setPickerMonthIndex] = useState(Number(todayKey.slice(5, 7)) - 1); // 0-indexed
 
   const [c3Tab, setC3Tab] = useState('best');
   const [hoveredPoint, setHoveredPoint] = useState(null);
@@ -93,17 +101,18 @@ export function ProductionDashboard() {
   });
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [metricsError, setMetricsError] = useState(null);
+  const metricsRequestRef = useRef(0);
 
   const getCustomRange = (mode = customFilterMode, dayStr = selectedCustomDate, monthStr = selectedCustomMonth) => {
     if (mode === 'day') {
-      const [y, m, d] = (dayStr || '2026-10-17').split('-').map(Number);
+      const [y, m, d] = (dayStr || vnDateKey(0)).split('-').map(Number);
       return {
         from: new Date(Date.UTC(y, m - 1, d, -7, 0, 0, 0)).toISOString(),
         to: new Date(Date.UTC(y, m - 1, d, 16, 59, 59, 999)).toISOString(),
       };
     }
     if (mode === 'month') {
-      const [y, m] = (monthStr || '2026-10').split('-').map(Number);
+      const [y, m] = (monthStr || vnDateKey(0).slice(0, 7)).split('-').map(Number);
       const lastDay = new Date(y, m, 0).getDate();
       return {
         from: new Date(Date.UTC(y, m - 1, 1, -7, 0, 0, 0)).toISOString(),
@@ -120,6 +129,9 @@ export function ProductionDashboard() {
     dayStr = selectedCustomDate,
     monthStr = selectedCustomMonth
   ) => {
+    // Only the latest request may update the screen: a slow reply for an older period must not
+    // overwrite numbers shown under the newly selected period.
+    const requestId = ++metricsRequestRef.current;
     try {
       setMetricsError(null);
       let params = {};
@@ -131,15 +143,23 @@ export function ProductionDashboard() {
         params = { timeRange: rangeMap[range] ?? range };
       }
       const data = await apiGetAnalyticsSummary(params);
+      if (requestId !== metricsRequestRef.current) return false;
       setMetrics(data);
       const now = new Date();
       setLastUpdated(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
+      return true;
     } catch (err) {
+      if (requestId !== metricsRequestRef.current) return false;
       console.error('Dashboard fetch error:', err);
+      // Drop the previous period's numbers so the error state shows instead of stale figures.
+      setMetrics(null);
       setMetricsError(err?.response?.data?.error?.message || err?.message || (isEn ? 'Unable to load dashboard metrics' : 'Không thể tải dữ liệu tổng quan'));
+      return false;
     } finally {
-      setLoadingMetrics(false);
-      setIsRefreshing(false);
+      if (requestId === metricsRequestRef.current) {
+        setLoadingMetrics(false);
+        setIsRefreshing(false);
+      }
     }
   }, [customFilterMode, selectedCustomDate, selectedCustomMonth]);
 
@@ -203,9 +223,11 @@ export function ProductionDashboard() {
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await fetchMetrics(timeRange, customFilterMode, selectedCustomDate, selectedCustomMonth);
+    const ok = await fetchMetrics(timeRange, customFilterMode, selectedCustomDate, selectedCustomMonth);
     setIsRefreshing(false);
-    toast({ type: 'success', title: 'Đã làm mới dữ liệu', message: 'Dữ liệu thực từ database đã được đồng bộ!' });
+    if (ok) {
+      toast({ type: 'success', title: isEn ? 'Data refreshed' : 'Đã làm mới dữ liệu', message: isEn ? 'Latest store data loaded.' : 'Đã tải số liệu mới nhất của cửa hàng.' });
+    }
   };
 
   // Derived data from API — C1 bar chart with 7 requested categories
@@ -589,9 +611,9 @@ export function ProductionDashboard() {
                 <button
                   type="button"
                   onClick={() => {
-                    const [y, m] = (selectedCustomDate || '2026-10-17').split('-').map(Number);
-                    setPickerYear(y || 2026);
-                    setPickerMonthIndex((m || 10) - 1);
+                    const [y, m] = (selectedCustomDate || todayKey).split('-').map(Number);
+                    setPickerYear(y);
+                    setPickerMonthIndex(m - 1);
                     setIsDayPickerOpen(!isDayPickerOpen);
                     setIsMonthPickerOpen(false);
                   }}
@@ -692,26 +714,26 @@ export function ProductionDashboard() {
                           <button
                             type="button"
                             onClick={() => {
-                              handleCustomDateChange('2026-10-18');
-                              setPickerYear(2026);
-                              setPickerMonthIndex(9);
+                              handleCustomDateChange(todayKey);
+                              setPickerYear(Number(todayKey.slice(0, 4)));
+                              setPickerMonthIndex(Number(todayKey.slice(5, 7)) - 1);
                               setIsDayPickerOpen(false);
                             }}
                             className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
                           >
-                            {isEn ? 'Today (18/10)' : 'Hôm nay (18/10)'}
+                            {isEn ? 'Today' : 'Hôm nay'} ({Number(todayKey.slice(8, 10))}/{Number(todayKey.slice(5, 7))})
                           </button>
                           <button
                             type="button"
                             onClick={() => {
-                              handleCustomDateChange('2026-10-17');
-                              setPickerYear(2026);
-                              setPickerMonthIndex(9);
+                              handleCustomDateChange(yesterdayKey);
+                              setPickerYear(Number(yesterdayKey.slice(0, 4)));
+                              setPickerMonthIndex(Number(yesterdayKey.slice(5, 7)) - 1);
                               setIsDayPickerOpen(false);
                             }}
                             className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
                           >
-                            {isEn ? 'Yesterday (17/10)' : 'Hôm qua (17/10)'}
+                            {isEn ? 'Yesterday' : 'Hôm qua'} ({Number(yesterdayKey.slice(8, 10))}/{Number(yesterdayKey.slice(5, 7))})
                           </button>
                         </div>
                         <button
@@ -732,8 +754,8 @@ export function ProductionDashboard() {
                 <button
                   type="button"
                   onClick={() => {
-                    const [y] = (selectedCustomMonth || '2026-10').split('-').map(Number);
-                    setPickerYear(y || 2026);
+                    const [y] = (selectedCustomMonth || currentMonthKey).split('-').map(Number);
+                    setPickerYear(y);
                     setIsMonthPickerOpen(!isMonthPickerOpen);
                     setIsDayPickerOpen(false);
                   }}
@@ -804,13 +826,13 @@ export function ProductionDashboard() {
                         <button
                           type="button"
                           onClick={() => {
-                            handleCustomMonthChange('2026-10');
-                            setPickerYear(2026);
+                            handleCustomMonthChange(currentMonthKey);
+                            setPickerYear(Number(currentMonthKey.slice(0, 4)));
                             setIsMonthPickerOpen(false);
                           }}
                           className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold cursor-pointer"
                         >
-                          {isEn ? 'Oct 2026 (Current)' : 'Tháng 10/2026 (Hiện tại)'}
+                          {isEn ? `${Number(currentMonthKey.slice(5, 7))}/${currentMonthKey.slice(0, 4)} (Current)` : `Tháng ${Number(currentMonthKey.slice(5, 7))}/${currentMonthKey.slice(0, 4)} (Hiện tại)`}
                         </button>
                         <button
                           type="button"
@@ -959,7 +981,7 @@ export function ProductionDashboard() {
           <div className="px-3 pt-3 pb-2 flex-1 flex flex-col justify-between">
             <div className="my-2">
               <div className="stat-number text-2xl sm:text-[26px] font-black text-slate-900 tracking-tight font-sans">
-                {interventionProducts.length} <span className="stat-unit text-sm font-semibold text-slate-400">{isEn ? 'slow-moving' : 'bán chậm'}</span>
+                {metrics?.slowMoverCount ?? (metrics?.slowMovers ?? []).length} <span className="stat-unit text-sm font-semibold text-slate-400">{isEn ? 'slow-moving' : 'bán chậm'}</span>
               </div>
             </div>
             <div className="flex items-center justify-between text-xs pt-2.5 border-t border-slate-100">
