@@ -27,8 +27,8 @@ export function StaffPage() {
   // Selected staff for Right Drawer/Panel
   const [selectedStaff, setSelectedStaff] = useState(null);
 
-  // Right Panel State
-  const [isPanelOpen, setIsPanelOpen] = useState(true);
+  // Right Panel State (mặc định đóng để bảng 8 cột hiển thị trọn chiều rộng ở 1440×900)
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [panelMode, setPanelMode] = useState('edit'); // 'edit' | 'add'
   const [panelTab, setPanelTab] = useState('general'); // 'general' | 'performance'
 
@@ -74,8 +74,7 @@ export function StaffPage() {
           const found = data.find((s) => s.id === prev.id);
           if (found) return found;
         }
-        const firstStaff = data.find((s) => s.role !== 'SHOP_OWNER') || data[0];
-        return firstStaff;
+        return null;
       });
     } catch (err) {
       console.error('Failed to load staff list:', err);
@@ -108,9 +107,10 @@ export function StaffPage() {
     }
   }, [selectedStaff]);
 
-  const handleSelectStaff = (staff) => {
+  const handleSelectStaff = (staff, tab = 'general') => {
     setSelectedStaff(staff);
     setPanelMode('edit');
+    setPanelTab(tab);
     setIsPanelOpen(true);
     setSelectedRowIds(new Set([staff.id]));
   };
@@ -246,6 +246,7 @@ export function StaffPage() {
 
       if (selectedStaff?.id === deletedId) {
         setSelectedStaff(null);
+        setIsPanelOpen(false);
       }
     } catch (err) {
       console.error('Failed to delete staff:', err);
@@ -622,7 +623,7 @@ export function StaffPage() {
           </div>
 
           {/* TABLE */}
-          <div className="overflow-x-auto rounded-xl border border-slate-200/80">
+          <div className="w-full min-w-0 overflow-x-auto rounded-xl border border-slate-200/80">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50/90 text-slate-500 uppercase tracking-wider text-[10.5px] font-bold border-b border-slate-200 whitespace-nowrap">
@@ -780,10 +781,7 @@ export function StaffPage() {
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
                             <button
-                              onClick={() => {
-                                handleSelectStaff(staff);
-                                setPanelTab('performance');
-                              }}
+                              onClick={() => handleSelectStaff(staff, 'performance')}
                               className="p-1 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
                               title={isEn ? 'View performance' : 'Xem hiệu suất'}
                             >
@@ -854,7 +852,7 @@ export function StaffPage() {
         {/* RIGHT COLUMN: CHI TIẾT & CHỈNH SỬA / THÊM NHÂN VIÊN MỚI           */}
         {/* ------------------------------------------------------------------ */}
         {isPanelOpen && (
-          <div className="w-full lg:w-[340px] xl:w-[360px] shrink-0 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col gap-4 self-start sticky top-4 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto mb-16">
+          <div className="w-full lg:w-[340px] xl:w-[360px] shrink-0 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 pb-24 flex flex-col gap-4 self-start sticky top-4 lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto mb-20">
             {/* Panel Top Header */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-bold text-slate-900">
