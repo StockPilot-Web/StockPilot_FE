@@ -185,8 +185,8 @@ const PAGE_CSS = `
 @media (max-width: 640px) {
   .pp-header { flex-direction: column; align-items: stretch; }
   .pp-header-actions { width: 100%; flex-wrap: wrap; }
-  .pp-header-actions .pp-btn-refresh,
-  .pp-header-actions .pp-btn-add { flex: 1 1 0; justify-content: center; min-width: 0; }
+  .pp-header-actions .pp-btn-refresh { flex: 1 1 calc(50% - 5px); justify-content: center; white-space: nowrap; min-width: 0; }
+  .pp-header-actions .pp-btn-add { flex: 1 1 100%; justify-content: center; white-space: nowrap; min-width: 0; }
 }
 .pp-btn-refresh {
   display: flex;

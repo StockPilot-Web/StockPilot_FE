@@ -707,46 +707,46 @@ export function AIAssistantPage() {
       <div className="flex-1 flex flex-col bg-white overflow-hidden relative min-h-0 h-full">
 
         {/* Top Header Bar */}
-        <div className="h-14 px-4 border-b border-slate-200/80 flex items-center justify-between bg-white shrink-0 shadow-2xs">
-          <div className="flex items-center gap-3">
+        <div className="min-h-14 px-3 sm:px-4 py-1.5 border-b border-slate-200/80 flex items-center justify-between gap-2 bg-white shrink-0 shadow-2xs">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             {!sidebarOpen && (
               <button
                 type="button"
                 onClick={() => setSidebarOpen(true)}
-                className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
                 title={isEn ? "Open history" : "Mở thanh lịch sử"}
               >
                 <PanelLeft className="w-4 h-4" />
               </button>
             )}
 
-            <div className="flex items-center gap-2">
-              <StockPilotAILogo size="w-8 h-8 rounded-xl" />
-              <div>
-                <h2 className="text-xs sm:text-sm font-bold text-slate-900 leading-tight truncate max-w-xs sm:max-w-md">
+            <div className="flex items-center gap-2 min-w-0">
+              <StockPilotAILogo size="w-8 h-8 rounded-xl shrink-0" />
+              <div className="min-w-0">
+                <h2 className="text-xs sm:text-sm font-bold text-slate-900 leading-tight truncate">
                   {activeSession.title || (isEn ? 'Pilot AI Assistant' : 'Trợ lý Pilot AI')}
                 </h2>
-                <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
+                <div className="flex items-center gap-1.5 text-[10px] text-slate-500 whitespace-nowrap">
                   <span className="text-blue-600 font-bold">{isEn ? 'Real-time database' : 'Dữ liệu thời gian thực'}</span>
-                  <span>•</span>
-                  <span>{isEn ? 'Sync inventory, orders & costs' : 'Đồng bộ kho, đơn hàng & giá vốn'}</span>
+                  <span className="hidden sm:inline">•</span>
+                  <span className="hidden sm:inline">{isEn ? 'Sync inventory, orders & costs' : 'Đồng bộ kho, đơn hàng & giá vốn'}</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setSuggestionsOpen((open) => !open)}
               aria-pressed={suggestionsOpen}
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 suggestionsOpen
                   ? 'border-blue-200 bg-blue-50 text-blue-700'
                   : 'border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200'
               }`}
             >
-              <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
+              <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0" />
               <span>{isEn ? 'Suggestions' : 'Gợi ý'}</span>
             </button>
             <button
@@ -969,7 +969,7 @@ export function AIAssistantPage() {
         </div>
 
         {/* Input Bar */}
-        <div className="shrink-0 p-3 sm:p-4 bg-white border-t border-slate-200/80 z-10 shadow-xs">
+        <div className="shrink-0 p-2.5 sm:p-4 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))] sm:pb-4 bg-white border-t border-slate-200/80 z-10 shadow-xs">
           <div className="max-w-3xl mx-auto w-full">
             {/* Voice Status Indicators */}
             {isListening && (

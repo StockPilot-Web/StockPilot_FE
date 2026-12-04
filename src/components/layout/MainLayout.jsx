@@ -23,7 +23,7 @@ export function MainLayout() {
       className={cn(
         'font-sans transition-colors duration-200',
         isAIAssistant
-          ? 'h-screen overflow-hidden flex flex-col'
+          ? 'h-screen h-[100dvh] overflow-hidden flex flex-col'
           : 'min-h-screen flex flex-col',
         isAdmin
           ? 'admin-ui bg-[#F7F8FA] text-[#475569]'
@@ -46,7 +46,7 @@ export function MainLayout() {
           className={cn(
             'flex-1 w-full min-w-0 max-w-full overflow-x-hidden mx-auto flex flex-col min-h-0 box-border',
             isAIAssistant
-              ? 'p-0 max-w-none h-[calc(100vh-64px)] overflow-hidden'
+              ? 'p-0 max-w-none flex-1 min-h-0 overflow-hidden'
               : 'p-3 sm:p-5 lg:p-6 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 max-w-[1720px]'
           )}
         >
@@ -63,8 +63,8 @@ export function MainLayout() {
         </main>
       </div>
 
-      {/* Floating AI Assistant Chat Box (chỉ chủ cửa hàng) */}
-      {canUseAi && <AIChatBox />}
+      {/* Floating AI Assistant Chat Box (chỉ chủ cửa hàng, ẩn khi đang ở trang AI) */}
+      {canUseAi && !isAIAssistant && <AIChatBox />}
       <OnboardingGuide />
     </div>
   );
