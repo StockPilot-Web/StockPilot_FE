@@ -200,8 +200,9 @@ export function Topbar() {
 
   const handleLogout = async () => {
     await logout();
-    toast({ type: 'info', title: isEn ? 'Signed out' : 'Đã đăng xuất', message: isEn ? 'See you again!' : 'Hẹn gặp lại!' });
-    navigate('/login');
+    // Full reload so every in-memory store (products, pricing, alerts, orders) and module-level
+    // flag is dropped; otherwise the next account in this tab briefly sees the previous store's data.
+    window.location.assign('/login');
   };
 
   const markAllRead = async () => {

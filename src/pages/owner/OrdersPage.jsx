@@ -1466,8 +1466,6 @@ export function OrdersPage() {
 
         const bc = new BroadcastChannel('stockpilot_channel');
 
-        bc.postMessage({ type: 'ORDERS_UPDATED' });
-
         bc.postMessage({ type: 'PRODUCTS_UPDATED' });
 
         bc.close();
@@ -1527,8 +1525,6 @@ export function OrdersPage() {
       try {
 
         const bc = new BroadcastChannel('stockpilot_channel');
-
-        bc.postMessage({ type: 'ORDERS_UPDATED' });
 
         bc.postMessage({ type: 'PRODUCTS_UPDATED' });
 
