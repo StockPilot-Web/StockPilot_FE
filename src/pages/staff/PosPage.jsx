@@ -1460,9 +1460,9 @@ export function PosPage() {
           </div>
         </div>
 
-        {/* Cart Table Header */}
+        {/* Cart Table Header (Desktop/Tablet) */}
         <div
-          className="pos-cart-grid"
+          className="hidden sm:grid pos-cart-grid"
           style={{
             borderBottom: '1px solid hsl(214 25% 89%)',
             background: 'hsl(214 30% 96%)',
@@ -1497,18 +1497,115 @@ export function PosPage() {
               </p>
             </div>
           ) : (
-            activeTab.items.map((item, idx) => (
-              <div
-                key={item.stockItemId}
-                className="pos-cart-grid"
-                style={{
-                  alignItems: 'center',
-                  borderBottom: '1px solid hsl(214 25% 91%)',
-                  transition: 'background 0.15s',
-                }}
-                onMouseEnter={e => e.currentTarget.style.background = 'hsl(213 100% 98%)'}
-                onMouseLeave={e => e.currentTarget.style.background = ''}
-              >
+            activeTab.items.map((item, idx) => {
+              const matchedProduct = products.find((p) => p.stockItems?.some((si) => si.id === item.stockItemId) || p.id === item.productId);
+              const curStock = matchedProduct ? getProductStock(matchedProduct) : null;
+              const imgUrl = getPosProductImage(item);
+
+              return (
+              <React.Fragment key={item.stockItemId}>
+                {/* Mobile Card Layout (< 640px): prevents column overlap on phones */}
+                <div className="sm:hidden px-3 py-2.5 space-y-2.5 bg-white">
+                  <div className="flex items-start gap-2.5">
+                    <span className="mt-1 inline-flex shrink-0 items-center justify-center w-6 h-6 rounded-md bg-slate-100 text-slate-600 font-bold text-xs">
+                      {idx + 1}
+                    </span>
+                    <div className="w-11 h-11 rounded-lg border border-slate-200 bg-slate-100 shrink-0 flex items-center justify-center overflow-hidden">
+                      {imgUrl && (
+                        <img
+                          src={imgUrl}
+                          alt={item.name}
+                          className="w-full h-full object-cover"
+                          onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.nextElementSibling?.classList.remove('hidden'); }}
+                        />
+                      )}
+                      <Package aria-hidden className={`w-4 h-4 text-slate-400 ${imgUrl ? 'hidden' : ''}`} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-slate-800 text-sm leading-snug line-clamp-2">{item.name}</p>
+                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                        <span className="text-[11px] text-slate-500 font-mono font-semibold bg-slate-100 px-1.5 py-0.5 rounded">
+                          {item.sku}
+                        </span>
+                        {curStock !== null && curStock <= 0 && (
+                          <span className="text-[11px] text-red-600 bg-red-50 border border-red-200 px-1.5 py-0.5 rounded font-bold">
+                            {isEn ? 'Out of stock' : 'Đã hết hàng'}
+                          </span>
+                        )}
+                        {curStock !== null && curStock > 0 && item.quantity > curStock && (
+                          <span className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded font-bold">
+                            {isEn ? `Max: ${curStock}` : `Tối đa: ${curStock}`}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => removeItem(item.stockItemId)}
+                      aria-label={isEn ? `Remove ${item.name}` : `Xóa ${item.name}`}
+                      className="w-8 h-8 shrink-0 rounded-lg border border-slate-200 bg-white text-slate-400 hover:text-red-500 hover:border-red-200 flex items-center justify-center"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pl-8">
+                    {/* Quantity */}
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        onClick={() => updateItemQuantity(item.stockItemId, item.quantity - 1)}
+                        aria-label={isEn ? `Decrease ${item.name}` : `Giảm số lượng ${item.name}`}
+                        className="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-600 flex items-center justify-center active:bg-blue-50"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <input
+                        type="number"
+                        min="1"
+                        value={item.quantity}
+                        aria-label={isEn ? `Quantity of ${item.name}` : `Số lượng ${item.name}`}
+                        onChange={(e) => updateItemQuantity(item.stockItemId, e.target.value)}
+                        className="pos-qty-input w-10 h-7 text-center font-bold text-sm border border-slate-200 rounded-lg bg-white text-slate-800 outline-none"
+                      />
+                      <button
+                        onClick={() => updateItemQuantity(item.stockItemId, item.quantity + 1)}
+                        aria-label={isEn ? `Increase ${item.name}` : `Tăng số lượng ${item.name}`}
+                        className="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-600 flex items-center justify-center active:bg-blue-50"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    {/* Unit Price */}
+                    <div className="w-24 shrink-0">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={safeNum(item.price).toLocaleString('vi-VN')}
+                        readOnly={!canEditPrice}
+                        onChange={(e) => canEditPrice && updateItemPrice(item.stockItemId, e.target.value.replace(/\D/g, ''))}
+                        aria-label={isEn ? `Unit price of ${item.name}` : `Đơn giá ${item.name}`}
+                        className="w-full h-7 text-right text-slate-700 font-semibold text-xs px-2 border border-slate-200 rounded-lg bg-white outline-none"
+                      />
+                    </div>
+
+                    {/* Subtotal */}
+                    <div className="text-right font-extrabold text-sm text-blue-600 whitespace-nowrap">
+                      {formatVND(item.subtotal)}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Desktop / Tablet Grid Layout (>= 640px) */}
+                <div
+                  className="hidden sm:grid pos-cart-grid"
+                  style={{
+                    alignItems: 'center',
+                    borderBottom: '1px solid hsl(214 25% 91%)',
+                    transition: 'background 0.15s',
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'hsl(213 100% 98%)'}
+                  onMouseLeave={e => e.currentTarget.style.background = ''}
+                >
                 {/* STT */}
                 <div style={{ textAlign: 'center' }}>
                   <span style={{
@@ -1636,7 +1733,9 @@ export function PosPage() {
                 {/* Subtotal */}
                 <div style={{ textAlign: 'right', fontWeight: 900, fontSize: 16, color: '#2563eb' }}>{formatVND(item.subtotal)}</div>
               </div>
-            ))
+              </React.Fragment>
+              );
+            })
           )}
         </div>
 
@@ -1678,11 +1777,11 @@ export function PosPage() {
             </div>
 
             {/* Total */}
-            <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
-              <span className="min-w-0 text-right text-xs text-slate-500">
+            <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 whitespace-nowrap">
+              <span className="text-xs text-slate-500 whitespace-nowrap">
                 {t('subtotalAmount', 'Tổng tiền hàng')} <span className="text-slate-700 font-semibold">({totalItemCount} sp)</span>:
               </span>
-              <span className="shrink-0 whitespace-nowrap text-xl font-black text-slate-800 money tracking-tight">
+              <span className="shrink-0 whitespace-nowrap text-lg sm:text-xl font-black text-slate-800 money tracking-tight">
                 {formatVND(subtotalAmount)}
               </span>
             </div>

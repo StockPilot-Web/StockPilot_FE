@@ -36,9 +36,9 @@
     --success:       142 71% 45%;
     --warning:       38  92% 50%;
 
-    /* Typography from Analytics / Reports */
-    --font-ui:       "SF Pro Text", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --font-prose:    "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    /* Typography: Inter + Be Vietnam Pro for crisp Vietnamese diacritics on mobile & desktop */
+    --font-ui:       "Inter", "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-prose:    "Inter", "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --font-mono:     "SF Mono", ui-monospace, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   }
 
@@ -49,11 +49,17 @@
 
   html {
     font-family: var(--font-ui);
-    font-size: 14px;
+    font-size: 15px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     scroll-behavior: smooth;
+  }
+
+  @media (min-width: 640px) {
+    html {
+      font-size: 14px;
+    }
   }
 
   body {
