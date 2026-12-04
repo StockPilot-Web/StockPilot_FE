@@ -280,8 +280,9 @@ export function toProductItems(rows, detection) {
       productCode: sku,
       sku,
       barcode: text(cell(row, mapping, 'barcode')) || undefined,
-      costPrice: Math.max(0, costPrice ?? 0),
-      sellingPrice: Math.max(0, sellingPrice ?? 0),
+      // Empty price cells stay empty: the server keeps an existing SKU's price instead of writing 0.
+      costPrice: costPrice === undefined ? undefined : Math.max(0, costPrice),
+      sellingPrice: sellingPrice === undefined ? undefined : Math.max(0, sellingPrice),
       // Tồn âm trong KiotViet (bán khi chưa nhập) được đưa về 0.
       initialQuantity: quantity.value,
       minStockLevel: min,

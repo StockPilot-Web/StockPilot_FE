@@ -1208,8 +1208,8 @@ export function PosPage() {
               setCompletedReceipt(receipt);
               updateActiveTab({ items: [], note: '', discount: 0, customer: { name: 'Khách lẻ', phone: '' } });
               toast({
-                title: 'Thanh toán PayOS thành công!',
-                description: `Đơn hàng #${receipt.orderNumber} đã ghi nhận và hoàn tất.`,
+                title: isEn ? 'PayOS payment successful!' : 'Thanh toán PayOS thành công!',
+                description: isEn ? `Order #${receipt.orderNumber} has been recorded and completed.` : `Đơn hàng #${receipt.orderNumber} đã ghi nhận và hoàn tất.`,
                 type: 'success',
               });
 
@@ -1227,8 +1227,8 @@ export function PosPage() {
         }, 2500);
       } catch (err) {
         toast({
-          title: 'Chưa thể tạo mã VietQR PayOS',
-          description: err?.response?.data?.error?.message || err?.message || 'Cửa hàng chưa cấu hình PayOS. Hãy vào Cài đặt để kết nối.',
+          title: isEn ? 'Could not create VietQR PayOS code' : 'Chưa thể tạo mã VietQR PayOS',
+          description: err?.response?.data?.error?.message || err?.message || (isEn ? 'PayOS is not configured for this store. Connect it in Settings.' : 'Cửa hàng chưa cấu hình PayOS. Hãy vào Cài đặt để kết nối.'),
           type: 'error',
         });
       } finally {
@@ -1270,22 +1270,48 @@ export function PosPage() {
       broadcastOrderChange();
       toast({ title: 'Thanh toán thành công!', message: `Đơn #${res?.order?.orderNumber || 'POS'} đã ghi nhận.`, description: `Đơn #${res?.order?.orderNumber || 'POS'} đã ghi nhận.`, type: 'success' });
 
+      // The receipt shows what the server actually recorded: a price changed mid-shift may differ
+      // from the cached cart, and the customer must pay the recorded total.
+      const r = res?.receipt;
+      const recordedTotal = r ? Number(r.total) : totalPayable;
+      const recordedItems = r?.items?.length
+        ? r.items.map((i) => ({
+            ...activeTab.items.find((it) => Number(it.stockItemId) === Number(i.stockItemId)),
+            stockItemId: i.stockItemId,
+            name: i.name,
+            sku: i.sku,
+            quantity: i.quantity,
+            price: Number(i.unitPrice),
+            subtotal: Number(i.subtotal),
+          }))
+        : [...activeTab.items];
+      const recordedChange = customerPayNum - recordedTotal;
+      if (recordedTotal !== totalPayable) {
+        toast({
+          type: 'warning',
+          title: isEn ? 'Price changed during the sale' : 'Giá đã thay đổi',
+          message: isEn
+            ? `Recorded total is ${recordedTotal.toLocaleString('vi-VN')} đ (cart showed ${Number(totalPayable).toLocaleString('vi-VN')} đ).`
+            : `Tổng ghi nhận là ${recordedTotal.toLocaleString('vi-VN')} đ (giỏ hiển thị ${Number(totalPayable).toLocaleString('vi-VN')} đ). ${recordedChange < 0 ? `Cần thu thêm ${Math.abs(recordedChange).toLocaleString('vi-VN')} đ.` : ''}`,
+        });
+      }
+
       const receipt = {
         orderNumber: res?.order?.orderNumber || `HD-${Date.now().toString().slice(-6)}`,
-        createdAt: new Date().toLocaleString('vi-VN'),
+        createdAt: new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }),
         customerName: activeTab.customer.name || 'Khách lẻ',
         customerPhone: activeTab.customer.phone || '',
         cashier: user?.fullName || user?.email || 'Thu ngân',
         storeName: user?.store?.name || 'StockPilot Store',
         storeAddress: user?.store?.address || 'Chi nhánh trung tâm',
         storePhone: user?.store?.phone || '',
-        items: [...activeTab.items],
-        subtotal: subtotalAmount,
-        discount: discountAmount,
-        total: totalPayable,
+        items: recordedItems,
+        subtotal: r ? Number(r.subtotal) : subtotalAmount,
+        discount: r ? Number(r.discount) : discountAmount,
+        total: recordedTotal,
         amountGiven: customerPayNum,
-        changeDue: Math.max(0, changeDue),
-        totalInWords: docSoThanhChu(totalPayable),
+        changeDue: Math.max(0, recordedChange),
+        totalInWords: docSoThanhChu(recordedTotal),
         paymentMethod: 'Tiền mặt',
       };
 
@@ -1295,9 +1321,9 @@ export function PosPage() {
 
       setCashSuccessData({
         orderNumber: receipt.orderNumber,
-        total: totalPayable,
+        total: recordedTotal,
         amountGiven: customerPayNum,
-        changeDue: Math.max(0, changeDue),
+        changeDue: Math.max(0, recordedChange),
         customerName: receipt.customerName,
       });
       setCashSuccessModalOpen(true);
@@ -2269,13 +2295,13 @@ export function PosPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="font-bold text-sm text-slate-900">
-                      {payosStatus === 'SUCCESS' ? 'Giao dịch thành công' : 'Thanh toán VietQR PayOS'}
+                      {payosStatus === 'SUCCESS' ? (isEn ? 'Payment successful' : 'Giao dịch thành công') : (isEn ? 'VietQR PayOS payment' : 'Thanh toán VietQR PayOS')}
                     </h3>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
-                      {payosStatus === 'SUCCESS' ? 'Đã nhận tiền' : 'Tự động nhận diện'}
+                      {payosStatus === 'SUCCESS' ? (isEn ? 'Received' : 'Đã nhận tiền') : (isEn ? 'Auto-detect' : 'Tự động nhận diện')}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400">Mã đơn: #{completedReceipt?.orderNumber || payosData.orderNumber || payosData.orderCode}</p>
+                  <p className="text-[11px] text-slate-400">{isEn ? 'Order' : 'Mã đơn'}: #{completedReceipt?.orderNumber || payosData.orderNumber || payosData.orderCode}</p>
                 </div>
               </div>
 
@@ -2288,7 +2314,7 @@ export function PosPage() {
                   setPayosModalOpen(false);
                 }}
                 className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                title="Đóng cửa sổ"
+                title={isEn ? 'Close' : 'Đóng cửa sổ'}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2300,7 +2326,7 @@ export function PosPage() {
                 <>
                   {/* Amount Badge */}
                   <div className="mb-4">
-                    <span className="text-xs text-slate-500 font-semibold block mb-0.5">Số tiền thanh toán</span>
+                    <span className="text-xs text-slate-500 font-semibold block mb-0.5">{isEn ? 'Amount to pay' : 'Số tiền thanh toán'}</span>
                     <span className="text-2xl sm:text-3xl font-black text-blue-600 tracking-tight money">
                       {formatVND(payosData.amount)}
                     </span>
@@ -2317,7 +2343,7 @@ export function PosPage() {
                               ? `https://img.vietqr.io/image/${payosData.bin}-${payosData.accountNumber}-compact2.png?amount=${payosData.amount}&addInfo=${encodeURIComponent(payosData.description)}&accountName=${encodeURIComponent(payosData.accountName)}`
                               : ''))
                       }
-                      alt="Mã QR PayOS"
+                      alt={isEn ? 'PayOS QR code' : 'Mã QR PayOS'}
                       className="w-56 h-56 object-contain rounded-xl"
                       onError={(e) => {
                         const target = e.target;
@@ -2338,14 +2364,14 @@ export function PosPage() {
                   {/* Transfer Details Card */}
                   <div className="w-full bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 text-left space-y-2 text-xs mb-4">
                     <div className="flex justify-between items-center">
-                      <span className="text-slate-500 font-medium">Số tài khoản:</span>
+                      <span className="text-slate-500 font-medium">{isEn ? 'Account number:' : 'Số tài khoản:'}</span>
                       <div className="flex items-center gap-1.5">
                         <strong className="text-slate-900 font-bold font-mono">{payosData.accountNumber}</strong>
                         <button
                           type="button"
                           onClick={() => handleCopyText('stk', payosData.accountNumber)}
                           className="p-1 hover:bg-slate-200 rounded text-slate-400 hover:text-slate-700 transition-colors"
-                          title="Sao chép STK"
+                          title={isEn ? 'Copy account number' : 'Sao chép STK'}
                         >
                           {copiedField === 'stk' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                         </button>
@@ -2353,12 +2379,12 @@ export function PosPage() {
                     </div>
 
                     <div className="flex justify-between items-center">
-                      <span className="text-slate-500 font-medium">Chủ tài khoản:</span>
+                      <span className="text-slate-500 font-medium">{isEn ? 'Account holder:' : 'Chủ tài khoản:'}</span>
                       <strong className="text-slate-900 font-bold uppercase">{payosData.accountName}</strong>
                     </div>
 
                     <div className="flex justify-between items-center pt-1 border-t border-slate-200/60">
-                      <span className="text-slate-500 font-medium">Nội dung CK:</span>
+                      <span className="text-slate-500 font-medium">{isEn ? 'Transfer note:' : 'Nội dung CK:'}</span>
                       <div className="flex items-center gap-1.5">
                         <strong className="text-blue-700 font-bold font-mono bg-blue-100/70 px-2 py-0.5 rounded text-xs">
                           {payosData.description}
@@ -2367,7 +2393,7 @@ export function PosPage() {
                           type="button"
                           onClick={() => handleCopyText('desc', payosData.description)}
                           className="p-1 hover:bg-slate-200 rounded text-slate-400 hover:text-slate-700 transition-colors"
-                          title="Sao chép nội dung"
+                          title={isEn ? 'Copy transfer note' : 'Sao chép nội dung'}
                         >
                           {copiedField === 'desc' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                         </button>
@@ -2379,7 +2405,7 @@ export function PosPage() {
                   <div className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-blue-50/80 border border-blue-200/80 text-xs text-blue-700 font-semibold mb-3">
                     <div className="flex items-center gap-2">
                       <Loader2 className="w-4 h-4 animate-spin text-blue-600 shrink-0" />
-                      <span>Đang chờ khách quét và chuyển tiền...</span>
+                      <span>{isEn ? 'Waiting for the customer to scan and pay...' : 'Đang chờ khách quét và chuyển tiền...'}</span>
                     </div>
                     <span className="font-mono text-slate-500 text-[11px]">
                       {Math.floor(payosCountdown / 60)}:{(payosCountdown % 60).toString().padStart(2, '0')}
@@ -2387,7 +2413,11 @@ export function PosPage() {
                   </div>
 
                   <p className="text-[11px] text-slate-400 leading-relaxed">
-                    Hệ thống sẽ <strong>tự động nhận diện ngay khi tiền vào tài khoản</strong> và hoàn tất đơn hàng mà không cần bấm xác nhận.
+                    {isEn ? (
+                      <>The system <strong>detects the payment as soon as it reaches the account</strong> and completes the order automatically, no confirmation needed.</>
+                    ) : (
+                      <>Hệ thống sẽ <strong>tự động nhận diện ngay khi tiền vào tài khoản</strong> và hoàn tất đơn hàng mà không cần bấm xác nhận.</>
+                    )}
                   </p>
                 </>
               )}
@@ -2403,45 +2433,50 @@ export function PosPage() {
                   </div>
 
                   <h4 className="text-xl font-black text-slate-900 tracking-tight mb-1">
-                    ĐÃ NHẬN TIỀN THÀNH CÔNG!
+                    {isEn ? 'PAYMENT RECEIVED!' : 'ĐÃ NHẬN TIỀN THÀNH CÔNG!'}
                   </h4>
                   <p className="text-xs text-slate-500 font-medium mb-3 flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                    <span>PayOS đã xác nhận tiền vào tài khoản MBBank</span>
+                    {/* Bank depends on each store's PayOS account, so don't name one. */}
+                    <span>{isEn ? "PayOS confirmed the transfer to the store's bank account" : 'PayOS đã xác nhận tiền vào tài khoản ngân hàng của cửa hàng'}</span>
                   </p>
 
                   {/* Giant Received Amount Card */}
                   <div className="w-full p-4 rounded-2xl bg-linear-to-br from-emerald-50 via-teal-50/60 to-blue-50 border border-emerald-200/80 flex flex-col items-center shadow-xs mb-3">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                      Số tiền đã nhận
+                      {isEn ? 'Amount received' : 'Số tiền đã nhận'}
                     </span>
                     <span className="text-3xl sm:text-4xl font-black text-emerald-600 tracking-tight mt-0.5">
                       +{formatVND(payosData.amount || completedReceipt?.total)}
                     </span>
-                    <span className="text-[11px] text-emerald-800/80 font-medium mt-1">
-                      ({completedReceipt?.totalInWords || docSoThanhChu(payosData.amount)})
-                    </span>
+                    {!isEn && (
+                      <span className="text-[11px] text-emerald-800/80 font-medium mt-1">
+                        ({completedReceipt?.totalInWords || docSoThanhChu(payosData.amount)})
+                      </span>
+                    )}
                   </div>
 
 
                   {/* Order Details Breakdown */}
                   <div className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-left space-y-1.5 text-xs mb-3">
                     <div className="flex justify-between items-center text-slate-600">
-                      <span>Mã đơn hàng:</span>
+                      <span>{isEn ? 'Order number:' : 'Mã đơn hàng:'}</span>
                       <strong className="text-slate-900 font-mono">
                         {completedReceipt?.orderNumber || payosData.description}
                       </strong>
                     </div>
                     <div className="flex justify-between items-center text-slate-600">
-                      <span>Khách hàng:</span>
+                      <span>{isEn ? 'Customer:' : 'Khách hàng:'}</span>
                       <strong className="text-slate-900">
-                        {completedReceipt?.customerName || 'Khách lẻ'}
+                        {isEn && (!completedReceipt?.customerName || completedReceipt.customerName === 'Khách lẻ')
+                          ? 'Walk-in customer'
+                          : completedReceipt?.customerName || 'Khách lẻ'}
                       </strong>
                     </div>
                     <div className="flex justify-between items-center text-slate-600">
-                      <span>Kênh thanh toán:</span>
+                      <span>{isEn ? 'Payment channel:' : 'Kênh thanh toán:'}</span>
                       <span className="font-semibold text-blue-700 bg-blue-100/70 px-2 py-0.5 rounded text-[11px]">
-                        VietQR PayOS (Tự động nhận diện)
+                        {isEn ? 'VietQR PayOS (auto-detect)' : 'VietQR PayOS (Tự động nhận diện)'}
                       </span>
                     </div>
                   </div>
@@ -2451,7 +2486,7 @@ export function PosPage() {
                     <div className="w-full px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-medium flex items-center justify-between mb-3 animate-pulse">
                       <div className="flex items-center gap-2">
                         <Printer className="w-4 h-4" />
-                        <span>Tự động in hóa đơn sau <strong>{autoPrintCountdown} giây</strong>...</span>
+                        {isEn ? (<span>Auto-printing receipt in <strong>{autoPrintCountdown}s</strong>...</span>) : (<span>Tự động in hóa đơn sau <strong>{autoPrintCountdown} giây</strong>...</span>)}
                       </div>
                       <button
                         type="button"
@@ -2461,7 +2496,7 @@ export function PosPage() {
                         }}
                         className="text-[11px] font-bold text-slate-600 hover:text-slate-900 underline cursor-pointer"
                       >
-                        Hủy tự in
+                        {isEn ? 'Cancel auto-print' : 'Hủy tự in'}
                       </button>
                     </div>
                   )}
@@ -2478,7 +2513,7 @@ export function PosPage() {
                       }}
                     >
                       <Printer className="w-4 h-4" />
-                      <span>IN HÓA ĐƠN NGAY</span>
+                      <span>{isEn ? 'PRINT RECEIPT' : 'IN HÓA ĐƠN NGAY'}</span>
                     </button>
                     <button
                       type="button"
@@ -2490,7 +2525,7 @@ export function PosPage() {
                       className="flex-1 py-3 px-4 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
-                      <span>TẠO ĐƠN TIẾP THEO</span>
+                      <span>{isEn ? 'NEXT ORDER' : 'TẠO ĐƠN TIẾP THEO'}</span>
                     </button>
                   </div>
                 </div>
@@ -2501,9 +2536,11 @@ export function PosPage() {
                   <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mb-3">
                     <AlertCircle className="w-9 h-9" />
                   </div>
-                  <h4 className="text-lg font-bold text-slate-900 mb-1">Mã QR đã hết hạn</h4>
+                  <h4 className="text-lg font-bold text-slate-900 mb-1">{isEn ? 'QR code expired' : 'Mã QR đã hết hạn'}</h4>
                   <p className="text-xs text-slate-500 mb-4 max-w-xs">
-                    Phiên thanh toán quá 15 phút. Bạn vui lòng tạo lại mã QR mới để thanh toán.
+                    {isEn
+                      ? 'The payment session passed 15 minutes. Please create a new QR code to continue.'
+                      : 'Phiên thanh toán quá 15 phút. Bạn vui lòng tạo lại mã QR mới để thanh toán.'}
                   </p>
                   <button
                     type="button"
@@ -2513,7 +2550,7 @@ export function PosPage() {
                     }}
                     className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-all"
                   >
-                    Tạo lại mã thanh toán
+                    {isEn ? 'Create a new payment code' : 'Tạo lại mã thanh toán'}
                   </button>
                 </div>
               )}
@@ -2529,7 +2566,7 @@ export function PosPage() {
                     rel="noreferrer"
                     className="text-blue-600 hover:text-blue-700 font-semibold inline-flex items-center gap-1 text-[11px]"
                   >
-                    <span>Mở cổng PayOS trên web</span>
+                    <span>{isEn ? 'Open PayOS checkout on the web' : 'Mở cổng PayOS trên web'}</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 )}
@@ -2541,7 +2578,7 @@ export function PosPage() {
                   }}
                   className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 font-semibold text-xs ml-auto cursor-pointer"
                 >
-                  Hủy bỏ
+                  {isEn ? 'Cancel' : 'Hủy bỏ'}
                 </button>
               </div>
             )}
@@ -2809,9 +2846,9 @@ export function PosPage() {
                 </div>
                 <div>
                   <h3 className="font-extrabold text-slate-900 text-sm leading-tight">
-                    Thanh toán Tiền mặt
+                    {isEn ? 'Cash payment' : 'Thanh toán Tiền mặt'}
                   </h3>
-                  <p className="text-[11px] text-slate-500 font-mono">Đơn #{cashSuccessData.orderNumber}</p>
+                  <p className="text-[11px] text-slate-500 font-mono">{isEn ? 'Order' : 'Đơn'} #{cashSuccessData.orderNumber}</p>
                 </div>
               </div>
               <button
@@ -2837,25 +2874,25 @@ export function PosPage() {
               </div>
 
               <h4 className="text-xl font-black text-slate-900 tracking-tight mb-1">
-                THANH TOÁN THÀNH CÔNG!
+                {isEn ? 'PAYMENT SUCCESSFUL!' : 'THANH TOÁN THÀNH CÔNG!'}
               </h4>
               <p className="text-xs text-slate-500 font-medium mb-3 flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>Đã ghi nhận doanh thu & cập nhật tồn kho</span>
+                <span>{isEn ? 'Revenue recorded & stock updated' : 'Đã ghi nhận doanh thu & cập nhật tồn kho'}</span>
               </p>
 
               {/* Amount and Change Due Card */}
               <div className="w-full p-4 rounded-2xl bg-linear-to-br from-emerald-50 via-teal-50/60 to-amber-50/40 border border-emerald-200/80 text-left space-y-2 mb-3 shadow-xs">
                 <div className="flex justify-between items-center">
-                  <span className="text-xs text-slate-600">Tổng tiền hàng:</span>
+                  <span className="text-xs text-slate-600">{isEn ? 'Order total:' : 'Tổng tiền hàng:'}</span>
                   <span className="text-sm font-bold text-slate-900">{formatVND(cashSuccessData.total)}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-xs text-slate-600">Tiền khách đưa:</span>
+                  <span className="text-xs text-slate-600">{isEn ? 'Cash received:' : 'Tiền khách đưa:'}</span>
                   <span className="text-sm font-semibold text-slate-700">{formatVND(cashSuccessData.amountGiven)}</span>
                 </div>
                 <div className="pt-2 border-t border-emerald-200 flex justify-between items-center">
-                  <span className="text-xs font-bold text-amber-900">TIỀN THỐI LẠI KHÁCH:</span>
+                  <span className="text-xs font-bold text-amber-900">{isEn ? 'CHANGE DUE:' : 'TIỀN THỐI LẠI KHÁCH:'}</span>
                   <span className="text-xl font-black text-amber-700">{formatVND(cashSuccessData.changeDue)}</span>
                 </div>
               </div>
@@ -2866,7 +2903,7 @@ export function PosPage() {
                 <div className="w-full px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-medium flex items-center justify-between mb-3 animate-pulse">
                   <div className="flex items-center gap-2">
                     <Printer className="w-4 h-4" />
-                    <span>Tự động in hóa đơn sau <strong>{autoPrintCountdown} giây</strong>...</span>
+                    {isEn ? (<span>Auto-printing receipt in <strong>{autoPrintCountdown}s</strong>...</span>) : (<span>Tự động in hóa đơn sau <strong>{autoPrintCountdown} giây</strong>...</span>)}
                   </div>
                   <button
                     type="button"
@@ -2876,7 +2913,7 @@ export function PosPage() {
                     }}
                     className="text-[11px] font-bold text-slate-600 hover:text-slate-900 underline cursor-pointer"
                   >
-                    Hủy tự in
+                    {isEn ? 'Cancel auto-print' : 'Hủy tự in'}
                   </button>
                 </div>
               )}
@@ -2893,7 +2930,7 @@ export function PosPage() {
                   }}
                 >
                   <Printer className="w-4 h-4" />
-                  <span>IN HÓA ĐƠN NGAY</span>
+                  <span>{isEn ? 'PRINT RECEIPT' : 'IN HÓA ĐƠN NGAY'}</span>
                 </button>
                 <button
                   type="button"
@@ -2905,7 +2942,7 @@ export function PosPage() {
                   className="flex-1 py-3 px-4 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>TẠO ĐƠN TIẾP THEO</span>
+                  <span>{isEn ? 'NEXT ORDER' : 'TẠO ĐƠN TIẾP THEO'}</span>
                 </button>
               </div>
             </div>

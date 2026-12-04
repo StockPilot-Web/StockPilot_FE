@@ -19,11 +19,11 @@ export function ForgotPasswordPage() {
   const [resetToken, setResetToken] = useState(''); // token từ xác thực OTP
 
   // Active recovery method: 'email_otp' | 'phone_otp' (Ưu tiên Gmail OTP theo yêu cầu)
-  const [method, setMethod] = useState('email_otp');
+  const [method] = useState('email_otp');
 
   // Multi-step Flow (Step 1: Input Gmail/Phone -> Step 2: Input 6-digit OTP -> Step 3: Set new password -> Step 4: Success)
   const [step, setStep] = useState(1);
-  const [phoneNumber, setPhoneNumber] = useState('0988 123 456');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [newPassword, setNewPassword] = useState('');
@@ -54,15 +54,6 @@ export function ForgotPasswordPage() {
     }
     return () => clearInterval(timer);
   }, [step, resendCooldown]);
-
-  // Handle switching method
-  const handleSwitchMethod = (newMethod) => {
-    setMethod(newMethod);
-    setStep(1);
-    setOtp(['', '', '', '', '', '']);
-    setResendCooldown(60);
-    setCanResend(false);
-  };
 
   // Handle OTP digit change
   const handleOtpChange = (index, value) => {
@@ -419,39 +410,12 @@ export function ForgotPasswordPage() {
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
               {isEn
-                ? 'Choose to receive an OTP code via Phone Number or Email to reset your password.'
-                : 'Chọn nhận mã xác thực OTP qua Số điện thoại hoặc gửi về Gmail để đặt lại mật khẩu.'}
+                ? 'Enter your account email to receive a 6-digit OTP code and reset your password.'
+                : 'Nhập Gmail của tài khoản để nhận mã OTP 6 số và đặt lại mật khẩu.'}
             </p>
           </div>
 
-          {/* 2 TABS: Phone OTP and Email OTP */}
-          <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl mb-6 border border-slate-200/80">
-            <button
-              type="button"
-              onClick={() => handleSwitchMethod('phone_otp')}
-              className={`flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-bold rounded-xl transition-all cursor-pointer ${
-                method === 'phone_otp'
-                  ? 'bg-white text-blue-700 shadow-sm border border-slate-200/80'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Phone className="w-4 h-4 text-blue-600" />
-              <span>{isEn ? 'Phone (OTP)' : 'Số điện thoại (OTP)'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleSwitchMethod('email_otp')}
-              className={`flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-bold rounded-xl transition-all cursor-pointer ${
-                method === 'email_otp'
-                  ? 'bg-white text-blue-700 shadow-sm border border-slate-200/80'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Mail className="w-4 h-4 text-blue-600" />
-              <span>{isEn ? 'Email (OTP)' : 'Gmail / Email (OTP)'}</span>
-            </button>
-          </div>
+          {/* Password recovery is by Gmail only (OTP sent over SMTP to the account's email). */}
 
           {/* Step indicator */}
           <div className="flex items-center justify-between px-2 mb-4">
