@@ -4,6 +4,9 @@ import { useProductStore, broadcastProductChange } from './productStore';
 
 let pricingFetchSeq = 0;
 
+// The automatic first calculation runs at most once per page session.
+let autoRecalcTried = false;
+
 export const usePricingStore = create((set, get) => ({
   recommendations: [],
   history: [],
@@ -102,8 +105,10 @@ export const usePricingStore = create((set, get) => ({
         error: failedParts.length ? failedParts.join(' | ') : null,
       });
 
-      // If no recommendations exist and /pricing succeeded, trigger automatic initial calculation
-      if (resRecs.status === 'fulfilled' && mapped.length === 0 && !get().isCalculating) {
+      // If no recommendations exist and /pricing succeeded, trigger the automatic initial calculation
+      // once per session (a store with nothing to suggest must not recalculate on every refresh).
+      if (resRecs.status === 'fulfilled' && mapped.length === 0 && !get().isCalculating && !autoRecalcTried) {
+        autoRecalcTried = true;
         get().triggerRecalculate({ background: true });
       }
     } catch (err) {
@@ -183,8 +188,9 @@ export const usePricingStore = create((set, get) => ({
     try {
       await apiClient.post('/decision-engine/recalculate');
       await get().fetchRecommendations();
-      useProductStore.setState({ lastFetchedAt: 0 });
-      broadcastProductChange('PRICE_ACCEPTED', {});
+      // No product-change broadcast here: recalculating suggestions changes no product, and the
+      // broadcast made the sidebar refetch → auto-recalculate → broadcast again (an endless loop
+      // that kept reloading the POS product grid).
     } catch (err) {
       console.error('Error recalculating pricing engine:', err);
       // Background refreshes stay silent; a user-triggered recalculation must see the failure.
