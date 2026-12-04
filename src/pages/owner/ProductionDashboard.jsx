@@ -62,6 +62,10 @@ function splitLabel(name) {
   return [words.slice(0, half).join(' '), words.slice(half).join(' ')];
 }
 /** Ngày theo giờ Việt Nam (UTC+7), dịch `offsetDays` ngày: 'YYYY-MM-DD'. */
+// Last metrics per store + filter for this browser tab: revisiting the page or a period shows them
+// at once while fresh numbers load in the background (no full-page spinner flash).
+const metricsCache = new Map();
+
 function vnDateKey(offsetDays = 0) {
   return new Date(Date.now() + 7 * 3600000 + offsetDays * 86400000).toISOString().slice(0, 10);
 }
@@ -74,8 +78,11 @@ export function ProductionDashboard() {
   const showTaxThreshold = isOwner(useAuthStore((s) => s.user?.role));
 
   // API data state
-  const [metrics, setMetrics] = useState(null);
-  const [loadingMetrics, setLoadingMetrics] = useState(true);
+  const storeId = useAuthStore((s) => s.user?.storeId);
+  const cacheKey = (params) => `${storeId}|${JSON.stringify(params)}`;
+  const initialCached = metricsCache.get(cacheKey({ timeRange: 'today' }));
+  const [metrics, setMetrics] = useState(initialCached ?? null);
+  const [loadingMetrics, setLoadingMetrics] = useState(!initialCached);
 
   // Filters & State
   const [timeRange, setTimeRange] = useState('today');
@@ -142,8 +149,14 @@ export function ProductionDashboard() {
         const rangeMap = { today: 'today', '7days': '7d', '30days': '30d' };
         params = { timeRange: rangeMap[range] ?? range };
       }
+      const cached = metricsCache.get(cacheKey(params));
+      if (cached) {
+        setMetrics(cached);
+        setLoadingMetrics(false);
+      }
       const data = await apiGetAnalyticsSummary(params);
       if (requestId !== metricsRequestRef.current) return false;
+      metricsCache.set(cacheKey(params), data);
       setMetrics(data);
       const now = new Date();
       setLastUpdated(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
@@ -161,7 +174,7 @@ export function ProductionDashboard() {
         setIsRefreshing(false);
       }
     }
-  }, [customFilterMode, selectedCustomDate, selectedCustomMonth]);
+  }, [customFilterMode, selectedCustomDate, selectedCustomMonth, storeId]);
 
   // Handlers only change the filter; the effect below fetches once per change (fetchMetrics
   // depends on the custom mode/day/month, timeRange is an effect dependency).
