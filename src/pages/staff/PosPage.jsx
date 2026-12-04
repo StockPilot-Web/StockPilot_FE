@@ -135,9 +135,14 @@ export function PosPage() {
   const { t, language } = useTranslation();
   const isEn = language === 'en';
 
+  const initialCacheKey = getPosProductsCacheKey();
+  const hasInitialCache = posProductsCacheKey === initialCacheKey && posProductsCache.length > 0;
   const searchInputRef = useRef(null);
-  const [products, setProducts] = useState([]);
-  const [isLoadingProducts, setIsLoadingProducts] = useState(true);
+  const [products, setProducts] = useState(() => (hasInitialCache ? posProductsCache : []));
+  const [isLoadingProducts, setIsLoadingProducts] = useState(() => !hasInitialCache);
+  const [isRefreshingProducts, setIsRefreshingProducts] = useState(false);
+  const productsRef = useRef(products);
+  productsRef.current = products;
   const { draft: searchDraft, query: searchProduct, setDraft: setSearchDraft, apply: applySearch, clear: clearSearch } = useEnterSearch();
   const [selectedCategory, setSelectedCategory] = useState('ALL');
 
@@ -545,22 +550,30 @@ export function PosPage() {
       posProductsCache = [];
       posProductsFetchedAt = 0;
       posProductsCacheKey = cacheKey;
+      productsRef.current = [];
+      setProducts([]);
     }
     const hasFreshCache = posProductsCache.length > 0 && (Date.now() - posProductsFetchedAt) < POS_PRODUCTS_CACHE_TTL_MS;
     if (!force && hasFreshCache) {
+      productsRef.current = posProductsCache;
       setProducts(posProductsCache);
       setIsLoadingProducts(false);
       return posProductsCache;
     }
     if (posProductsRequest) {
       const cachedResult = await posProductsRequest;
-      if (cachedResult?.length) setProducts(cachedResult);
+      if (cachedResult?.length) {
+        productsRef.current = cachedResult;
+        setProducts(cachedResult);
+      }
       setIsLoadingProducts(false);
+      setIsRefreshingProducts(false);
       return cachedResult;
     }
 
-    // Khi refresh, giữ danh sách hiện tại để tránh màn hình trắng/giật.
-    setIsLoadingProducts(products.length === 0);
+    // Use ref instead of React state so listeners bound on mount never read a stale empty array.
+    setIsLoadingProducts(productsRef.current.length === 0);
+    setIsRefreshingProducts(true);
     posProductsRequest = (async () => {
     try {
       try { localStorage.removeItem('stockpilot_overrides'); } catch  {}
@@ -588,15 +601,17 @@ export function PosPage() {
       });
       posProductsCache = mapped;
       posProductsFetchedAt = Date.now();
+      productsRef.current = mapped;
       setProducts(mapped);
       return mapped;
     } catch (err) {
       console.warn('Lỗi tải sản phẩm:', err?.message);
-      if (products.length === 0) setProducts([]);
-      return products;
+      if (productsRef.current.length === 0) setProducts([]);
+      return productsRef.current;
     } finally {
       posProductsRequest = null;
       setIsLoadingProducts(false);
+      setIsRefreshingProducts(false);
     }
     })();
     return posProductsRequest;
@@ -623,7 +638,7 @@ export function PosPage() {
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
-        loadProducts({ force: true });
+        loadProducts();
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);
@@ -1704,12 +1719,12 @@ export function PosPage() {
           </div>
           <button
             onClick={() => loadProducts({ force: true })}
-            disabled={isLoadingProducts}
+            disabled={isRefreshingProducts}
             aria-label={isEn ? 'Refresh products' : 'Tải lại sản phẩm'}
             className="p-2 rounded-lg border border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition-all disabled:opacity-40"
             title="Tải lại danh sách"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoadingProducts ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingProducts ? 'animate-spin' : ''}`} />
           </button>
         </div>
 
@@ -1745,7 +1760,7 @@ export function PosPage() {
 
         {/* Products Grid (3 Columns with Images on sm+, clean 2-col vertical cards on mobile) */}
         <div className="flex-1 overflow-y-auto p-3 pb-20 sm:pb-3">
-          {isLoadingProducts ? (
+          {isLoadingProducts && products.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center gap-3">
               <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
               <p className="text-xs text-slate-400 font-medium">Đang tải sản phẩm...</p>
