@@ -186,7 +186,14 @@ export function parseNumber(value) {
 
 /** Date của Excel, "dd/MM/yyyy[ HH:mm[:ss]]" (kiểu KiotViet) hoặc ISO → Date. */
 export function parseDate(value) {
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? undefined : value;
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return undefined;
+    // read-excel-file returns the cell's wall-clock time as UTC; the cell is Vietnam time (UTC+7).
+    return new Date(Date.UTC(
+      value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate(),
+      value.getUTCHours() - 7, value.getUTCMinutes(), value.getUTCSeconds()
+    ));
+  }
   if (value === undefined || value === null) return undefined;
   const s = String(value).trim();
   const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
@@ -280,8 +287,9 @@ export function toProductItems(rows, detection) {
       productCode: sku,
       sku,
       barcode: text(cell(row, mapping, 'barcode')) || undefined,
-      costPrice: Math.max(0, costPrice ?? 0),
-      sellingPrice: Math.max(0, sellingPrice ?? 0),
+      // Empty price cells stay empty: the server keeps an existing SKU's price instead of writing 0.
+      costPrice: costPrice === undefined ? undefined : Math.max(0, costPrice),
+      sellingPrice: sellingPrice === undefined ? undefined : Math.max(0, sellingPrice),
       // Tồn âm trong KiotViet (bán khi chưa nhập) được đưa về 0.
       initialQuantity: quantity.value,
       minStockLevel: min,

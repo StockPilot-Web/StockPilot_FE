@@ -5,14 +5,28 @@ import { apiClient } from '../lib/apiClient';
  * POST /api/v1/pos/sales
  * @param {Object} payload { warehouseId, customerName, customerPhone, discountAmount, taxAmount, note, paymentMethod, items }
  */
+// One Idempotency-Key per cart until the server answers: if the response is lost (timeout, network
+// drop) and the cashier presses Pay again, the same key returns the already-recorded sale instead of
+// creating a second order. Any server answer (success or error) ends that key.
+const pendingSaleKeys = new Map();
+
 export async function apiCreatePosSale(payload) {
-  const idempotencyKey = `pos-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-  const { data } = await apiClient.post('/pos/sales', payload, {
-    headers: {
-      'Idempotency-Key': idempotencyKey,
-    },
-  });
-  return data.data; // { order, payment, warehouse, receipt }
+  const cartKey = JSON.stringify(payload);
+  const idempotencyKey =
+    pendingSaleKeys.get(cartKey) || `pos-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+  pendingSaleKeys.set(cartKey, idempotencyKey);
+  try {
+    const { data } = await apiClient.post('/pos/sales', payload, {
+      headers: {
+        'Idempotency-Key': idempotencyKey,
+      },
+    });
+    pendingSaleKeys.delete(cartKey);
+    return data.data; // { order, payment, warehouse, receipt }
+  } catch (err) {
+    if (err?.response) pendingSaleKeys.delete(cartKey);
+    throw err;
+  }
 }
 
 export async function apiGetPosProducts({ search = '', categoryId = '' } = {}) {
