@@ -75,6 +75,7 @@ export function useAssistantChat({ isEn }) {
   const mutation = useMutation({
     mutationFn: ({ text, conversationId }) => apiChatWithAssistant(text, null, conversationId),
     onMutate: async ({ text, sessionId, conversationId, turnId }) => {
+      await queryClient.cancelQueries({ queryKey: historyKey });
       const turn = {
         id: turnId,
         conversationId: conversationId ?? null,
@@ -86,7 +87,6 @@ export function useAssistantChat({ isEn }) {
       };
 
       if (serverSessionIds.has(sessionId)) {
-        await queryClient.cancelQueries({ queryKey: historyKey });
         queryClient.setQueryData(historyKey, (old) => [...(old ?? []).filter((t) => t.id !== turnId), turn]);
         return;
       }
@@ -132,7 +132,7 @@ export function useAssistantChat({ isEn }) {
       if (sessionId === defaultDraftIdRef.current) {
         defaultDraftIdRef.current = createConversationId();
       }
-      setActiveId(sessionId);
+      setActiveId((prev) => (prev == null || prev === sessionId ? sessionId : prev));
     },
     onError: (err, { sessionId, turnId }) => {
       const error = errorMessage(err, isEn ? 'Network error' : 'Lỗi mạng');
@@ -209,6 +209,7 @@ export function useAssistantChat({ isEn }) {
 
     setDeletingSessionId(sessionId);
     try {
+      await queryClient.cancelQueries({ queryKey: historyKey });
       await apiDeleteAssistantConversation(sessionId);
       const convKey = sessionId === CURRENT_SESSION_ID ? null : sessionId;
       queryClient.setQueryData(historyKey, (old) =>
