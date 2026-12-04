@@ -20,10 +20,11 @@ export function MainLayout() {
 
   return (
     <div
+      style={isAIAssistant ? { height: '100dvh' } : undefined}
       className={cn(
         'font-sans transition-colors duration-200',
         isAIAssistant
-          ? 'h-screen h-[100dvh] overflow-hidden flex flex-col'
+          ? 'h-dvh overflow-hidden flex flex-col'
           : 'min-h-screen flex flex-col',
         isAdmin
           ? 'admin-ui bg-[#F7F8FA] text-[#475569]'
