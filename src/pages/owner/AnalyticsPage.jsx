@@ -801,8 +801,35 @@ export function AnalyticsPage() {
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+              <>
+                {/* Mobile Card List (< 768px) */}
+                <div className="md:hidden divide-y divide-slate-100">
+                  {categoryStats.map((cat, idx) => (
+                    <div key={idx} className="p-3.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-sm text-slate-800">{formatCategoryName(cat.name, isEn)}</span>
+                        <span className="px-2 py-0.5 rounded bg-muted font-bold text-xs">{cat.margin}%</span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 text-xs">
+                        <div>
+                          <div className="text-slate-400 text-[11px]">{isEn ? 'Revenue' : 'Doanh thu'}</div>
+                          <div className="font-bold text-foreground">{formatVND(cat.revenue)}</div>
+                        </div>
+                        <div>
+                          <div className="text-slate-400 text-[11px]">{isEn ? 'Profit' : 'Lợi nhuận'}</div>
+                          <div className="font-bold text-emerald-600">{formatVND(cat.profit)}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-slate-400 text-[11px]">{isEn ? 'Orders' : 'Số đơn'}</div>
+                          <div className="font-semibold text-slate-600">{cat.orderCount} {isEn ? 'orders' : 'đơn'}</div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold text-[11px] tracking-wider">
                     <tr>
                       <th className="py-3 px-4">{isEn ? 'Category' : 'Ngành hàng'}</th>
@@ -829,6 +856,7 @@ export function AnalyticsPage() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </div>
 

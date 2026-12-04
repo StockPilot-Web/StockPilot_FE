@@ -512,7 +512,85 @@ export function InventoryPage() {
           </div>
 
           <div className="inv-card">
-            <div style={{ overflowX: 'auto' }}>
+            {/* Mobile Card List (< 768px) */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {productsLoading && products.length === 0 ? (
+                <div className="p-8 text-center text-sm text-slate-500">{isEn ? 'Loading inventory...' : 'Đang tải tồn kho...'}</div>
+              ) : productsError && products.length === 0 ? (
+                <ErrorState
+                  title={isEn ? 'Unable to load inventory' : 'Không thể tải dữ liệu tồn kho'}
+                  message={productsError}
+                  onRetry={() => fetchProducts({ force: true })}
+                  retryLabel={isEn ? 'Retry' : 'Thử lại'}
+                />
+              ) : filteredProducts.length === 0 ? (
+                <div className="p-8 text-center text-sm text-slate-400">{isEn ? 'No matching products found' : 'Không có sản phẩm nào phù hợp'}</div>
+              ) : filteredProducts.map(p => {
+                const isOut  = p.stock === 0;
+                const isLow  = p.stock > 0 && p.stock <= (p.alertThreshold || 10);
+                const isOver = p.stock >= 50;
+                return (
+                  <div key={p.id} className="p-3.5 space-y-2.5 bg-white">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-900 text-sm leading-snug">{p.name}</div>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-[11px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">{p.sku}</span>
+                          <span className="text-xs text-slate-500">{formatCategoryName(p.categoryLabel, isEn)}</span>
+                        </div>
+                      </div>
+                      <span className="inv-status-pill shrink-0" style={{ whiteSpace: 'nowrap', ...(
+                        isOut  ? { background: '#fef2f2', color: '#dc2626' } :
+                        isLow  ? { background: '#fffbeb', color: '#d97706' } :
+                        isOver ? { background: '#eff6ff', color: '#2563eb' } :
+                                 { background: '#f0fdf4', color: '#16a34a' })
+                      }}>
+                        {isOut ? (isEn ? '⚠ Out' : '⚠ Hết') : isLow ? (isEn ? '↓ Low' : '↓ Sắp hết') : isOver ? (isEn ? '↑ Over' : '↑ Tồn nhiều') : (isEn ? '✓ OK' : '✓ Ổn định')}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-100 text-xs">
+                      <div>
+                        <span className="text-slate-400">{isEn ? 'Stock:' : 'Tồn:'} </span>
+                        <strong className={isOut ? 'text-red-600' : isLow ? 'text-amber-600' : 'text-slate-900'}>
+                          {p.stock} {formatUnit(p.unit, isEn)}
+                        </strong>
+                        <span className="text-slate-400 ml-1">({isEn ? 'Min' : 'Ngưỡng'}: {p.alertThreshold || 10})</span>
+                      </div>
+                      {canSeeCost && (
+                        <div className="text-right">
+                          <span className="text-slate-400">{isEn ? 'Value:' : 'Giá trị:'} </span>
+                          <strong className="text-slate-900">{fmtVND(p.stock * p.costPrice)}</strong>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        className="flex-1 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 font-bold text-xs"
+                        onClick={() => { setSelProductId(String(p.id)); setModal('in'); }}
+                      >
+                        {isEn ? '+ Receive' : '+ Nhập'}
+                      </button>
+                      <button
+                        className="flex-1 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 font-bold text-xs"
+                        onClick={() => { setSelProductId(String(p.id)); setModal('out'); }}
+                      >
+                        {isEn ? '- Issue' : '- Xuất'}
+                      </button>
+                      <button
+                        className="flex-1 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 font-bold text-xs"
+                        onClick={() => { setSelProductId(String(p.id)); setQty(String(p.stock)); setModal('adj'); }}
+                      >
+                        {isEn ? '⚙ Adjust' : '⚙ Điều chỉnh'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block" style={{ overflowX: 'auto' }}>
               <table className="inv-table">
                 <thead>
                   <tr>
@@ -699,7 +777,85 @@ export function InventoryPage() {
           </div>
 
           <div className="inv-card">
-            <div style={{ overflowX: 'auto' }}>
+            {/* Mobile Card List (< 768px) */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {productsLoading && products.length === 0 ? (
+                <div className="p-8 text-center text-sm text-slate-500">{isEn ? 'Loading inventory...' : 'Đang tải tồn kho...'}</div>
+              ) : productsError && products.length === 0 ? (
+                <ErrorState
+                  title={isEn ? 'Unable to load inventory' : 'Không thể tải dữ liệu tồn kho'}
+                  message={productsError}
+                  onRetry={() => fetchProducts({ force: true })}
+                  retryLabel={isEn ? 'Retry' : 'Thử lại'}
+                />
+              ) : filteredProducts.length === 0 ? (
+                <div className="p-8 text-center text-sm text-slate-400">{isEn ? 'No matching products found' : 'Không có sản phẩm nào phù hợp'}</div>
+              ) : filteredProducts.map(p => {
+                const isOut  = p.stock === 0;
+                const isLow  = p.stock > 0 && p.stock <= (p.alertThreshold || 10);
+                const isOver = p.stock >= 50;
+                return (
+                  <div key={p.id} className="p-3.5 space-y-2.5 bg-white">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-900 text-sm leading-snug">{p.name}</div>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-[11px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">{p.sku}</span>
+                          <span className="text-xs text-slate-500">{formatCategoryName(p.categoryLabel, isEn)}</span>
+                        </div>
+                      </div>
+                      <span className="inv-status-pill shrink-0" style={{ whiteSpace: 'nowrap', ...(
+                        isOut  ? { background: '#fef2f2', color: '#dc2626' } :
+                        isLow  ? { background: '#fffbeb', color: '#d97706' } :
+                        isOver ? { background: '#eff6ff', color: '#2563eb' } :
+                                 { background: '#f0fdf4', color: '#16a34a' })
+                      }}>
+                        {isOut ? (isEn ? '⚠ Out' : '⚠ Hết') : isLow ? (isEn ? '↓ Low' : '↓ Sắp hết') : isOver ? (isEn ? '↑ Over' : '↑ Tồn nhiều') : (isEn ? '✓ OK' : '✓ Ổn định')}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-100 text-xs">
+                      <div>
+                        <span className="text-slate-400">{isEn ? 'Stock:' : 'Tồn:'} </span>
+                        <strong className={isOut ? 'text-red-600' : isLow ? 'text-amber-600' : 'text-slate-900'}>
+                          {p.stock} {formatUnit(p.unit, isEn)}
+                        </strong>
+                        <span className="text-slate-400 ml-1">({isEn ? 'Min' : 'Ngưỡng'}: {p.alertThreshold || 10})</span>
+                      </div>
+                      {canSeeCost && (
+                        <div className="text-right">
+                          <span className="text-slate-400">{isEn ? 'Value:' : 'Giá trị:'} </span>
+                          <strong className="text-slate-900">{fmtVND(p.stock * p.costPrice)}</strong>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        className="flex-1 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 font-bold text-xs"
+                        onClick={() => { setSelProductId(String(p.id)); setModal('in'); }}
+                      >
+                        {isEn ? '+ Receive' : '+ Nhập'}
+                      </button>
+                      <button
+                        className="flex-1 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 font-bold text-xs"
+                        onClick={() => { setSelProductId(String(p.id)); setModal('out'); }}
+                      >
+                        {isEn ? '- Issue' : '- Xuất'}
+                      </button>
+                      <button
+                        className="flex-1 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 font-bold text-xs"
+                        onClick={() => { setSelProductId(String(p.id)); setQty(String(p.stock)); setModal('adj'); }}
+                      >
+                        {isEn ? '⚙ Adjust' : '⚙ Điều chỉnh'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block" style={{ overflowX: 'auto' }}>
               <table className="inv-table">
                 <thead>
                   <tr>

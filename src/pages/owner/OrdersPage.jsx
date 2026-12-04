@@ -3065,8 +3065,107 @@ export function OrdersPage() {
       )}
 
       <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
+        {/* Mobile Card List (< 768px) */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {isLoading && filteredOrders.length === 0 ? (
+            <LoadingState message={isEn ? 'Loading orders...' : 'Đang tải danh sách đơn hàng...'} />
+          ) : ordersError && filteredOrders.length === 0 ? (
+            <ErrorState
+              title={isEn ? 'Unable to load orders' : 'Không thể tải danh sách đơn hàng'}
+              message={ordersError}
+              onRetry={() => loadOrders()}
+              retryLabel={isEn ? 'Retry' : 'Thử lại'}
+            />
+          ) : filteredOrders.length === 0 ? (
+            <div className="py-12 px-4 text-center text-slate-400">
+              <ShoppingCart className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+              <p className="font-bold text-sm text-slate-700">
+                {(Boolean(searchQuery.trim()) || selectedPaymentMethod !== 'ALL')
+                  ? (isEn ? 'No matching orders found.' : 'Không có đơn hàng phù hợp với bộ lọc.')
+                  : activeTab === 'TODAY'
+                    ? (isEn ? 'No orders today yet.' : 'Hôm nay chưa có đơn hàng nào.')
+                    : (isEn ? 'No orders in this period.' : 'Chưa có đơn hàng nào trong khoảng thời gian này.')}
+              </p>
+            </div>
+          ) : (
+            filteredOrders.map((ord) => {
+              const payBadge = getPaymentBadge(ord.paymentMethod, isEn);
+              const PayIcon = payBadge.icon;
+              const statusBadge = getStatusBadge(ord.status, isEn);
+              return (
+                <div
+                  key={ord.id}
+                  onClick={() => setViewOrderDetail(ord)}
+                  className="p-3.5 space-y-2.5 active:bg-slate-50 cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200/70 text-slate-800 font-mono text-xs font-bold">
+                      {ord.orderId}
+                    </span>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${statusBadge.className}`}>
+                      {statusBadge.label}
+                    </span>
+                  </div>
 
-        <div className="overflow-x-auto">
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span>
+                        {ord.createdAt ? new Date(ord.createdAt).toLocaleTimeString(isEn ? 'en-US' : 'vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) : '—'}
+                        {' · '}
+                        {formatDateVN(ord.createdAt)}
+                      </span>
+                    </div>
+                    <span className="truncate font-medium text-slate-700">
+                      {ord.createdBy?.fullName || (isEn ? 'Store Owner' : 'Chủ shop')}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
+                    <div className="flex items-center gap-2">
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-bold ${payBadge.className}`}>
+                        <PayIcon className="w-3 h-3 shrink-0" />
+                        <span>{payBadge.label}</span>
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-xs">
+                        {ord.netItemsCount ?? ord.itemsCount} SP
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-black text-slate-900 text-base tabular-nums">
+                        {formatVND(ord.netAmount ?? ord.totalAmount)}
+                      </div>
+                      {Number(ord.refundedAmount || 0) > 0 && (
+                        <div className="text-[11px] font-semibold text-amber-600">
+                          {isEn ? `Refund ${formatVND(ord.refundedAmount)}` : `Hoàn ${formatVND(ord.refundedAmount)}`}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      onClick={() => setViewOrderDetail(ord)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-semibold"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      {isEn ? 'Details' : 'Chi tiết'}
+                    </button>
+                    <button
+                      onClick={() => handlePrintReceipt(ord)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-semibold"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      {isEn ? 'Print' : 'In hóa đơn'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
 
           <table className="w-full text-left text-xs">
 

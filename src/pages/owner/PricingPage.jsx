@@ -461,8 +461,41 @@ export function PricingPage() {
               retryLabel={isEn ? 'Retry' : 'Thử lại'}
             />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <>
+              {/* Mobile Card List (< 768px) */}
+              <div className="md:hidden divide-y divide-border">
+                {history.map((h) => (
+                  <div key={h.id} className="p-3.5 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="font-bold text-sm text-foreground leading-snug">{h.productName}</div>
+                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold shrink-0 ${
+                        h.decision === 'accepted'
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : h.decision === 'modified'
+                          ? 'bg-blue-100 text-blue-700'
+                          : 'bg-red-100 text-red-700'
+                      }`}>
+                        {h.decision === 'accepted' ? (isEn ? 'Accepted' : 'Đã chấp nhận') : h.decision === 'modified' ? (isEn ? 'Modified' : 'Đã chỉnh sửa') : (isEn ? 'Rejected' : 'Đã từ chối')}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="text-muted-foreground font-mono">{formatDateTimeVN(h.decidedAt, { isEn })}</span>
+                      <div className="tabular-nums">
+                        <span className="line-through text-muted-foreground mr-1.5">{formatVND(h.oldPrice)}</span>
+                        <span className="font-bold text-blue-600">{formatVND(h.newPrice)}</span>
+                      </div>
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      <span className="font-medium text-foreground">{h.decidedBy === 'Chủ shop' ? (isEn ? 'Store Owner' : 'Chủ shop') : h.decidedBy}</span>
+                      {' · '}
+                      <span>{formatPricingReason(h.reason, isEn)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
                 <thead className="bg-muted/50 border-b border-border text-muted-foreground uppercase tracking-wider font-semibold">
                   <tr>
                     <th className="py-3 px-4 whitespace-nowrap">{isEn ? 'Time' : 'Thời gian'}</th>
@@ -502,6 +535,7 @@ export function PricingPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       ) : (

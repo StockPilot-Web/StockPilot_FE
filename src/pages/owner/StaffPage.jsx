@@ -630,8 +630,125 @@ export function StaffPage() {
             </div>
           </div>
 
-          {/* TABLE */}
-          <div className="overflow-x-auto rounded-xl border border-slate-200/80">
+          {/* MOBILE CARDS (< 768px) */}
+          <div className="md:hidden space-y-2.5">
+            {loading ? (
+              <div className="py-10 text-center text-slate-400 bg-white rounded-xl border border-slate-200/80">
+                <div className="flex items-center justify-center gap-2 text-sm">
+                  <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                  <span>{isEn ? 'Loading staff roster...' : 'Đang tải danh sách nhân viên...'}</span>
+                </div>
+              </div>
+            ) : fetchError && staffList.length === 0 ? (
+              <ErrorState
+                title={isEn ? 'Unable to load staff list' : 'Không thể tải danh sách nhân viên'}
+                message={fetchError}
+                onRetry={fetchStaff}
+                retryLabel={isEn ? 'Retry' : 'Thử lại'}
+              />
+            ) : paginatedStaff.length === 0 ? (
+              <div className="py-10 text-center text-slate-400 bg-white rounded-xl border border-slate-200/80 px-4">
+                <p className="font-bold text-slate-600">{isEn ? 'No staff found' : 'Không tìm thấy nhân viên nào'}</p>
+                <p className="text-xs text-slate-400 mt-1">
+                  {isEn ? 'Try adjusting your search query or filters.' : 'Thử đổi từ khóa tìm kiếm hoặc bỏ bộ lọc.'}
+                </p>
+              </div>
+            ) : (
+              paginatedStaff.map((staff, idx) => {
+                const isSelected = selectedStaff?.id === staff.id;
+                const roleInfo = getRoleBadge(staff.role);
+                const staffIdStr = formatStaffId(staff.id);
+
+                return (
+                  <div
+                    key={staff.id}
+                    onClick={() => handleSelectStaff(staff)}
+                    className={cn(
+                      'rounded-xl border p-3 bg-white space-y-2.5 transition-colors',
+                      isSelected ? 'border-blue-500 bg-blue-50/40 shadow-xs' : 'border-slate-200/80'
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div
+                          className={cn(
+                            'w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-2xs bg-gradient-to-br',
+                            getAvatarGradient(idx)
+                          )}
+                        >
+                          {(staff.fullName || 'NV').slice(0, 2).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-bold text-slate-900 text-sm truncate">{staff.fullName}</div>
+                          <div className="text-xs text-slate-500 truncate">{staff.email}</div>
+                          <div className="text-[11px] text-slate-400 font-mono font-semibold mt-0.5">{staffIdStr}</div>
+                        </div>
+                      </div>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span className={cn('px-2 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap', roleInfo.className)}>
+                          {roleInfo.label}
+                        </span>
+                        {staff.isActive ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            {isEn ? 'Active' : 'Hoạt động'}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                            {isEn ? 'Locked' : 'Tạm khóa'}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                      <div className="flex items-center gap-3 text-xs">
+                        <span>
+                          <span className="text-slate-400">{isEn ? 'Orders:' : 'Đơn:'} </span>
+                          <strong className="text-blue-600 tabular-nums">{staff.completedOrdersCount || 0}</strong>
+                        </span>
+                        <span>
+                          <span className="text-slate-400">{isEn ? 'Sales:' : 'Doanh số:'} </span>
+                          <strong className="text-slate-900 tabular-nums">{formatVND(staff.totalAmountPaid || 0)}</strong>
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          onClick={() => handleSelectStaff(staff)}
+                          className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50"
+                          title={isEn ? 'Edit staff' : 'Sửa thông tin'}
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            handleSelectStaff(staff);
+                            setPanelTab('performance');
+                          }}
+                          className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50"
+                          title={isEn ? 'View performance' : 'Xem hiệu suất'}
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        {staff.role !== 'SHOP_OWNER' && (
+                          <button
+                            onClick={() => setDeletingStaff(staff)}
+                            className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-rose-50"
+                            title={isEn ? 'Delete staff' : 'Xóa nhân viên'}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* TABLE (>= 768px) */}
+          <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-200/80">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50/90 text-slate-500 uppercase tracking-wider text-[10.5px] font-bold border-b border-slate-200 whitespace-nowrap">

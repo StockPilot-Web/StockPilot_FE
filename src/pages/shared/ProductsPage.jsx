@@ -1665,9 +1665,128 @@ export function ProductsPage() {
           ))}
         </div>
       ) : (
-        <div className="pp-table-container">
-          <div style={{ overflowX: "auto" }}>
-            <table className="pp-table">
+        <>
+          {/* Mobile Card List (< 768px) */}
+          <div className="md:hidden space-y-2.5">
+            {filteredProducts.map((prod) => {
+              const badge = getCategoryBadge(prod.category, isEn);
+              const isLow = prod.stock > 0 && prod.stock <= (prod.alertThreshold || 5);
+              const isOut = prod.stock === 0;
+              const imgSrc = getProductImage(prod);
+              const isActiveStatus = prod.status === "active" && prod.isActive !== false;
+              return (
+                <div
+                  key={prod.id}
+                  onClick={() => setSelectedProduct(prod)}
+                  className="bg-white rounded-xl border border-slate-200/90 p-3 shadow-xs space-y-2.5 active:bg-slate-50"
+                >
+                  <div className="flex items-start gap-3">
+                    {imgSrc ? (
+                      <img
+                        src={imgSrc}
+                        alt={prod.name}
+                        className="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setZoomImageProduct(prod);
+                        }}
+                      />
+                    ) : (
+                      <div className="w-14 h-14 rounded-xl bg-slate-100 border border-slate-200 shrink-0 flex items-center justify-center text-xl">
+                        {badge.icon || "📦"}
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="font-bold text-slate-900 text-sm leading-snug line-clamp-2">{prod.name}</div>
+                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                        <span className="text-[11px] font-mono font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                          {prod.sku || "SP"}
+                        </span>
+                        <span
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold"
+                          style={{ background: badge.bg, color: badge.color }}
+                        >
+                          {badge.icon} {badge.label}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+                    <div>
+                      <div className="text-slate-400 text-[11px]">{t('tableSalePrice', 'Giá bán')}</div>
+                      <div className="font-extrabold text-slate-900 text-sm">{formatVND(prod.salePrice)}</div>
+                      {canSeeCost && (
+                        <div className="text-[11px] text-slate-500">
+                          {t('tableCostPrice', 'Giá vốn')}: {formatVND(prod.costPrice)}
+                        </div>
+                      )}
+                    </div>
+                    <div className="text-right">
+                      <div className="text-slate-400 text-[11px]">{t('tableStock', 'Tồn kho')}</div>
+                      <div className={`font-extrabold text-sm ${isOut ? 'text-red-600' : isLow ? 'text-amber-600' : 'text-emerald-600'}`}>
+                        {prod.stock} {prod.unit || t('unitPiece', 'Cái')}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      onClick={async () => {
+                        try {
+                          await toggleProductStatus(prod.id);
+                        } catch (err) {
+                          toast({
+                            type: "error",
+                            title: isEn ? "Status update failed" : "Cập nhật trạng thái thất bại",
+                            message: err?.response?.data?.error?.message || err?.message || (isEn ? "Could not update status." : "Không thể cập nhật trạng thái sản phẩm."),
+                          });
+                        }
+                      }}
+                      className={`px-2.5 py-1 rounded-full text-xs font-bold border ${
+                        isActiveStatus
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-slate-100 text-slate-600 border-slate-200'
+                      }`}
+                    >
+                      {isActiveStatus ? (isEn ? 'Selling' : t('statusSelling', 'Đang bán')) : (isEn ? 'Inactive' : 'Ngưng bán')}
+                    </button>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        className="pp-tbl-btn zoom"
+                        onClick={() => setZoomImageProduct(prod)}
+                        title={t('zoomImage', 'Phóng to ảnh')}
+                      >
+                        <Eye style={{ width: 15, height: 15 }} />
+                      </button>
+                      <button
+                        className="pp-tbl-btn edit"
+                        onClick={() => handleOpenEdit(prod)}
+                        title={t('edit', 'Sửa')}
+                      >
+                        <Pencil style={{ width: 15, height: 15 }} />
+                      </button>
+                      {canDelete && prod.status !== 'inactive' && prod.isActive !== false && (
+                        <button
+                          className="pp-tbl-btn trash"
+                          onClick={() => setDeleteConfirmId(prod.id)}
+                          title={t('delete', 'Xóa')}
+                        >
+                          <Trash2 style={{ width: 15, height: 15 }} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table (>= 768px) */}
+          <div className="pp-table-container hidden md:block">
+            <div style={{ overflowX: "auto" }}>
+              <table className="pp-table">
               <thead>
                 <tr>
                   <th style={{ textAlign: "left" }}>{t('tableProduct', 'Sản phẩm')}</th>
@@ -1805,6 +1924,7 @@ export function ProductsPage() {
             </table>
           </div>
         </div>
+        </>
       )}
 
       {/* ─── Lightbox Zoom Modal (Hình cái mắt để phóng to ảnh để xem) ─── */}
