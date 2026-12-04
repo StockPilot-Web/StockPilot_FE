@@ -917,8 +917,10 @@ export function PosPage() {
 
   const broadcastOrderChange = () => {
     if (typeof window === 'undefined') return;
+    // Refresh this grid directly; the channel message reaches the sidebar and other tabs. The old
+    // extra window event made same-tab listeners (sidebar badges) reload twice per sale.
+    loadProducts({ force: true });
     try {
-      window.dispatchEvent(new CustomEvent('stockpilot_product_updated'));
       const bc = new BroadcastChannel('stockpilot_channel');
       bc.postMessage({ type: 'ORDERS_UPDATED' });
       bc.close();

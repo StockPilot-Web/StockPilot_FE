@@ -1,5 +1,5 @@
 import { useMemo, useEffect, useState, useCallback } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Package, ShoppingCart, ShoppingBag, Boxes, TrendingUp,
   AlertTriangle, Tag, Settings, Users, FileText, ChevronLeft,
@@ -61,8 +61,7 @@ function getRoleIcon(role) {
 
 export function Sidebar() {
   const location = useLocation();
-  const navigate = useNavigate();
-  const { user, clearUser } = useAuthStore();
+  const { user, logout } = useAuthStore();
   const { sidebarCollapsed, toggleSidebar, sidebarMobileOpen, setSidebarMobileOpen } = useUIStore();
   const { t, language } = useTranslation();
   const { getOpenCount, fetchAlerts } = useAlertsStore();
@@ -148,9 +147,11 @@ export function Sidebar() {
     return t('administrator', 'Quản trị viên hệ thống');
   };
 
-  const handleLogout = () => {
-    clearUser();
-    navigate('/login');
+  const handleLogout = async () => {
+    // Same path as the topbar: revoke the refresh token on the server, then reload fully so no
+    // store keeps the previous account's data.
+    await logout();
+    window.location.assign('/login');
   };
 
   const isAdmin = currentRole === 'admin';

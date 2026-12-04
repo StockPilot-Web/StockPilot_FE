@@ -144,12 +144,17 @@ export function normalizeProduct(p) {
 
 export function broadcastProductChange(action, data) {
   if (typeof window === 'undefined') return;
+  // BroadcastChannel also reaches the listeners in this same tab, so also firing the window event
+  // made every listener reload twice. The window event is only the fallback for old browsers.
   try {
-    window.dispatchEvent(new CustomEvent('stockpilot_product_updated', { detail: { action, data } }));
     const bc = new BroadcastChannel('stockpilot_channel');
     bc.postMessage({ type: 'PRODUCTS_UPDATED', action, data });
     bc.close();
-  } catch  {}
+  } catch {
+    try {
+      window.dispatchEvent(new CustomEvent('stockpilot_product_updated', { detail: { action, data } }));
+    } catch {}
+  }
 }
 
 export const useProductStore = create((set, get) => ({
