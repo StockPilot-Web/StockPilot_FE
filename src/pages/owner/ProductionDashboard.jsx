@@ -153,6 +153,10 @@ export function ProductionDashboard() {
       if (cached) {
         setMetrics(cached);
         setLoadingMetrics(false);
+      } else {
+        // Never show another period's numbers under this period's label while loading.
+        setMetrics(null);
+        setLoadingMetrics(true);
       }
       const data = await apiGetAnalyticsSummary(params);
       if (requestId !== metricsRequestRef.current) return false;

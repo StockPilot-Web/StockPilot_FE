@@ -186,7 +186,14 @@ export function parseNumber(value) {
 
 /** Date của Excel, "dd/MM/yyyy[ HH:mm[:ss]]" (kiểu KiotViet) hoặc ISO → Date. */
 export function parseDate(value) {
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? undefined : value;
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return undefined;
+    // read-excel-file returns the cell's wall-clock time as UTC; the cell is Vietnam time (UTC+7).
+    return new Date(Date.UTC(
+      value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate(),
+      value.getUTCHours() - 7, value.getUTCMinutes(), value.getUTCSeconds()
+    ));
+  }
   if (value === undefined || value === null) return undefined;
   const s = String(value).trim();
   const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);

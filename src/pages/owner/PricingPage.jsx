@@ -126,8 +126,22 @@ export function PricingPage() {
     });
   }, [recommendations, activeTab, selectedAction, searchQuery]);
 
-  const errorText = (err) =>
-    err?.response?.data?.error?.message || (isEn ? 'Could not reach the server. Please try again.' : 'Không kết nối được máy chủ. Vui lòng thử lại.');
+  // Server codes → readable text (the API keeps stable codes for other clients and tests).
+  const PRICING_ERRORS = {
+    STALE_PRICING_RECOMMENDATION: ['The selling price changed since this suggestion. Recalculate first.', 'Giá bán đã thay đổi sau khi có đề xuất này. Hãy bấm tính lại trước.'],
+    STALE_PRICING_RECOMMENDATION_COST_CHANGED: ['The cost price changed since this suggestion. Recalculate first.', 'Giá vốn đã thay đổi sau khi có đề xuất này. Hãy bấm tính lại trước.'],
+    PRICING_RECOMMENDATION_EXPIRED: ['This suggestion has expired. Recalculate to get a new one.', 'Đề xuất đã hết hạn. Hãy tính lại để có đề xuất mới.'],
+    PRICING_RECOMMENDATION_BELOW_FLOOR: ['The suggested price is below the minimum price for your margin.', 'Giá đề xuất thấp hơn giá sàn theo biên lãi tối thiểu.'],
+  };
+  const errorText = (err) => {
+    const msg = err?.response?.data?.error?.message;
+    if (!msg) return isEn ? 'Could not reach the server. Please try again.' : 'Không kết nối được máy chủ. Vui lòng thử lại.';
+    if (PRICING_ERRORS[msg]) return PRICING_ERRORS[msg][isEn ? 0 : 1];
+    if (msg.startsWith('Pricing recommendation is already')) {
+      return isEn ? 'This suggestion was already handled. Refresh the list.' : 'Đề xuất này đã được xử lý trước đó. Hãy tải lại danh sách.';
+    }
+    return msg;
+  };
 
   const handleAccept = async (item) => {
     try {
