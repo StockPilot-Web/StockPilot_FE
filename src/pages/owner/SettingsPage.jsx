@@ -380,8 +380,12 @@ export function SettingsPage() {
     }
   }, [user]);
 
+  // Saving sends all six fields: only allow it once the store's saved values are loaded,
+  // otherwise a failed load would overwrite them with the defaults shown on screen.
+  const [engineLoaded, setEngineLoaded] = useState(false);
   useEffect(() => {
     apiGetDecisionConfig().then(cfg => {
+      setEngineLoaded(true);
       if (!cfg) return;
       setSalesWindow(cfg.leadTimeDays ?? 7);
       setMinDOI(cfg.safetyDays ?? 3);
@@ -389,7 +393,14 @@ export function SettingsPage() {
       setSlowDays(cfg.slowMovingDays ?? 60);
       setMinMargin(cfg.minimumMarginPct != null ? Math.round(cfg.minimumMarginPct * 100) : 20);
       setMaxPriceChange(cfg.maxMarkdownPct != null ? Math.round(cfg.maxMarkdownPct * 100) : 30);
-    }).catch(() => {});
+      setEngineDirty(false);
+    }).catch((err) => {
+      toast({
+        title: isEn ? 'Could not load engine parameters' : 'Không tải được tham số Decision Engine',
+        description: err?.response?.data?.error?.message || (isEn ? 'Reload the page before saving.' : 'Vui lòng tải lại trang trước khi lưu.'),
+        type: 'error',
+      });
+    });
   }, []);
 
   useEffect(() => {
@@ -531,7 +542,7 @@ export function SettingsPage() {
         maxMarkdownPct: maxPriceChange / 100,
       });
       setEngineDirty(false);
-      toast({ title: isEn ? 'Engine Parameters Saved' : 'Đã lưu tham số', description: isEn ? 'Decision engine settings updated and synchronized.' : 'Cấu hình AI Decision Engine đã được cập nhật và đồng bộ.', type: 'success' });
+      toast({ title: isEn ? 'Engine Parameters Saved' : 'Đã lưu tham số', description: isEn ? 'Alerts and price suggestions will be recalculated in a moment.' : 'Cảnh báo và gợi ý giá sẽ được tính lại trong giây lát.', type: 'success' });
     } catch (err) {
       toast({ title: isEn ? 'Save Failed' : 'Lỗi lưu tham số', description: err?.response?.data?.error?.message || (isEn ? 'Could not save parameters.' : 'Không thể lưu tham số.'), type: 'error' });
     } finally {
@@ -755,21 +766,21 @@ export function SettingsPage() {
                     onChange={eChange(setSalesWindow)}
                   />
                   <SliderField
-                    label={isEn ? "Stockout Alert Threshold (Min DOI)" : "Ngưỡng cảnh báo hết hàng (Min DOI)"}
+                    label={isEn ? "Safety stock days" : "Số ngày tồn kho dự phòng"}
                     value={minDOI}
                     min={1}
                     max={10}
                     unit={isEn ? " days" : " ngày"}
-                    desc={isEn ? "Trigger alert when remaining days of inventory ≤ this value." : "Kích hoạt cảnh báo khi số ngày tồn kho còn lại ≤ giá trị này."}
+                    desc={isEn ? "Extra cover on top of the lead time. Stock covering less than (lead time + these days) raises the stockout risk." : "Dự phòng thêm ngoài thời gian giao hàng. Tồn kho đủ bán ít hơn (thời gian giao hàng + số ngày này) thì rủi ro hết hàng tăng."}
                     onChange={eChange(setMinDOI)}
                   />
                   <SliderField
-                    label={isEn ? "Overstock Alert Threshold (Max DOI)" : "Ngưỡng cảnh báo tồn quá nhiều (Overstock)"}
+                    label={isEn ? "Target days of stock" : "Số ngày tồn kho mục tiêu"}
                     value={maxDOI}
                     min={20}
                     max={90}
                     unit={isEn ? " days" : " ngày"}
-                    desc={isEn ? "Trigger tied capital alert when stock exceeds this threshold." : "Kích hoạt cảnh báo ứ đọng khi tồn kho vượt quá mức này."}
+                    desc={isEn ? "Reorder quantities aim for this many days of sales; stock covering more days starts to count as overstock (markdown above 1.5×)." : "Lượng nhập gợi ý nhắm đủ bán số ngày này; tồn kho vượt mức này bắt đầu tính là ứ đọng (gợi ý giảm giá khi vượt 1,5 lần)."}
                     onChange={eChange(setMaxDOI)}
                   />
                   <SliderField
@@ -791,23 +802,23 @@ export function SettingsPage() {
                     onChange={eChange(setMinMargin)}
                   />
                   <SliderField
-                    label={isEn ? "Max Price Adjustment Magnitude" : "Biên độ biến động giá tối đa mỗi lần gợi ý"}
+                    label={isEn ? "Maximum markdown per suggestion" : "Mức giảm giá tối đa mỗi lần gợi ý"}
                     value={maxPriceChange}
                     min={5}
                     max={30}
                     unit="%"
-                    desc={isEn ? "Limit price changes per suggestion to avoid consumer price shock." : "Giới hạn tăng/giảm tối đa để tránh gây sốc tâm lý người tiêu dùng."}
+                    desc={isEn ? "Largest price cut one suggestion may propose, to avoid price shock." : "Mức giảm giá lớn nhất một lần gợi ý được đề xuất, tránh gây sốc giá."}
                     onChange={eChange(setMaxPriceChange)}
                   />
                 </div>
                 <div style={{ marginTop: 22, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {[
                     { l: isEn ? 'Lead time' : 'Giao hàng', v: `${salesWindow} ${isEn ? 'days' : 'ngày'}` },
-                    { l: 'Min DOI', v: `${minDOI} ${isEn ? 'days' : 'ngày'}` },
-                    { l: 'Max DOI', v: `${maxDOI} ${isEn ? 'days' : 'ngày'}` },
-                    { l: 'Slow', v: `${slowDays} ${isEn ? 'days' : 'ngày'}` },
-                    { l: 'Min Margin', v: `${minMargin}%` },
-                    { l: 'Max ΔPrice', v: `±${maxPriceChange}%` },
+                    { l: isEn ? 'Safety' : 'Dự phòng', v: `${minDOI} ${isEn ? 'days' : 'ngày'}` },
+                    { l: isEn ? 'Target stock' : 'Tồn mục tiêu', v: `${maxDOI} ${isEn ? 'days' : 'ngày'}` },
+                    { l: isEn ? 'Slow' : 'Bán chậm', v: `${slowDays} ${isEn ? 'days' : 'ngày'}` },
+                    { l: isEn ? 'Min margin' : 'Lãi tối thiểu', v: `${minMargin}%` },
+                    { l: isEn ? 'Max markdown' : 'Giảm tối đa', v: `${maxPriceChange}%` },
                   ].map(ch => (
                     <span key={ch.l} style={{ padding: '4px 12px', borderRadius: 99, fontSize: 11, fontWeight: 800, background: '#eff6ff', color: '#0369a1', border: '1px solid #bae6fd' }}>
                       {ch.l}: {ch.v}
@@ -815,7 +826,7 @@ export function SettingsPage() {
                   ))}
                 </div>
                 <div style={{ marginTop: 22, paddingTop: 18, borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'flex-end' }}>
-                  <button type="submit" className="st-btn-primary" disabled={saving || !engineDirty}>
+                  <button type="submit" className="st-btn-primary" disabled={saving || !engineDirty || !engineLoaded}>
                     {saving ? <Loader2 size={14} className="st-spinning" /> : <Save size={14} />} {isEn ? 'Save Engine Parameters' : 'Lưu cấu hình tham số'}
                   </button>
                 </div>
