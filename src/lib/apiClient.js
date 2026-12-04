@@ -96,6 +96,25 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // Server overloaded (503 SERVER_BUSY): nothing was saved, so retry reads and requests that carry
+    // an Idempotency-Key (same key → never a duplicate order), at most twice after Retry-After.
+    const headers = originalRequest.headers || {};
+    const hasIdempotencyKey = Boolean(
+      (typeof headers.get === 'function' && headers.get('Idempotency-Key')) || headers['Idempotency-Key']
+    );
+    const isRead = (originalRequest.method || 'get').toLowerCase() === 'get';
+    if (
+      error.response?.status === 503 &&
+      error.response?.data?.error?.code === 'SERVER_BUSY' &&
+      (isRead || hasIdempotencyKey) &&
+      (originalRequest._busyRetries || 0) < 2
+    ) {
+      originalRequest._busyRetries = (originalRequest._busyRetries || 0) + 1;
+      const waitSec = Math.min(5, Number(error.response.headers?.['retry-after']) || 2);
+      await new Promise((resolve) => setTimeout(resolve, waitSec * 1000 + Math.random() * 500));
+      return apiClient(originalRequest);
+    }
+
     const isAuthEndpoint =
       originalRequest.url?.includes('/auth/login') ||
       originalRequest.url?.includes('/auth/register') ||
