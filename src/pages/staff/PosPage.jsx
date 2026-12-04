@@ -1779,7 +1779,7 @@ export function PosPage() {
               <p className="text-xs text-slate-400 mt-1">Thử tìm theo từ khóa hoặc danh mục khác.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-2.5">
               {paginatedProducts.map((p) => {
                 const stockItem = p.stockItems?.[0] || {};
                 const price = Number(stockItem.sellingPrice || p.sellingPrice || 0);
@@ -1806,7 +1806,7 @@ export function PosPage() {
                       }
                       addItemToCart(p);
                     }}
-                    className={`relative p-2.5 sm:p-2 rounded-xl border text-left flex flex-row items-center gap-3 sm:gap-2.5 transition-all group min-h-11 ${
+                    className={`relative w-full min-w-0 p-2.5 sm:p-2 rounded-xl border text-left flex flex-row items-center gap-2.5 sm:gap-2 transition-all group min-h-11 ${
                       isOutOfStock
                         ? 'bg-slate-50/80 border-slate-200 opacity-80 cursor-not-allowed select-none'
                         : inCart
@@ -1822,7 +1822,7 @@ export function PosPage() {
                     )}
 
                     {/* Product Image */}
-                    <div className="relative w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-lg overflow-hidden bg-white border border-slate-100 p-0.5 flex items-center justify-center">
+                    <div className="relative w-12 h-12 sm:w-12 sm:h-12 2xl:w-14 2xl:h-14 shrink-0 rounded-lg overflow-hidden bg-white border border-slate-100 p-0.5 flex items-center justify-center">
                       {imgUrl && (
                         <img
                           src={imgUrl}
@@ -1831,7 +1831,7 @@ export function PosPage() {
                           onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.nextElementSibling?.classList.remove('hidden'); }}
                         />
                       )}
-                      <Package aria-hidden className={`w-7 h-7 text-slate-300 ${imgUrl ? 'hidden' : ''}`} />
+                      <Package aria-hidden className={`w-6 h-6 text-slate-300 ${imgUrl ? 'hidden' : ''}`} />
                       {isOutOfStock && (
                         <div className="absolute bottom-0 inset-x-0 bg-red-600/90 py-0.5 flex items-center justify-center z-10">
                           <span className="text-white text-[8px] font-bold tracking-tight uppercase text-center leading-none">
@@ -1842,8 +1842,8 @@ export function PosPage() {
                     </div>
 
                     {/* Product Info */}
-                    <div className="flex-1 min-w-0 flex flex-col justify-center w-full">
-                      <div className="flex items-center gap-1.5 mb-1 sm:mb-0.5">
+                    <div className="flex-1 min-w-0 overflow-hidden flex flex-col justify-center">
+                      <div className="flex items-center gap-1.5 mb-1 sm:mb-0.5 min-w-0">
                         <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded border leading-tight truncate max-w-full ${
                           isOutOfStock
                             ? 'text-slate-400 bg-slate-100 border-slate-200'
@@ -1859,13 +1859,17 @@ export function PosPage() {
                       }`}>
                         {p.name}
                       </p>
-                      <div className="flex items-center justify-between gap-1 mt-1">
-                        <p className={`text-xs sm:text-[13px] font-bold ${
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-1.5 gap-y-0.5 mt-1 min-w-0">
+                        <p className={`text-xs sm:text-[13px] font-bold leading-tight truncate max-w-full tabular-nums ${
                           isOutOfStock ? 'text-slate-400' : 'text-blue-600'
                         }`}>
                           {Number(price).toLocaleString('vi-VN')}
                         </p>
-                        <span className={`text-[10px] shrink-0 ${isOutOfStock ? 'text-red-500 font-bold' : 'text-slate-400 font-medium'}`}>
+                        <span
+                          className={`text-[10px] leading-tight whitespace-nowrap ${
+                            isOutOfStock ? 'text-red-500 font-bold' : 'text-slate-400 font-medium'
+                          }`}
+                        >
                           {isEn ? `Stock: ${Math.max(0, stock)}` : `Còn: ${Math.max(0, stock)}`}
                         </span>
                       </div>
