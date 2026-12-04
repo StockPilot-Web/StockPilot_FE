@@ -163,28 +163,17 @@ export function ProductionDashboard() {
     }
   }, [customFilterMode, selectedCustomDate, selectedCustomMonth]);
 
-  const handleTimeRangeChange = (rangeId) => {
-    setTimeRange(rangeId);
-    if (rangeId === 'custom') {
-      fetchMetrics('custom', customFilterMode, selectedCustomDate, selectedCustomMonth);
-    } else {
-      fetchMetrics(rangeId);
-    }
-  };
-
-  const handleCustomModeChange = (mode) => {
-    setCustomFilterMode(mode);
-    fetchMetrics('custom', mode, selectedCustomDate, selectedCustomMonth);
-  };
-
+  // Handlers only change the filter; the effect below fetches once per change (fetchMetrics
+  // depends on the custom mode/day/month, timeRange is an effect dependency).
+  const handleTimeRangeChange = (rangeId) => setTimeRange(rangeId);
+  const handleCustomModeChange = (mode) => setCustomFilterMode(mode);
   const handleCustomDateChange = (dateStr) => {
+    setCustomFilterMode('day');
     setSelectedCustomDate(dateStr);
-    fetchMetrics('custom', 'day', dateStr, selectedCustomMonth);
   };
-
   const handleCustomMonthChange = (monthStr) => {
+    setCustomFilterMode('month');
     setSelectedCustomMonth(monthStr);
-    fetchMetrics('custom', 'month', selectedCustomDate, monthStr);
   };
 
   useEffect(() => {
