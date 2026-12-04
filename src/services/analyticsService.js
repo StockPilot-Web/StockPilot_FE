@@ -105,9 +105,18 @@ export async function apiGetAssistantOverview() {
   return data.data;
 }
 
-export async function apiChatWithAssistant(question, stockItemId = null) {
-  const body = stockItemId ? { question, stockItemId } : { question };
+export async function apiChatWithAssistant(question, stockItemId = null, conversationId = null) {
+  const body = {
+    question,
+    ...(stockItemId ? { stockItemId } : {}),
+    ...(conversationId ? { conversationId } : {}),
+  };
   const { data } = await apiClient.post('/assistant/chat', body);
+  return data.data;
+}
+
+export async function apiDeleteAssistantConversation(conversationId) {
+  const { data } = await apiClient.delete(`/assistant/conversations/${encodeURIComponent(conversationId)}`);
   return data.data;
 }
 

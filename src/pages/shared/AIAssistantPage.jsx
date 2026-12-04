@@ -10,7 +10,7 @@ import {
 import { useProductStore } from '../../components/store/productStore';
 import { useAuthStore } from '../../store/authStore';
 import { isStaff } from '../../config/permissions.config';
-import { useAssistantChat, CURRENT_SESSION_ID } from '../../features/assistant/useAssistantChat';
+import { useAssistantChat } from '../../features/assistant/useAssistantChat';
 import { useStickToBottom } from '../../features/assistant/useStickToBottom';
 import { useTranslation } from '../../i18n/useTranslation';
 import { AISuggestionsPanel } from '../../components/assistant/AISuggestionsPanel';
@@ -299,7 +299,7 @@ export function AIAssistantPage() {
   const copyTimerRef = useRef(null);
 
   const {
-    sessions, activeSession, setActiveId, send, newChat, deleteChat,
+    sessions, activeSession, setActiveId, send, newChat, deleteChat, isDeletingSessionId,
     isSending, sendingSessionId, isHistoryLoading, isHistoryFetching, historyError, refetchHistory,
   } = useAssistantChat({ isEn });
 
@@ -479,9 +479,11 @@ export function AIAssistantPage() {
     e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`;
   };
 
-  const filteredChats = sessions.filter((c) =>
-    c.title.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredChats = sessions.filter((c) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return c.title.toLowerCase().includes(q) || c.turns.some((t) => t.question.toLowerCase().includes(q));
+  });
 
   const quickPrompts = staffMode ? [
     {
@@ -671,11 +673,12 @@ export function AIAssistantPage() {
                 <MessageSquare className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'}`} />
                 <span className="flex-1 truncate text-left">{chat.title}</span>
 
-                {!chat.persisted && (
+                {(chat.persisted || !chat.untitled || sessions.length > 1) && (
                   <button
                     type="button"
+                    disabled={isDeletingSessionId === chat.id}
                     onClick={(e) => handleDeleteChat(e, chat.id)}
-                    className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
+                    className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-40 transition-all cursor-pointer"
                     title={isEn ? "Delete this chat" : "Xóa đoạn chat này"}
                     aria-label={isEn ? `Delete chat ${chat.title}` : `Xóa đoạn chat ${chat.title}`}
                   >
@@ -779,7 +782,7 @@ export function AIAssistantPage() {
               </div>
             )}
 
-            {historyError && activeChatId === CURRENT_SESSION_ID && (
+            {historyError && (
               <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
                 <span>{historyError}</span>
                 <button type="button" onClick={() => refetchHistory()} className="font-semibold underline cursor-pointer">

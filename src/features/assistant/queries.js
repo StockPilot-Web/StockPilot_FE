@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '../../components/store/authStore';
 import { apiGetAssistantHistory, apiGetAssistantSuggestions } from '../../services/analyticsService';
 
-export const HISTORY_LIMIT = 40;
+export const HISTORY_LIMIT = 120;
 
 // Khóa cache gắn với user + cửa hàng: dữ liệu chat chủ shop có thể chứa giá vốn/lợi nhuận.
 export const assistantKeys = {
@@ -25,6 +25,7 @@ export function useAssistantScope() {
  */
 const toTurn = (row) => ({
   id: `h-${row.id}`,
+  conversationId: row.conversationId ?? null,
   question: row.questionText || '',
   answer: row.responseText ?? null,
   source: row.source,
