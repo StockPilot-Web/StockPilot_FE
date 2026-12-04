@@ -3,8 +3,12 @@ import { useEffect, Component, lazy, Suspense } from 'react';
 import { useAuthStore } from './components/store/authStore';
 import { ToastContainer } from './components/common/Toast';
 
-const lazyPage = (loader, exportName) =>
-  lazy(() => loader().then((m) => ({ default: m[exportName] })));
+// Every lazy page's loader, so the app can download them in the background after login.
+const pageLoaders = [];
+const lazyPage = (loader, exportName) => {
+  pageLoaders.push(loader);
+  return lazy(() => loader().then((m) => ({ default: m[exportName] })));
+};
 
 // Auth & Shared Pages
 const MainLayout = lazyPage(() => import('./components/layout/MainLayout'), 'MainLayout');
@@ -155,6 +159,19 @@ export default function App() {
       });
     }
   }, [token, fetchMe]);
+
+  // After login, fetch every page's code while the browser is idle: switching pages then renders
+  // at once instead of waiting for a chunk (and flashing a loader).
+  useEffect(() => {
+    if (!token) return undefined;
+    const prefetch = () => pageLoaders.forEach((load) => load().catch(() => {}));
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(prefetch, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(prefetch, 2000);
+    return () => clearTimeout(id);
+  }, [token]);
 
   return (
     <ErrorBoundary>

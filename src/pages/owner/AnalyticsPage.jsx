@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   TrendingUp, DollarSign, ShoppingBag, ShoppingCart,
   Download, BarChart3,
@@ -12,6 +12,7 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { formatCategoryName } from '../../components/store/productStore';
 import { formatVND } from '../../utils/formatters';
 import { ErrorState } from '../../components/common/StandardUI';
+import { useAuthStore } from '../../components/store/authStore';
 
 function formatTag(tag, isEn) {
   if (!tag || !isEn) return tag || '';
@@ -62,23 +63,36 @@ function rangeLabelOf(range, isEn) {
   return t ? (isEn ? t.labelEn : t.labelVi) : range;
 }
 
+// Last report per store + period for this browser tab: returning to the page, the tab or a period
+// shows it at once while fresh numbers load in the background (no full-page spinner flash).
+const analyticsCache = new Map();
+
 export function AnalyticsPage() {
   const { toast } = useToast();
   const { language } = useTranslation();
   const isEn = language === 'en';
 
+  const storeId = useAuthStore((s) => s.user?.storeId);
   const [timeRange, setTimeRange] = useState('30d');
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(() => analyticsCache.get(`${storeId}|30d`) ?? null);
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState(null);
+  const requestRef = useRef(0);
 
   const fetchAnalytics = async (selectedRange = timeRange) => {
+    const requestId = ++requestRef.current;
+    const key = `${storeId}|${selectedRange}`;
+    // Cached → show it now; not cached → clear so another period's numbers never show under this label.
+    setData(analyticsCache.get(key) ?? null);
     setIsLoading(true);
     setFetchError(null);
     try {
       const summary = await apiGetAnalyticsSummary(rangeToParams(selectedRange));
+      if (requestId !== requestRef.current) return;
+      analyticsCache.set(key, summary);
       setData(summary);
     } catch (err) {
+      if (requestId !== requestRef.current) return;
       console.warn('Lỗi khi tải báo cáo từ database:', err?.message);
       const errMsg = err?.response?.data?.error?.message || (isEn ? 'Database connection error' : 'Không thể kết nối cơ sở dữ liệu');
       setFetchError(errMsg);
@@ -89,7 +103,7 @@ export function AnalyticsPage() {
       });
       setData(null);
     } finally {
-      setIsLoading(false);
+      if (requestId === requestRef.current) setIsLoading(false);
     }
   };
 
@@ -459,7 +473,7 @@ export function AnalyticsPage() {
         </button>
       </div>
 
-      {isLoading ? (
+      {isLoading && !data ? (
         <div className="analytics-card p-16 text-center">
           <Loader2 className="w-8 h-8 text-blue-600 animate-spin mx-auto mb-3" />
           <h3 className="text-base font-bold text-slate-800">

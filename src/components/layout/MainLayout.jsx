@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
@@ -49,7 +50,16 @@ export function MainLayout() {
               : 'p-3 sm:p-5 lg:p-6 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 max-w-[1720px]'
           )}
         >
-          <Outlet />
+          {/* Only the content area waits for a page's code; sidebar and top bar stay put. */}
+          <Suspense
+            fallback={
+              <div className="flex-1 flex items-center justify-center min-h-[40vh]" role="status" aria-label="Đang tải trang">
+                <div className="w-8 h-8 rounded-full border-[3px] border-slate-200 border-t-blue-600 animate-spin" />
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 
