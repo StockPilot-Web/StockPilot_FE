@@ -1349,32 +1349,6 @@ export function PosPage() {
         });
       }
 
-      // The receipt shows what the server actually recorded: a price changed mid-shift may differ
-      // from the cached cart, and the customer must pay the recorded total.
-      const r = res?.receipt;
-      const recordedTotal = r ? Number(r.total) : totalPayable;
-      const recordedItems = r?.items?.length
-        ? r.items.map((i) => ({
-            ...activeTab.items.find((it) => Number(it.stockItemId) === Number(i.stockItemId)),
-            stockItemId: i.stockItemId,
-            name: i.name,
-            sku: i.sku,
-            quantity: i.quantity,
-            price: Number(i.unitPrice),
-            subtotal: Number(i.subtotal),
-          }))
-        : [...activeTab.items];
-      const recordedChange = customerPayNum - recordedTotal;
-      if (recordedTotal !== totalPayable) {
-        toast({
-          type: 'warning',
-          title: isEn ? 'Price changed during the sale' : 'Giá đã thay đổi',
-          message: isEn
-            ? `Recorded total is ${recordedTotal.toLocaleString('vi-VN')} đ (cart showed ${Number(totalPayable).toLocaleString('vi-VN')} đ).`
-            : `Tổng ghi nhận là ${recordedTotal.toLocaleString('vi-VN')} đ (giỏ hiển thị ${Number(totalPayable).toLocaleString('vi-VN')} đ). ${recordedChange < 0 ? `Cần thu thêm ${Math.abs(recordedChange).toLocaleString('vi-VN')} đ.` : ''}`,
-        });
-      }
-
       const receipt = {
         orderNumber: res?.order?.orderNumber || `HD-${Date.now().toString().slice(-6)}`,
         createdAt: new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }),
