@@ -53,6 +53,12 @@ function formatNotificationText(title, desc, isEn) {
     t = t.replace(/(Đề xuất|Gợi ý) giảm giá:/, 'Price Markdown:');
   } else if (t.includes('Gợi ý giá mới')) {
     t = t.replace('Gợi ý giá mới:', 'New Price Suggestion:');
+  } else if (t.includes('Nhu cầu bất thường:')) {
+    t = t.replace('Nhu cầu bất thường:', 'Unusual Demand:');
+  } else if (t.includes('Hàng chậm luân chuyển:')) {
+    t = t.replace('Hàng chậm luân chuyển:', 'Slow-Moving Stock:');
+  } else if (t.includes('Hàng ứ đọng:')) {
+    t = t.replace('Hàng ứ đọng:', 'Dead Stock Alert:');
   } else if (t.includes('Đơn hàng mới')) {
     t = t.replace('Đơn hàng mới:', 'New Order:');
   } else if (t.includes('Hệ thống đồng bộ thành công') || t.includes('Đồng bộ dữ liệu')) {
@@ -68,7 +74,11 @@ function formatNotificationText(title, desc, isEn) {
     d = d.replace(/Sản phẩm (\w+) có mức tồn kho vượt ngưỡng an toàn so với tốc độ tiêu thụ hiện tại\./, 'Product $1 stock exceeds safe threshold relative to sales velocity.');
   } else if (d.includes('AI đề xuất điều chỉnh giá từ') || d.includes('AI đề xuất điều chỉnh')) {
     d = d.replace(/AI đề xuất điều chỉnh (giá )?từ ([\d.]+) đ lên ([\d.]+) đ.*/, 'AI recommends adjusting price from $2 đ to $3 đ to achieve target margin.');
-  } else if (d.includes('Hóa đơn bán lẻ trị giá')) {
+  } else if (d.includes('biến động nhu cầu đột biến')) {
+    d = d.replace(/Sản phẩm ([^\s]+) có biến động nhu cầu đột biến \(Độ lệch chuẩn Z:\s*([^)]+)\)\.?/, 'Product $1 has an unusual demand fluctuation (Z-score: $2).');
+  } else if (d.includes('đủ bán khoảng') && d.includes('mục tiêu')) {
+    d = d.replace(/Sản phẩm ([^\s:]+):\s*đủ bán khoảng ([\d.]+) ngày,\s*gấp ([\d.]+) lần mục tiêu (\d+) ngày\s*\(dư khoảng (\d+) đơn vị\)\.?/, 'Product $1: ~$2 days of stock cover, $3x the $4-day target (~$5 excess units).');
+  } else if (d.includes('Đơn hàng') || d.includes('Hóa đơn bán lẻ trị giá')) {
     d = d.replace(/Hóa đơn bán lẻ trị giá ([\d.]+) đ đã được (thanh toán thành công|lập thành công).*/, 'Retail order of $1 đ was successfully created.');
   } else if (d.includes('Dữ liệu tồn kho và số liệu')) {
     d = 'Inventory stock and business analytics synchronized with live database.';
