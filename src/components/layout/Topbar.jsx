@@ -4,13 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import {
   Menu, Bell, Globe, CheckCheck,
   Store, Warehouse, ShieldCheck, AlertTriangle, Tag, Info, ChevronDown,
-  User, Boxes, LogOut, Settings, HelpCircle, X, Mail, ShoppingBag, Users, Package, LifeBuoy, ArrowRight,
-  Upload, Trash2, Loader2, Camera
+  User, Boxes, LogOut, Settings, HelpCircle, X, Mail, ShoppingBag, Users, Package, LifeBuoy, ArrowRight
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useAuthStore } from '../store/authStore';
 import { apiUpdateMe } from '../../services/authService';
-import { uploadImageToCloudinary } from '../../services/uploadService';
 import { useUIStore } from '../store/uiStore';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useToast } from '../common/Toast';
@@ -92,34 +90,11 @@ export function Topbar() {
   // Modals triggered from User Menu
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [profileName, setProfileName] = useState('');
-  const [profileAvatar, setProfileAvatar] = useState('');
-  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
-  const avatarFileInputRef = useRef(null);
 
   const openAccountModal = () => {
     setProfileName(user?.name || user?.fullName || '');
-    setProfileAvatar(user?.avatarUrl || '');
     setAccountModalOpen(true);
-  };
-
-  const handleAvatarFileSelect = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    setUploadingAvatar(true);
-    try {
-      const uploadedUrl = await uploadImageToCloudinary(file);
-      setProfileAvatar(uploadedUrl);
-    } catch (err) {
-      toast({
-        type: 'error',
-        title: isEn ? 'Upload failed' : 'Tải ảnh thất bại',
-        message: err?.message || (isEn ? 'Could not upload avatar.' : 'Không thể tải ảnh đại diện lên.'),
-      });
-    } finally {
-      setUploadingAvatar(false);
-    }
   };
 
   const saveProfile = async () => {
@@ -128,26 +103,16 @@ export function Topbar() {
       toast({ type: 'warning', title: isEn ? 'Name is too short' : 'Họ tên quá ngắn', message: isEn ? 'Enter at least 2 characters.' : 'Nhập ít nhất 2 ký tự.' });
       return;
     }
-    const nextAvatar = profileAvatar.trim() || null;
-    const prevAvatar = user?.avatarUrl || null;
-    if (fullName === (user?.name || user?.fullName || '') && nextAvatar === prevAvatar) {
+    if (fullName === (user?.name || user?.fullName || '')) {
       setAccountModalOpen(false);
       return;
     }
     setSavingProfile(true);
     try {
-      const updated = await apiUpdateMe({ fullName, avatarUrl: nextAvatar });
-      useAuthStore.setState((state) => ({
-        user: {
-          ...state.user,
-          fullName: updated.fullName,
-          name: updated.fullName,
-          avatarUrl: updated.avatarUrl ?? null,
-        },
-      }));
-      window.dispatchEvent(new Event('stockpilot_profile_updated'));
+      const updated = await apiUpdateMe({ fullName });
+      useAuthStore.setState((state) => ({ user: { ...state.user, fullName: updated.fullName, name: updated.fullName } }));
       setAccountModalOpen(false);
-      toast({ type: 'success', title: isEn ? 'Profile updated' : 'Đã cập nhật hồ sơ', message: isEn ? 'Your profile has been saved.' : 'Đã lưu thông tin và ảnh đại diện.' });
+      toast({ type: 'success', title: isEn ? 'Profile updated' : 'Đã cập nhật hồ sơ', message: isEn ? 'Your name has been saved.' : 'Đã lưu họ tên mới.' });
     } catch (err) {
       toast({ type: 'error', title: isEn ? 'Could not save' : 'Không lưu được', message: err?.response?.data?.error?.message || (isEn ? 'Could not reach the server.' : 'Không kết nối được máy chủ.') });
     } finally {
@@ -479,20 +444,11 @@ export function Topbar() {
           >
             <div
               className={cn(
-                'w-8 h-8 rounded-full text-white font-bold text-xs flex items-center justify-center shadow-xs overflow-hidden shrink-0',
+                'w-8 h-8 rounded-full text-white font-bold text-xs flex items-center justify-center shadow-xs',
                 'bg-blue-600'
               )}
             >
-              {user?.avatarUrl ? (
-                <img
-                  src={user.avatarUrl}
-                  alt={user?.fullName || user?.name || 'Avatar'}
-                  className="w-full h-full object-cover"
-                  onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                />
-              ) : (
-                user?.fullName ? user.fullName.charAt(0).toUpperCase() : user?.name ? user.name.charAt(0) : 'A'
-              )}
+              {user?.fullName ? user.fullName.charAt(0).toUpperCase() : user?.name ? user.name.charAt(0) : 'A'}
             </div>
             <div className="hidden xl:flex flex-col text-left">
               <span className="text-xs font-semibold truncate max-w-28 text-foreground">
@@ -532,20 +488,11 @@ export function Topbar() {
                 <div className="flex items-center gap-3">
                   <div
                     className={cn(
-                      'w-10 h-10 rounded-full text-white font-extrabold text-sm flex items-center justify-center shadow-md shrink-0 overflow-hidden',
+                      'w-10 h-10 rounded-full text-white font-extrabold text-sm flex items-center justify-center shadow-md shrink-0',
                       'bg-blue-600'
                     )}
                   >
-                    {user?.avatarUrl ? (
-                      <img
-                        src={user.avatarUrl}
-                        alt={user?.fullName || user?.name || 'Avatar'}
-                        className="w-full h-full object-cover"
-                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                      />
-                    ) : (
-                      user?.fullName ? user.fullName.charAt(0).toUpperCase() : user?.name ? user.name.charAt(0) : 'A'
-                    )}
+                    {user?.fullName ? user.fullName.charAt(0).toUpperCase() : user?.name ? user.name.charAt(0) : 'A'}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold truncate text-slate-900">
@@ -711,72 +658,6 @@ export function Topbar() {
             </div>
 
             <div className="space-y-3.5 my-4">
-              {/* Ảnh đại diện (trên mục Họ và tên) */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                  {isEn ? 'Profile photo' : 'Ảnh đại diện'}
-                </label>
-                <div className="flex items-center gap-3.5 p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
-                  <button
-                    type="button"
-                    onClick={() => avatarFileInputRef.current?.click()}
-                    disabled={uploadingAvatar}
-                    className="relative w-15 h-15 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-bold text-lg flex items-center justify-center shrink-0 overflow-hidden ring-2 ring-white shadow-sm group cursor-pointer"
-                    title={isEn ? 'Click to choose photo' : 'Bấm để chọn ảnh đại diện'}
-                  >
-                    {profileAvatar ? (
-                      <img
-                        src={profileAvatar}
-                        alt={profileName || 'Avatar'}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span>{(profileName || user?.fullName || 'U').trim().charAt(0).toUpperCase()}</span>
-                    )}
-                    <span className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
-                      {uploadingAvatar ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
-                    </span>
-                  </button>
-
-                  <input
-                    ref={avatarFileInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-                    onChange={handleAvatarFileSelect}
-                    className="hidden"
-                  />
-
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <button
-                        type="button"
-                        disabled={uploadingAvatar}
-                        onClick={() => avatarFileInputRef.current?.click()}
-                        className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 hover:border-blue-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-                      >
-                        {uploadingAvatar ? <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" /> : <Upload className="w-3.5 h-3.5 text-blue-600" />}
-                        <span>{uploadingAvatar ? (isEn ? 'Uploading...' : 'Đang tải lên...') : (isEn ? 'Upload photo' : 'Tải ảnh lên')}</span>
-                      </button>
-
-                      {profileAvatar && (
-                        <button
-                          type="button"
-                          disabled={uploadingAvatar}
-                          onClick={() => setProfileAvatar('')}
-                          className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-rose-600 bg-white hover:bg-rose-50 border border-rose-200 inline-flex items-center gap-1 transition-colors cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>{isEn ? 'Remove' : 'Xóa ảnh'}</span>
-                        </button>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-slate-400 leading-snug">
-                      {isEn ? 'JPG, PNG or WEBP up to 10MB.' : 'Hỗ trợ ảnh JPG, PNG, WEBP tối đa 10MB.'}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">{isEn ? 'Full name' : 'Họ và tên'}</label>
                 <div className="relative">

@@ -954,17 +954,8 @@ export function AIAssistantPage() {
 
                   {/* User Avatar */}
                   {isUser && (
-                    <div className="w-8 h-8 rounded-xl bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs mt-0.5 overflow-hidden">
-                      {user?.avatarUrl ? (
-                        <img
-                          src={user.avatarUrl}
-                          alt={user?.fullName || user?.name || 'Avatar'}
-                          className="w-full h-full object-cover"
-                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                        />
-                      ) : (
-                        (user?.fullName || user?.name || user?.email || 'U').trim().charAt(0).toUpperCase()
-                      )}
+                    <div className="w-8 h-8 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs mt-0.5">
+                      U
                     </div>
                   )}
                 </div>

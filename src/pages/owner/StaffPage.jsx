@@ -1,11 +1,10 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Users, UserPlus, Search, Trash2, CheckCircle2, X, AlertTriangle, Loader2,
   ShoppingBag, DollarSign, Eye, EyeOff, FileSpreadsheet,
-  Trophy, Filter, ChevronLeft, ChevronRight, Check, Shield, Calendar, Upload
+  Trophy, Filter, ChevronLeft, ChevronRight, Check, Shield, Calendar
 } from 'lucide-react';
 import { apiGetStaffList, apiCreateStaff, apiUpdateStaff, apiDeleteStaff } from '../../services/staffService';
-import { uploadImageToCloudinary } from '../../services/uploadService';
 import { useAuthStore } from '../../components/store/authStore';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useToast } from '../../components/common/Toast';
@@ -44,7 +43,6 @@ export function StaffPage() {
   // Edit form state
   const [editName, setEditName] = useState('');
   const [editEmail, setEditEmail] = useState('');
-  const [editAvatar, setEditAvatar] = useState('');
   const [editPassword, setEditPassword] = useState('');
   const [editIsActive, setEditIsActive] = useState(true);
   const [showEditPassword, setShowEditPassword] = useState(false);
@@ -52,13 +50,9 @@ export function StaffPage() {
   // Add form state
   const [addName, setAddName] = useState('');
   const [addEmail, setAddEmail] = useState('');
-  const [addAvatar, setAddAvatar] = useState('');
   const [addPassword, setAddPassword] = useState('');
   const [addIsActive, setAddIsActive] = useState(true);
   const [showAddPassword, setShowAddPassword] = useState(false);
-  const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const editAvatarInputRef = useRef(null);
-  const addAvatarInputRef = useRef(null);
 
   // Delete confirmation modal state
   const [deletingStaff, setDeletingStaff] = useState(null);
@@ -113,7 +107,6 @@ export function StaffPage() {
     if (selectedStaff) {
       setEditName(selectedStaff.fullName || '');
       setEditEmail(selectedStaff.email || '');
-      setEditAvatar(selectedStaff.avatarUrl || '');
       setEditPassword('');
       setEditIsActive(Boolean(selectedStaff.isActive));
       setShowEditPassword(false);
@@ -129,30 +122,11 @@ export function StaffPage() {
   const handleOpenAddMode = () => {
     setAddName('');
     setAddEmail('');
-    setAddAvatar('');
     setAddPassword('');
     setAddIsActive(true);
     setShowAddPassword(false);
     setPanelMode('add');
     setIsPanelOpen(true);
-  };
-
-  const handleStaffAvatarUpload = async (file, target) => {
-    if (!file) return;
-    setUploadingAvatar(true);
-    try {
-      const url = await uploadImageToCloudinary(file);
-      if (target === 'edit') setEditAvatar(url);
-      else setAddAvatar(url);
-    } catch (err) {
-      toast({
-        type: 'error',
-        title: isEn ? 'Upload failed' : 'Tải ảnh thất bại',
-        message: err?.message || (isEn ? 'Could not upload photo.' : 'Không thể tải ảnh lên.'),
-      });
-    } finally {
-      setUploadingAvatar(false);
-    }
   };
 
   const handleClosePanel = () => {
@@ -180,7 +154,6 @@ export function StaffPage() {
         fullName: addName.trim(),
         email: addEmail.trim(),
         password: addPassword,
-        ...(addAvatar.trim() ? { avatarUrl: addAvatar.trim() } : {}),
       });
 
       if (!addIsActive && created?.id) {
@@ -238,7 +211,6 @@ export function StaffPage() {
       const payload = {
         fullName: editName.trim(),
         email: editEmail.trim(),
-        avatarUrl: editAvatar.trim() || null,
         isActive: editIsActive,
       };
 
@@ -254,7 +226,6 @@ export function StaffPage() {
             ...state.user,
             fullName: updated.fullName,
             name: updated.fullName,
-            avatarUrl: updated.avatarUrl ?? null,
           },
         }));
       }
@@ -698,15 +669,11 @@ export function StaffPage() {
                       <div className="flex items-center gap-3 min-w-0">
                         <div
                           className={cn(
-                            'w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-2xs overflow-hidden bg-gradient-to-br',
+                            'w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-2xs bg-gradient-to-br',
                             getAvatarGradient(staff.id)
                           )}
                         >
-                          {staff.avatarUrl ? (
-                            <img src={staff.avatarUrl} alt={staff.fullName} className="w-full h-full object-cover" />
-                          ) : (
-                            getStaffInitials(staff.fullName)
-                          )}
+                          {getStaffInitials(staff.fullName)}
                         </div>
                         <div className="min-w-0">
                           <div className="font-bold text-slate-900 text-sm truncate">{staff.fullName}</div>
@@ -824,15 +791,11 @@ export function StaffPage() {
                           <div className="flex items-center gap-3">
                             <div
                               className={cn(
-                                'w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-[11px] shrink-0 shadow-2xs overflow-hidden bg-gradient-to-br',
+                                'w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-[11px] shrink-0 shadow-2xs bg-gradient-to-br',
                                 getAvatarGradient(staff.id)
                               )}
                             >
-                              {staff.avatarUrl ? (
-                                <img src={staff.avatarUrl} alt={staff.fullName} className="w-full h-full object-cover" />
-                              ) : (
-                                getStaffInitials(staff.fullName)
-                              )}
+                              {getStaffInitials(staff.fullName)}
                             </div>
                             <div className="min-w-0">
                               <span className="font-semibold text-[13px] text-slate-900 block truncate group-hover:text-blue-600 transition-colors">
@@ -997,15 +960,11 @@ export function StaffPage() {
                     <div className="flex items-center gap-3">
                       <div
                         className={cn(
-                          'w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-xs ring-2 ring-white overflow-hidden bg-gradient-to-br',
+                          'w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-xs ring-2 ring-white bg-gradient-to-br',
                           getAvatarGradient(selectedStaff.id)
                         )}
                       >
-                        {(editAvatar || selectedStaff.avatarUrl) ? (
-                          <img src={editAvatar || selectedStaff.avatarUrl} alt={selectedStaff.fullName} className="w-full h-full object-cover" />
-                        ) : (
-                          getStaffInitials(selectedStaff.fullName)
-                        )}
+                        {getStaffInitials(selectedStaff.fullName)}
                       </div>
                       <div className="min-w-0 flex-1">
                         <h4 className="font-bold text-slate-900 text-sm truncate">
@@ -1032,26 +991,6 @@ export function StaffPage() {
                             <span className={cn('w-1.5 h-1.5 rounded-full', selectedStaff.isActive ? 'bg-emerald-500' : 'bg-slate-400')} />
                             {selectedStaff.isActive ? (isEn ? 'Active' : 'Hoạt động') : (isEn ? 'Locked' : 'Tạm khóa')}
                           </span>
-                          <input
-                            ref={editAvatarInputRef}
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              e.target.value = '';
-                              handleStaffAvatarUpload(f, 'edit');
-                            }}
-                            className="hidden"
-                          />
-                          <button
-                            type="button"
-                            disabled={uploadingAvatar}
-                            onClick={() => editAvatarInputRef.current?.click()}
-                            className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 hover:border-blue-200 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 transition-colors"
-                          >
-                            {uploadingAvatar ? <Loader2 className="w-3 h-3 animate-spin text-blue-600" /> : <Upload className="w-3 h-3 text-blue-600" />}
-                            <span>{uploadingAvatar ? (isEn ? 'Uploading...' : 'Đang tải...') : (isEn ? 'Upload' : 'Tải ảnh')}</span>
-                          </button>
                         </div>
                       </div>
                     </div>
@@ -1295,53 +1234,6 @@ export function StaffPage() {
                         ? 'Create a new staff account for POS checkout and inventory operations.'
                         : 'Cấp tài khoản mới cho nhân viên sử dụng màn hình bán hàng POS và quản lý kho.'}
                     </span>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      {isEn ? 'Profile Photo' : 'Ảnh đại diện'}
-                    </label>
-                    <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                      <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0 overflow-hidden bg-gradient-to-br from-blue-600 to-indigo-600">
-                        {addAvatar ? (
-                          <img src={addAvatar} alt={addName || 'Avatar'} className="w-full h-full object-cover" />
-                        ) : (
-                          getStaffInitials(addName || 'NV')
-                        )}
-                      </div>
-                      <input
-                        ref={addAvatarInputRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          e.target.value = '';
-                          handleStaffAvatarUpload(f, 'add');
-                        }}
-                        className="hidden"
-                      />
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <button
-                          type="button"
-                          disabled={uploadingAvatar}
-                          onClick={() => addAvatarInputRef.current?.click()}
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                        >
-                          {uploadingAvatar ? <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" /> : <Upload className="w-3.5 h-3.5 text-blue-600" />}
-                          <span>{uploadingAvatar ? (isEn ? 'Uploading...' : 'Đang tải...') : (isEn ? 'Upload' : 'Tải ảnh')}</span>
-                        </button>
-                        {addAvatar && (
-                          <button
-                            type="button"
-                            disabled={uploadingAvatar}
-                            onClick={() => setAddAvatar('')}
-                            className="px-2 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-white hover:bg-rose-50 border border-rose-200 cursor-pointer"
-                          >
-                            {isEn ? 'Remove' : 'Xóa'}
-                          </button>
-                        )}
-                      </div>
-                    </div>
                   </div>
 
                   <div>

@@ -297,17 +297,8 @@ export function Sidebar() {
               sidebarCollapsed && 'justify-center p-1.5'
             )}
           >
-            <div className="w-7 h-7 rounded-full flex items-center justify-center bg-[#3B82F6] text-white font-medium text-xs shrink-0 overflow-hidden">
-              {user?.avatarUrl ? (
-                <img
-                  src={user.avatarUrl}
-                  alt={user?.fullName || 'Avatar'}
-                  className="w-full h-full object-cover"
-                  onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                />
-              ) : (
-                user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'A'
-              )}
+            <div className="w-7 h-7 rounded-full flex items-center justify-center bg-[#3B82F6] text-white font-medium text-xs shrink-0">
+              {user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'A'}
             </div>
 
             {!sidebarCollapsed && (
