@@ -20,7 +20,7 @@ const TYPE_META = {
   STOCKOUT:       { labelVi: 'Hết hàng',         labelEn: 'Out of Stock',   icon: XCircle,      bg:'#fef2f2', border:'#fecaca', text:'#dc2626' },
   LOW_STOCK:      { labelVi: 'Tồn thấp',         labelEn: 'Low Stock',      icon: TrendingDown, bg:'#fff7ed', border:'#fed7aa', text:'#ea580c' },
   OVERSTOCK:      { labelVi: 'Thừa hàng',        labelEn: 'Overstock',      icon: Boxes,        bg:'#eff6ff', border:'#bfdbfe', text:'#2563eb' },
-  SLOW_MOVING:    { labelVi: 'Bán chậm',         labelEn: 'Slow-Moving',    icon: Archive,      bg:'#faf5ff', border:'#e9d5ff', text:'#7c3aed' },
+  SLOW_MOVING:    { labelVi: 'Bán chậm',         labelEn: 'Slow-Moving',    icon: Archive,      bg:'#eff6ff', border:'#bfdbfe', text:'#2563eb' },
   DEAD_STOCK:     { labelVi: 'Hàng ứ đọng',      labelEn: 'Dead Stock',     icon: Package,      bg:'#f9fafb', border:'#e5e7eb', text:'#4b5563' },
   UNUSUAL_DEMAND: { labelVi: 'Nhu cầu đột biến', labelEn: 'Unusual Demand', icon: Zap,          bg:'#fffbeb', border:'#fde68a', text:'#d97706' },
 };
@@ -294,74 +294,101 @@ function AlertCard({ alert, onView, isEn }) {
   const rs = Number(alert.riskScore || 0);
   const status = (alert.status || '').toUpperCase();
 
-  const displayTitle = cleanAlertText(alert.title, isEn) || (meta.label + ' — ' + (alert.stockItem?.name || (isEn ? 'SKU: ' : 'Mã SP: ') + alert.stockItem?.sku));
+  const productName = alert.stockItem?.name?.trim();
+  const skuCode = alert.stockItem?.sku?.trim();
+  const rawTitle = cleanAlertText(alert.title, isEn);
+  const displayTitle = productName
+    ? `${productName}`
+    : (rawTitle || `${meta.label}${skuCode ? ` — ${skuCode}` : ''}`);
   const displayMsg = cleanAlertText(alert.message, isEn);
+
+  const sevColor = sevCfg.accentBar || sevCfg.cardText || '#2563eb';
+  const barColor = sevColor;
+  const barWidth = rs > 0 ? Math.min(100, Math.max(8, rs)) : 35;
 
   return (
     <div
+      onClick={() => onView(alert)}
       style={{
-        borderRadius: 16,
-        border: '1px solid ' + sevCfg.cardBorder,
-        background: '#ffffff',
-        position: 'relative',
-        overflow: 'hidden',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-        transition: 'all .2s',
+        borderLeftColor: meta.text,
       }}
-      className="hover:shadow-md group"
+      className="bg-white rounded-2xl border border-slate-200/90 border-l-4 px-4 py-3.5 sm:px-5 sm:py-4 shadow-2xs hover:shadow-md hover:border-slate-300 transition-all cursor-pointer group"
     >
-      {/* accent bar */}
-      <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, background: sevCfg.accentBar, borderRadius: '16px 0 0 16px' }} />
-      <div style={{ paddingLeft: 20, paddingRight: 16, paddingTop: 14, paddingBottom: 14 }} className="flex flex-col lg:flex-row lg:items-center gap-4">
-        {/* left */}
-        <div className="flex items-start gap-3 flex-1 min-w-0">
-          <div style={{ width: 40, height: 40, borderRadius: 12, background: meta.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 2 }}>
-            <Icon style={{ width: 20, height: 20, color: meta.text }} />
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_220px_auto] lg:items-center gap-3.5 lg:gap-5">
+        {/* Left: Icon + Badges + Product Title + Message */}
+        <div className="flex items-start gap-3.5 min-w-0">
+          <div
+            style={{ background: meta.bg, border: `1px solid ${meta.border}` }}
+            className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
+          >
+            <Icon style={{ width: 19, height: 19, color: meta.text }} />
           </div>
-          <div className="flex-1 min-w-0">
-            {/* badges */}
-            <div className="flex flex-wrap items-center gap-1.5" style={{ marginBottom: 6 }}>
-              <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 20, background: meta.bg, border: '1px solid ' + meta.border, color: meta.text }}>
+
+          <div className="flex-1 min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                style={{ background: meta.bg, border: `1px solid ${meta.border}`, color: meta.text }}
+                className="text-[11px] font-bold px-2.5 py-0.5 rounded-full leading-tight"
+              >
                 {meta.label}
               </span>
-            </div>
-            {/* title */}
-            <h4 className="text-sm font-bold line-clamp-1 group-hover:text-blue-600 transition-colors" style={{ color: '#0f172a', marginBottom: 2 }}>
-              {displayTitle}
-            </h4>
-            {/* message */}
-            <p className="line-clamp-2" style={{ fontSize: 12, color: '#64748b', lineHeight: 1.5 }}>{displayMsg}</p>
-            {/* meta row */}
-            <div className="flex flex-wrap items-center gap-2" style={{ marginTop: 6, fontSize: 11, color: '#64748b' }}>
-              {alert.stockItem?.sku && (
-                <span style={{ fontFamily: 'monospace', background: '#f1f5f9', color: '#334155', padding: '1px 6px', borderRadius: 6 }}>
-                  {isEn ? 'SKU: ' : 'Mã SP: '}{alert.stockItem.sku}
+              {skuCode && (
+                <span className="text-[11px] font-mono font-semibold bg-slate-100 text-slate-600 border border-slate-200/70 px-2 py-0.5 rounded-md leading-tight">
+                  {skuCode}
                 </span>
               )}
-              <span className="flex items-center gap-1"><Clock style={{ width: 12, height: 12 }} />{fmtDate(alert.openedAt, isEn)}</span>
+              <span className="text-[11px] text-slate-400 inline-flex items-center gap-1 ml-0.5">
+                <Clock className="w-3 h-3" />
+                {fmtDate(alert.openedAt, isEn)}
+              </span>
             </div>
+
+            <h4 className="text-[15px] font-bold text-slate-900 line-clamp-1 group-hover:text-blue-600 transition-colors">
+              {displayTitle}
+            </h4>
+
+            <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+              {displayMsg}
+            </p>
           </div>
         </div>
-        {/* risk ring */}
-        <div className="hidden lg:flex flex-col items-center gap-1 shrink-0" style={{ width: 72 }}>
-          <RiskRing score={rs} size={56} />
-          <span style={{ fontSize: 10, color: '#64748b', fontWeight: 500 }}>{isEn ? 'Risk Score' : 'Điểm rủi ro'}</span>
+
+        {/* Middle: Clean Risk Meter Box (replaces sparse floating ring & broken 0-ring) */}
+        <div className="bg-slate-50/90 border border-slate-200/80 rounded-xl px-3.5 py-2.5 space-y-1.5">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="text-slate-500 font-medium">{isEn ? 'Risk level' : 'Mức độ rủi ro'}</span>
+            {rs > 0 ? (
+              <span style={{ color: sevColor }} className="font-bold tabular-nums">
+                {rs}/100
+              </span>
+            ) : (
+              <span style={{ color: sevColor }} className="font-semibold text-[11px]">
+                {sevCfg.label}
+              </span>
+            )}
+          </div>
+          <div className="h-1.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
+            <div
+              style={{ width: `${barWidth}%`, backgroundColor: barColor }}
+              className="h-full rounded-full transition-all duration-500"
+            />
+          </div>
         </div>
-        {/* actions */}
-        <div className="flex items-center gap-2 shrink-0">
+
+        {/* Right: Actions */}
+        <div className="flex items-center justify-end gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
           <button
-            onClick={e => { e.stopPropagation(); onView(alert); }}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors hover:bg-slate-100"
-            style={{ background: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1', cursor: 'pointer' }}
+            type="button"
+            onClick={() => onView(alert)}
+            className="h-9 px-3.5 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Eye style={{ width: 13, height: 13 }} /> {isEn ? 'Details' : 'Chi tiết'}
+            <Eye className="w-3.5 h-3.5" />
+            <span>{isEn ? 'Details' : 'Chi tiết'}</span>
           </button>
           {status === 'RESOLVED' && (
-            <span
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl"
-              style={{ background: '#ffffff', color: '#0f172a', border: '1px solid #cbd5e1' }}
-            >
-              <Check style={{ width: 13, height: 13 }} /> {isEn ? 'Resolved' : 'Đã xử lý'}
+            <span className="h-9 px-3 text-xs font-semibold rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5" />
+              <span>{isEn ? 'Resolved' : 'Đã xử lý'}</span>
             </span>
           )}
         </div>

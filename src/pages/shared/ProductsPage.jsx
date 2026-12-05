@@ -692,6 +692,7 @@ const PAGE_CSS = `
   padding: 2px 7px;
   border-radius: 6px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .pp-card-title {
   font-size: 14px;
@@ -2446,10 +2447,10 @@ export function ProductsPage() {
 
                   <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
                     <input
-                      type="url"
+                      type="text"
                       value={editForm.imageUrl}
                       onChange={(e) => setEditForm({ ...editForm, imageUrl: e.target.value })}
-                      placeholder="Dán link ảnh (https://...)"
+                      placeholder="Dán link ảnh hoặc đường dẫn (/api/... / https://...)"
                       style={{
                         width: "100%",
                         padding: "8px 12px",
