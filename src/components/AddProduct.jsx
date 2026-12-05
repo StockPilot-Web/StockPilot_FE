@@ -259,12 +259,11 @@ export function AddProduct({ onBack }) {
         }
       }
 
-      const defaultImg = "https://images.unsplash.com/photo-1549007994-cb92caebd54b?w=300&h=300&fit=crop";
       const item = await addProduct({
         ...form,
         sku: cleanSku,
         code: cleanSku,
-        imageUrl: finalImageUrl || defaultImg,
+        imageUrl: finalImageUrl || undefined,
       });
 
       setCreatedProduct(item);

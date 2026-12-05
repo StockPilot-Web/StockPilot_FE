@@ -6,7 +6,7 @@ import {
   ShoppingBag, X, ZoomIn, Check, Ban, CheckCircle2,
   Pencil, Upload, FileUp
 } from "lucide-react";
-import { useProductStore, formatCategoryName } from "../../components/store/productStore";
+import { useProductStore, formatCategoryName, CATEGORIES } from "../../components/store/productStore";
 import { useAuthStore } from "../../store/authStore";
 import { canViewCostPrice, canDeleteProduct, normalizeRole } from "../../config/permissions.config";
 import { Link, useSearchParams } from "react-router-dom";
@@ -18,6 +18,7 @@ import { RedLightningLogo } from "../../components/common/RedLightningLogo";
 import { useEnterSearch } from '../../hooks/useEnterSearch';
 import { formatVND as sharedFormatVND } from '../../utils/formatters';
 import { ErrorState } from '../../components/common/StandardUI';
+import { DEFAULT_PRODUCT_IMAGE, resolveProductImage, handleProductImageError } from '../../utils/productImage';
 
 function safeNum(val) {
   if (val === null || val === undefined) return 0;
@@ -59,10 +60,7 @@ function getCategoryBadge(category, isEn = false) {
 }
 
 function getProductImage(prod) {
-  if (prod?.imageUrl && typeof prod.imageUrl === 'string' && prod.imageUrl.trim() !== '') {
-    return prod.imageUrl.trim();
-  }
-  return null;
+  return resolveProductImage(prod);
 }
 
 const PAGE_CSS = `
@@ -989,80 +987,13 @@ function ProductCard({ prod, onZoom, onEdit, onDelete, onDetail }) {
   return (
     <div className={`pp-card ${(prod.isActive === false || prod.status === "inactive") ? "is-inactive" : ""}`} style={(prod.isActive === false || prod.status === "inactive") ? { opacity: 0.82, border: "1px dashed #fca5a5" } : undefined}>
       <div className="pp-card-img-box" onClick={() => onZoom(prod)}>
-        {imgSrc ? (
-          <img
-            src={imgSrc}
-            alt={prod.name}
-            className="pp-card-img"
-            loading="lazy"
-            onError={(e) => {
-              e.target.style.display = "none";
-              const fb = e.target.parentElement?.querySelector(".pp-card-fallback-box");
-              if (fb) fb.style.display = "flex";
-            }}
-          />
-        ) : null}
-
-        {/* Elegant Fallback Artwork when no photo is provided */}
-        <div
-          className="pp-card-fallback-box"
-          style={{
-            display: imgSrc ? "none" : "flex",
-            background: badge.gradient || "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)",
-          }}
-        >
-          {/* Subtle background circles for depth */}
-          <div style={{
-            position: 'absolute',
-            width: 100,
-            height: 100,
-            borderRadius: '50%',
-            background: 'rgba(255,255,255,0.4)',
-            top: -20,
-            right: -20,
-            pointerEvents: 'none'
-          }} />
-          <div style={{
-            position: 'absolute',
-            width: 70,
-            height: 70,
-            borderRadius: '50%',
-            background: 'rgba(255,255,255,0.3)',
-            bottom: -15,
-            left: -15,
-            pointerEvents: 'none'
-          }} />
-
-          {/* Frosted emblem */}
-          <div style={{
-            width: 58,
-            height: 58,
-            borderRadius: 16,
-            background: 'rgba(255, 255, 255, 0.85)',
-            backdropFilter: 'blur(10px)',
-            border: '1px solid rgba(255, 255, 255, 0.95)',
-            boxShadow: '0 8px 18px rgba(0,0,0,0.06)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 28,
-            marginBottom: 6,
-            zIndex: 1,
-          }}>
-            {badge.icon || "📦"}
-          </div>
-
-          <span style={{
-            fontSize: 11,
-            fontWeight: 800,
-            color: badge.color,
-            textTransform: 'uppercase',
-            letterSpacing: '0.06em',
-            zIndex: 1
-          }}>
-            {badge.label}
-          </span>
-        </div>
+        <img
+          src={imgSrc}
+          alt={prod.name}
+          className="pp-card-img"
+          loading="lazy"
+          onError={handleProductImageError}
+        />
 
         {/* Huy hiệu NGƯNG BÁN rõ ràng nổi bật */}
         {prod.isActive === false || prod.status === "inactive" ? (
@@ -1261,8 +1192,14 @@ export function ProductsPage() {
   const [editingProduct, setEditingProduct] = useState(null);
   const [editForm, setEditForm] = useState({
     name: "",
+    category: "misc",
+    sku: "",
+    barcode: "",
+    description: "",
     salePrice: 0,
     costPrice: 0,
+    alertThreshold: 5,
+    isActive: true,
     imageUrl: "",
   });
   const [isSaving, setIsSaving] = useState(false);
@@ -1272,8 +1209,14 @@ export function ProductsPage() {
     setEditingProduct(prod);
     setEditForm({
       name: prod.name || "",
+      category: prod.category || "misc",
+      sku: prod.sku || prod.code || "",
+      barcode: prod.barcode || "",
+      description: prod.description || "",
       salePrice: prod.salePrice || 0,
       costPrice: prod.costPrice || 0,
+      alertThreshold: prod.alertThreshold ?? 5,
+      isActive: prod.status !== "inactive" && prod.isActive !== false,
       imageUrl: prod.imageUrl || "",
     });
   };
@@ -1304,13 +1247,28 @@ export function ProductsPage() {
         }
       }
 
-      // Staff may only edit name/image: the server rejects price fields from warehouse staff.
+      const matchedCategory = CATEGORIES.find((c) => c.value === editForm.category);
+      const cleanSku = editForm.sku.trim().toUpperCase();
+      if (cleanSku && !/^SP[0-9]+$/.test(cleanSku)) {
+        toast({ type: "warning", title: "Mã SP chưa đúng định dạng", message: "Mã sản phẩm phải bắt đầu bằng SP kèm số (VD: SP1, SP2)." });
+        setIsSaving(false);
+        return;
+      }
+
+      // Staff may only edit operational fields: the server rejects price fields from warehouse staff.
       await updateProduct(editingProduct.id, {
         name: editForm.name.trim(),
+        categoryCode: editForm.category,
+        categoryName: matchedCategory?.label,
+        ...(cleanSku ? { sku: cleanSku } : {}),
+        barcode: editForm.barcode.trim() || null,
+        description: editForm.description.trim(),
+        minStockLevel: Math.max(0, Number(editForm.alertThreshold) || 0),
+        isActive: Boolean(editForm.isActive),
         ...(canSeeCost
           ? { salePrice: Number(editForm.salePrice), costPrice: Number(editForm.costPrice) || 0 }
           : {}),
-        imageUrl: finalImageUrl || undefined,
+        imageUrl: finalImageUrl || "",
       });
       toast({
         type: "success",
@@ -1688,21 +1646,16 @@ export function ProductsPage() {
                   className="bg-white rounded-xl border border-slate-200/90 p-3 shadow-xs space-y-2.5 active:bg-slate-50"
                 >
                   <div className="flex items-start gap-3">
-                    {imgSrc ? (
-                      <img
-                        src={imgSrc}
-                        alt={prod.name}
-                        className="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setZoomImageProduct(prod);
-                        }}
-                      />
-                    ) : (
-                      <div className="w-14 h-14 rounded-xl bg-slate-100 border border-slate-200 shrink-0 flex items-center justify-center text-xl">
-                        {badge.icon || "📦"}
-                      </div>
-                    )}
+                    <img
+                      src={imgSrc}
+                      alt={prod.name}
+                      className="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0"
+                      onError={handleProductImageError}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setZoomImageProduct(prod);
+                      }}
+                    />
                     <div className="flex-1 min-w-0">
                       <div className="font-bold text-slate-900 text-sm leading-snug line-clamp-2">{prod.name}</div>
                       <div className="flex items-center gap-1.5 mt-1 flex-wrap">
@@ -1815,33 +1768,16 @@ export function ProductsPage() {
                     <tr key={prod.id} onClick={() => setSelectedProduct(prod)}>
                       <td>
                         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                          {imgSrc ? (
-                            <img
-                              src={imgSrc}
-                              alt={prod.name}
-                              className="pp-tbl-thumb"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setZoomImageProduct(prod);
-                              }}
-                              onError={(e) => {
-                                e.target.style.display = "none";
-                              }}
-                            />
-                          ) : (
-                            <div
-                              className="pp-tbl-thumb"
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                background: "#f1f5f9",
-                                fontSize: 18,
-                              }}
-                            >
-                              {badge.icon || "📦"}
-                            </div>
-                          )}
+                          <img
+                            src={imgSrc}
+                            alt={prod.name}
+                            className="pp-tbl-thumb"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setZoomImageProduct(prod);
+                            }}
+                            onError={handleProductImageError}
+                          />
                           <div>
                             <div style={{ fontWeight: 800, color: "#0f172a", marginBottom: 3 }}>
                               {prod.name}
@@ -1953,19 +1889,12 @@ export function ProductsPage() {
             </div>
 
             <div className="pp-zoom-img-wrap" style={{ display: "flex", alignItems: "center", justifyContent: "center", background: "#f8fafc" }}>
-              {zoomImageProduct.imageUrl ? (
-                <img
-                  src={zoomImageProduct.imageUrl}
-                  alt={zoomImageProduct.name}
-                  className="pp-zoom-img"
-                />
-              ) : (
-                <div style={{ textAlign: "center", color: "#64748b", padding: 60 }}>
-                  <div style={{ fontSize: 64, marginBottom: 12 }}>{getCategoryBadge(zoomImageProduct.category).icon || "📦"}</div>
-                  <div style={{ fontSize: 14, fontWeight: 700 }}>Chưa có hình ảnh cho sản phẩm này</div>
-                  <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 4 }}>Bạn có thể nhấn vào nút Sửa để cập nhật hình ảnh</div>
-                </div>
-              )}
+              <img
+                src={getProductImage(zoomImageProduct)}
+                alt={zoomImageProduct.name}
+                className="pp-zoom-img"
+                onError={handleProductImageError}
+              />
               <div
                 style={{
                   position: "absolute",
@@ -2094,18 +2023,12 @@ export function ProductsPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div style={{ position: "relative", height: 210, background: "#f8fafc", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              {selectedProduct.imageUrl ? (
-                <img
-                  src={selectedProduct.imageUrl}
-                  alt={selectedProduct.name}
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                />
-              ) : (
-                <div style={{ textAlign: "center", color: "#64748b" }}>
-                  <div style={{ fontSize: 52, marginBottom: 8 }}>{getCategoryBadge(selectedProduct.category).icon || "📦"}</div>
-                  <div style={{ fontSize: 13, fontWeight: 700 }}>Chưa có hình ảnh sản phẩm</div>
-                </div>
-              )}
+              <img
+                src={getProductImage(selectedProduct)}
+                alt={selectedProduct.name}
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                onError={handleProductImageError}
+              />
               <button
                 className="pp-zoom-close-btn"
                 style={{ position: "absolute", top: 12, right: 12, background: "rgba(0,0,0,0.6)", color: "white" }}
@@ -2271,15 +2194,18 @@ export function ProductsPage() {
         );
       })()}
 
-      {/* ─── Edit Product Modal (sửa tên, giá và ảnh) ─── */}
+      {/* ─── Edit Product Modal (đầy đủ thông tin như form thêm sản phẩm) ─── */}
       {editingProduct && (
         <div className="pp-modal-overlay" onClick={() => setEditingProduct(null)}>
           <div
             style={{
               background: "white",
               borderRadius: 24,
-              maxWidth: 520,
+              maxWidth: 640,
               width: "100%",
+              maxHeight: "92vh",
+              display: "flex",
+              flexDirection: "column",
               overflow: "hidden",
               boxShadow: "0 25px 60px rgba(0, 0, 0, 0.35)",
               animation: "ppScale 0.2s cubic-bezier(0.16, 1, 0.3, 1)",
@@ -2325,7 +2251,7 @@ export function ProductsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveEdit} style={{ padding: 22, display: "flex", flexDirection: "column", gap: 16 }}>
+            <form onSubmit={handleSaveEdit} style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14, overflowY: "auto" }}>
               {/* 1. Tên sản phẩm */}
               <div>
                 <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 6 }}>
@@ -2342,12 +2268,117 @@ export function ProductsPage() {
                     padding: "10px 14px",
                     borderRadius: 12,
                     border: "1.5px solid #cbd5e1",
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: 600,
                     outline: "none",
                     boxSizing: "border-box",
                   }}
                 />
+              </div>
+
+              {/* 2. Danh mục & Trạng thái kinh doanh */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 6 }}>
+                    Danh mục hàng
+                  </label>
+                  <select
+                    value={editForm.category}
+                    onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      borderRadius: 12,
+                      border: "1.5px solid #cbd5e1",
+                      fontSize: 13.5,
+                      fontWeight: 600,
+                      color: "#0f172a",
+                      background: "#fff",
+                      outline: "none",
+                      boxSizing: "border-box",
+                    }}
+                  >
+                    {CATEGORIES.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {isEn ? c.labelEn : c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 6 }}>
+                    Trạng thái kinh doanh
+                  </label>
+                  <select
+                    value={editForm.isActive ? "active" : "inactive"}
+                    onChange={(e) => setEditForm({ ...editForm, isActive: e.target.value === "active" })}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      borderRadius: 12,
+                      border: "1.5px solid #cbd5e1",
+                      fontSize: 13.5,
+                      fontWeight: 700,
+                      color: editForm.isActive ? "#15803d" : "#64748b",
+                      background: editForm.isActive ? "#f0fdf4" : "#f8fafc",
+                      outline: "none",
+                      boxSizing: "border-box",
+                    }}
+                  >
+                    <option value="active">{isEn ? "Active (Selling)" : "Đang bán"}</option>
+                    <option value="inactive">{isEn ? "Inactive (Paused)" : "Tạm ngưng"}</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* 3. Mã sản phẩm & Mã vạch */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 6 }}>
+                    Mã sản phẩm (SKU)
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.sku}
+                    onChange={(e) => setEditForm({ ...editForm, sku: e.target.value.toUpperCase() })}
+                    placeholder="VD: SP1, SP2..."
+                    style={{
+                      width: "100%",
+                      padding: "10px 14px",
+                      borderRadius: 12,
+                      border: "1.5px solid #cbd5e1",
+                      fontSize: 13.5,
+                      fontWeight: 700,
+                      fontFamily: "monospace",
+                      outline: "none",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 6 }}>
+                    Mã vạch (Barcode)
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.barcode}
+                    onChange={(e) => setEditForm({ ...editForm, barcode: e.target.value })}
+                    placeholder="Quét hoặc nhập mã vạch..."
+                    style={{
+                      width: "100%",
+                      padding: "10px 14px",
+                      borderRadius: 12,
+                      border: "1.5px solid #cbd5e1",
+                      fontSize: 13.5,
+                      fontWeight: 600,
+                      fontFamily: "monospace",
+                      outline: "none",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
               </div>
 
               {/* 2. Giá bán & Giá vốn (Phân quyền: Nhân viên không được sửa giá bán và không được xem giá vốn) */}
@@ -2413,7 +2444,54 @@ export function ProductsPage() {
                 )}
               </div>
 
-              {/* 3. Ảnh sản phẩm */}
+              {/* 5. Ngưỡng cảnh báo & Mô tả sản phẩm */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 6 }}>
+                    Ngưỡng cảnh báo hết hàng
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={editForm.alertThreshold}
+                    onChange={(e) => setEditForm({ ...editForm, alertThreshold: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "10px 14px",
+                      borderRadius: 12,
+                      border: "1.5px solid #cbd5e1",
+                      fontSize: 13.5,
+                      fontWeight: 700,
+                      color: "#d97706",
+                      outline: "none",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 6 }}>
+                    Mô tả sản phẩm
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={editForm.description}
+                    onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                    placeholder="Ghi chú quy cách đóng gói, xuất xứ, vị trí kệ hàng..."
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: 12,
+                      border: "1.5px solid #cbd5e1",
+                      fontSize: 13,
+                      outline: "none",
+                      resize: "vertical",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* 6. Ảnh sản phẩm */}
               <div>
                 <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 6 }}>
                   Hình ảnh sản phẩm
@@ -2431,12 +2509,10 @@ export function ProductsPage() {
                     }}
                   >
                     <img
-                      src={editForm.imageUrl || getProductImage(editingProduct)}
+                      src={resolveProductImage(editForm.imageUrl || editingProduct)}
                       alt="Preview"
                       style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      onError={(e) => {
-                        e.target.src = "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=200&h=200&fit=crop";
-                      }}
+                      onError={handleProductImageError}
                     />
                   </div>
 

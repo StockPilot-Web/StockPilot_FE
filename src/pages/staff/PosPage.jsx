@@ -23,6 +23,7 @@ import {
   apiConfirmMomoSuccess
 } from '../../services/posService';
 import { apiClient } from '../../lib/apiClient';
+import { resolveProductImage, handleProductImageError } from '../../utils/productImage';
 import { BrowserQRCodeSvgWriter } from '@zxing/library';
 import { docSoThanhChu } from '../../utils/numberToWordsVN';
 import { ReceiptPrintContent, ReceiptPrintPortal } from '../../components/pos/ReceiptPrintView';
@@ -119,7 +120,7 @@ export function getProductStock(p) {
 }
 
 function getPosProductImage(p) {
-  return typeof p?.imageUrl === 'string' && p.imageUrl.trim() ? p.imageUrl.trim() : '';
+  return resolveProductImage(p);
 }
 
 function _applyPosOverrides(products) {
@@ -1546,15 +1547,12 @@ export function PosPage() {
                       {idx + 1}
                     </span>
                     <div className="w-11 h-11 rounded-lg border border-slate-200 bg-slate-100 shrink-0 flex items-center justify-center overflow-hidden">
-                      {imgUrl && (
-                        <img
-                          src={imgUrl}
-                          alt={item.name}
-                          className="w-full h-full object-cover"
-                          onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.nextElementSibling?.classList.remove('hidden'); }}
-                        />
-                      )}
-                      <Package aria-hidden className={`w-4 h-4 text-slate-400 ${imgUrl ? 'hidden' : ''}`} />
+                      <img
+                        src={imgUrl}
+                        alt={item.name}
+                        className="w-full h-full object-cover"
+                        onError={handleProductImageError}
+                      />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-bold text-slate-800 text-sm leading-snug line-clamp-2">{item.name}</p>
@@ -1667,16 +1665,13 @@ export function PosPage() {
 
                 {/* Image + Name + SKU */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-                  <div aria-label={isEn ? 'Product image' : 'Ảnh sản phẩm'} title={!getPosProductImage(item) ? (isEn ? 'No product image' : 'Chưa có ảnh sản phẩm') : undefined} style={{ width: 52, height: 52, borderRadius: 10, border: '2px solid hsl(214 25% 87%)', background: '#f1f5f9', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                    {getPosProductImage(item) && (
-                      <img
-                        src={getPosProductImage(item)}
-                        alt={item.name}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.07)' }}
-                        onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.nextElementSibling?.classList.remove('hidden'); }}
-                      />
-                    )}
-                    <Package aria-hidden className={`w-5 h-5 text-slate-400 ${getPosProductImage(item) ? 'hidden' : ''}`} />
+                  <div aria-label={isEn ? 'Product image' : 'Ảnh sản phẩm'} style={{ width: 52, height: 52, borderRadius: 10, border: '2px solid hsl(214 25% 87%)', background: '#f1f5f9', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                    <img
+                      src={getPosProductImage(item)}
+                      alt={item.name}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.07)' }}
+                      onError={handleProductImageError}
+                    />
                   </div>
                   <div style={{ minWidth: 0 }}>
                     <p title={item.name} style={{ fontWeight: 800, color: '#1e293b', fontSize: 14, lineHeight: 1.35, marginBottom: 4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{item.name}</p>
@@ -1957,15 +1952,12 @@ export function PosPage() {
 
                     {/* Product Image */}
                     <div className="relative w-10 h-10 sm:w-12 sm:h-12 2xl:w-14 2xl:h-14 shrink-0 rounded-lg overflow-hidden bg-white border border-slate-100 p-0.5 flex items-center justify-center">
-                      {imgUrl && (
-                        <img
-                          src={imgUrl}
-                          alt={p.name}
-                          className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
-                          onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.nextElementSibling?.classList.remove('hidden'); }}
-                        />
-                      )}
-                      <Package aria-hidden className={`w-6 h-6 text-slate-300 ${imgUrl ? 'hidden' : ''}`} />
+                      <img
+                        src={imgUrl}
+                        alt={p.name}
+                        className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
+                        onError={handleProductImageError}
+                      />
                       {isOutOfStock && (
                         <div className="absolute bottom-0 inset-x-0 bg-red-600/90 py-0.5 flex items-center justify-center z-10">
                           <span className="text-white text-[8px] font-bold tracking-tight uppercase text-center leading-none">
