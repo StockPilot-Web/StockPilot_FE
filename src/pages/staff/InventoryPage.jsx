@@ -57,6 +57,13 @@ const CSS = `
   .inv-tab-bar { overflow-x:auto; max-width:100%; }
   .inv-tab { white-space:nowrap; min-height:44px; flex-shrink:0; }
   .inv-btn-primary, .inv-action-btn, .inv-cancel-btn { min-height:44px; }
+  .inv-header { padding:12px 14px !important; gap:10px !important; }
+  .inv-header h1 { font-size:18px !important; margin:0 !important; }
+  .inv-header p { display:none; }
+  .inv-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:10px !important; }
+  .inv-kpi { padding:12px !important; gap:0 !important; }
+  .inv-kpi-icon, .inv-kpi-sub { display:none !important; }
+  .inv-kpi-value { font-size:17px !important; }
 }
 .inv-header {
   background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #7dd3fc 100%);
@@ -93,7 +100,6 @@ const CSS = `
 .inv-kpi { background:#fff; border:1px solid #edf2f7; border-radius:18px; padding:18px 20px; display:flex; align-items:center; gap:14px; box-shadow:0 2px 8px rgba(0,0,0,.03); transition:all .25s; }
 .inv-kpi-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
 @media (max-width:900px) { .inv-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media (max-width:389px) { .inv-kpi-grid { grid-template-columns:minmax(0,1fr); } }
 .inv-kpi:hover { box-shadow:0 8px 24px rgba(0,0,0,.07); transform:translateY(-2px); }
 .inv-kpi-icon { width:48px; height:48px; border-radius:14px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
 .inv-kpi-label { font-size:11px; color:#64748b; font-weight:800; text-transform:uppercase; letter-spacing:.05em; margin-bottom:3px; }
@@ -136,6 +142,14 @@ const CSS = `
 .inv-search-icon { position:absolute; left:12px; top:50%; transform:translateY(-50%); width:15px; height:15px; color:#94a3b8; pointer-events:none; }
 .inv-search-input { width:100%; padding:9px 12px 9px 36px; border:1.5px solid #e2e8f0; border-radius:12px; font-size:13px; background:#f8fafc; transition:all .18s; }
 .inv-search-input:focus { outline:none; border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,.12); background:#fff; }
+.inv-filter-select { display:none; }
+@media (max-width:639px) {
+  .inv-filter-row { flex-wrap:nowrap !important; }
+  .inv-filter-pills { display:none !important; }
+  .inv-filter-select { display:block; flex:0 0 42%; min-width:0; min-height:44px; padding:0 10px; border:1.5px solid #e2e8f0; border-radius:12px; background:#fff; font-weight:600; color:#0f172a; }
+  .inv-filter-row .inv-search-wrap { width:auto !important; flex:1 1 0; min-width:0; }
+  .inv-search-input { min-height:44px; }
+}
 .inv-filter-pill { padding:5px 14px; border-radius:20px; border:1.5px solid #e2e8f0; font-size:12px; font-weight:600; cursor:pointer; transition:all .15s; background:#fff; color:#64748b; }
 .inv-filter-pill.active { background:#eff6ff; border-color:#bfdbfe; color:#1d4ed8; }
 .inv-filter-pill:hover:not(.active) { background:#f8fafc; color:#374151; border-color:#cbd5e1; }
@@ -334,6 +348,12 @@ export function InventoryPage() {
     } finally { savingRef.current = false; setSaving(false); }
   };
 
+  // Phones: lift the floating AI button above the stocktake bar (see index.css).
+  useEffect(() => {
+    document.body.classList.toggle('mobile-action-bar', tab === 'stocktake');
+    return () => document.body.classList.remove('mobile-action-bar');
+  }, [tab]);
+
   const handleStockTake = async () => {
     if (savingRef.current || saving) return;
     const keys = Object.keys(takeCounts).filter(id => takeCounts[id] !== '' && takeCounts[id] !== undefined);
@@ -374,7 +394,7 @@ export function InventoryPage() {
 
   /* ─── render ─── */
   return (
-    <div className="inv-root" style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 18 }}>
+    <div className={`inv-root ${tab === 'stocktake' ? 'has-mobile-action-bar' : ''}`} style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 18 }}>
       <style>{CSS}</style>
 
       {/* HEADER */}
@@ -493,8 +513,21 @@ export function InventoryPage() {
       {tab === 'balances' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {/* Filters */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div className="inv-filter-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+            {/* Phones: one dropdown instead of five pills */}
+            <select
+              className="inv-filter-select"
+              aria-label={isEn ? 'Stock status' : 'Trạng thái tồn'}
+              value={stockFilter}
+              onChange={e => setStockFilter(e.target.value)}
+            >
+              <option value="ALL">{isEn ? 'All' : 'Tất cả'}</option>
+              <option value="OUT">{isEn ? `Out of stock (${kpiOut})` : `Hết hàng (${kpiOut})`}</option>
+              <option value="LOW">{isEn ? `Low stock (${kpiLow})` : `Sắp hết (${kpiLow})`}</option>
+              <option value="OVER">{isEn ? `Overstock (${kpiOver})` : `Tồn nhiều (${kpiOver})`}</option>
+              <option value="NORMAL">{isEn ? 'Normal' : 'Bình thường'}</option>
+            </select>
+            <div className="inv-filter-pills" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {[
                 { k: 'ALL',    l: isEn ? 'All' : 'Tất cả' },
                 { k: 'OUT',    l: isEn ? `Out of stock (${kpiOut})` : `Hết hàng (${kpiOut})` },
@@ -567,19 +600,19 @@ export function InventoryPage() {
 
                     <div className="flex items-center gap-2 pt-1">
                       <button
-                        className="flex-1 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 font-bold text-xs"
+                        className="flex-1 min-h-10 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 font-bold text-xs"
                         onClick={() => { setSelProductId(String(p.id)); setModal('in'); }}
                       >
                         {isEn ? '+ Receive' : '+ Nhập'}
                       </button>
                       <button
-                        className="flex-1 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 font-bold text-xs"
+                        className="flex-1 min-h-10 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 font-bold text-xs"
                         onClick={() => { setSelProductId(String(p.id)); setModal('out'); }}
                       >
                         {isEn ? '- Issue' : '- Xuất'}
                       </button>
                       <button
-                        className="flex-1 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 font-bold text-xs"
+                        className="flex-1 min-h-10 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 font-bold text-xs"
                         onClick={() => { setSelProductId(String(p.id)); setQty(String(p.stock)); setModal('adj'); }}
                       >
                         {isEn ? '⚙ Adjust' : '⚙ Điều chỉnh'}
@@ -768,16 +801,19 @@ export function InventoryPage() {
                   : 'Nhập số đếm thực tế. Hệ thống tự tính chênh lệch và đồng bộ tồn kho.'}
               </div>
             </div>
+            {/* Phones: this action lives in the sticky bar at the bottom instead */}
+            <div className="hidden sm:block">
             <button className="inv-action-btn inv-btn-take" onClick={handleStockTake} disabled={saving}>
               {saving ? <RefreshCw className="spin" style={{ width: 14, height: 14 }} /> : <Check style={{ width: 14, height: 14 }} />}
               {saving
                 ? (isEn ? 'Processing...' : 'Đang xử lý...')
                 : (isEn ? `Complete Stocktake (${Object.keys(takeCounts).filter(k => takeCounts[k] !== '').length} SP)` : `Hoàn tất kiểm kê (${Object.keys(takeCounts).filter(k => takeCounts[k] !== '').length} SP)`)}
             </button>
+            </div>
           </div>
 
           <div className="inv-card">
-            {/* Mobile Card List (< 768px) */}
+            {/* Mobile stocktake list (< 768px): count input per product, same state and maths as the table */}
             <div className="md:hidden divide-y divide-slate-100">
               {productsLoading && products.length === 0 ? (
                 <div className="p-8 text-center text-sm text-slate-500">{isEn ? 'Loading inventory...' : 'Đang tải tồn kho...'}</div>
@@ -788,68 +824,39 @@ export function InventoryPage() {
                   onRetry={() => fetchProducts({ force: true })}
                   retryLabel={isEn ? 'Retry' : 'Thử lại'}
                 />
-              ) : filteredProducts.length === 0 ? (
-                <div className="p-8 text-center text-sm text-slate-400">{isEn ? 'No matching products found' : 'Không có sản phẩm nào phù hợp'}</div>
-              ) : filteredProducts.map(p => {
-                const isOut  = p.stock === 0;
-                const isLow  = p.stock > 0 && p.stock <= (p.alertThreshold || 10);
-                const isOver = p.stock >= 50;
+              ) : products.length === 0 ? (
+                <div className="p-8 text-center text-sm text-slate-500">{isEn ? 'No products to count yet' : 'Chưa có sản phẩm để kiểm kê'}</div>
+              ) : products.map(p => {
+                const actual = takeCounts[p.id];
+                const hasEntered = actual !== undefined && actual !== '';
+                const diff = hasEntered ? Number(actual) - p.stock : null;
                 return (
-                  <div key={p.id} className="p-3.5 space-y-2.5 bg-white">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="font-bold text-slate-900 text-sm leading-snug">{p.name}</div>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-[11px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">{p.sku}</span>
-                          <span className="text-xs text-slate-500">{formatCategoryName(p.categoryLabel, isEn)}</span>
-                        </div>
+                  <div key={p.id} className="flex items-center gap-3 bg-white p-3.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-bold leading-snug text-slate-900">{p.name}</div>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500">
+                        <span className="font-mono">{p.sku}</span>
+                        <span>{isEn ? 'System' : 'Hệ thống'}: <strong className="text-slate-900">{p.stock}</strong></span>
+                        {diff !== null && (
+                          <span className={`rounded-full px-2 py-0.5 font-bold ${diff === 0 ? 'bg-slate-100 text-slate-600' : diff > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
+                            {diff === 0 ? (isEn ? '✓ Matched' : '✓ Khớp') : diff > 0 ? (isEn ? `Surplus ${diff}` : `Thừa ${diff}`) : (isEn ? `Deficit ${Math.abs(diff)}` : `Thiếu ${Math.abs(diff)}`)}
+                          </span>
+                        )}
                       </div>
-                      <span className="inv-status-pill shrink-0" style={{ whiteSpace: 'nowrap', ...(
-                        isOut  ? { background: '#fef2f2', color: '#dc2626' } :
-                        isLow  ? { background: '#fffbeb', color: '#d97706' } :
-                        isOver ? { background: '#eff6ff', color: '#2563eb' } :
-                                 { background: '#f0fdf4', color: '#16a34a' })
-                      }}>
-                        {isOut ? (isEn ? '⚠ Out' : '⚠ Hết') : isLow ? (isEn ? '↓ Low' : '↓ Sắp hết') : isOver ? (isEn ? '↑ Over' : '↑ Tồn nhiều') : (isEn ? '✓ OK' : '✓ Ổn định')}
-                      </span>
                     </div>
-
-                    <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-100 text-xs">
-                      <div>
-                        <span className="text-slate-400">{isEn ? 'Stock:' : 'Tồn:'} </span>
-                        <strong className={isOut ? 'text-red-600' : isLow ? 'text-amber-600' : 'text-slate-900'}>
-                          {p.stock} {formatUnit(p.unit, isEn)}
-                        </strong>
-                        <span className="text-slate-400 ml-1">({isEn ? 'Min' : 'Ngưỡng'}: {p.alertThreshold || 10})</span>
-                      </div>
-                      {canSeeCost && (
-                        <div className="text-right">
-                          <span className="text-slate-400">{isEn ? 'Value:' : 'Giá trị:'} </span>
-                          <strong className="text-slate-900">{fmtVND(p.stock * p.costPrice)}</strong>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-1">
-                      <button
-                        className="flex-1 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 font-bold text-xs"
-                        onClick={() => { setSelProductId(String(p.id)); setModal('in'); }}
-                      >
-                        {isEn ? '+ Receive' : '+ Nhập'}
-                      </button>
-                      <button
-                        className="flex-1 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 font-bold text-xs"
-                        onClick={() => { setSelProductId(String(p.id)); setModal('out'); }}
-                      >
-                        {isEn ? '- Issue' : '- Xuất'}
-                      </button>
-                      <button
-                        className="flex-1 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 font-bold text-xs"
-                        onClick={() => { setSelProductId(String(p.id)); setQty(String(p.stock)); setModal('adj'); }}
-                      >
-                        {isEn ? '⚙ Adjust' : '⚙ Điều chỉnh'}
-                      </button>
-                    </div>
+                    <label htmlFor={`take-count-${p.id}`} className="sr-only">
+                      {isEn ? `Counted quantity of ${p.name}` : `Số đếm thực tế của ${p.name}`}
+                    </label>
+                    <input
+                      id={`take-count-${p.id}`}
+                      type="number"
+                      inputMode="numeric"
+                      min="0"
+                      placeholder={String(p.stock)}
+                      value={actual ?? ''}
+                      onChange={e => setTakeCounts(prev => ({ ...prev, [p.id]: e.target.value }))}
+                      className={`min-h-11 w-20 shrink-0 rounded-xl border text-center font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-400 ${hasEntered ? 'border-sky-400 bg-white' : 'border-slate-200 bg-slate-50'}`}
+                    />
                   </div>
                 );
               })}
@@ -1074,6 +1081,27 @@ export function InventoryPage() {
                 {saving ? (isEn ? 'Processing...' : 'Đang xử lý...') : (isEn ? 'Save Adjustment' : 'Lưu điều chỉnh')}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {/* Phones: stocktake action pinned to the bottom so it is reachable after counting a long list */}
+      {tab === 'stocktake' && (
+        <div className="sm:hidden fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] shadow-[0_-8px_24px_-12px_rgb(15_23_42/0.25)]">
+          <div className="flex items-center gap-3">
+            <p className="min-w-0 flex-1 text-sm text-slate-600">
+              {isEn ? 'Counted' : 'Đã đếm'}{' '}
+              <strong className="text-slate-900">{Object.keys(takeCounts).filter(k => takeCounts[k] !== '').length}</strong>
+              {' / '}{products.length} {isEn ? 'products' : 'sản phẩm'}
+            </p>
+            <button
+              type="button"
+              onClick={handleStockTake}
+              disabled={saving || Object.keys(takeCounts).filter(k => takeCounts[k] !== '').length === 0}
+              className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-bold text-white shadow-md shadow-sky-600/25 active:bg-sky-700 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2"
+            >
+              {saving ? <RefreshCw className="spin size-4" aria-hidden /> : <Check className="size-4" aria-hidden />}
+              {saving ? (isEn ? 'Processing...' : 'Đang xử lý...') : (isEn ? 'Complete stocktake' : 'Hoàn tất kiểm kê')}
+            </button>
           </div>
         </div>
       )}

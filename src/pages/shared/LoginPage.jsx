@@ -165,7 +165,7 @@ export function LoginPage() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4" autoComplete="on">
+          <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4" autoComplete="on">
             {/* Email */}
             <div>
               <label htmlFor="email" className="block text-xs font-semibold text-slate-700 mb-1.5">
@@ -193,7 +193,12 @@ export function LoginPage() {
                   }}
                   placeholder={isEn ? 'owner@store.com' : 'email@cuahang.com'}
                   autoComplete="username"
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 text-slate-900 text-sm rounded-xl border border-slate-200 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all placeholder:text-slate-400 font-medium"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  inputMode="email"
+                  // 16px on phones: iOS Safari zooms (and shifts the page) when a focused input is under 16px.
+                  className="w-full min-h-12 sm:min-h-0 pl-10 pr-4 py-2.5 bg-slate-50 text-slate-900 text-[16px] sm:text-sm rounded-xl border border-slate-200 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all placeholder:text-slate-400 font-medium"
                 />
               </div>
             </div>
@@ -221,12 +226,14 @@ export function LoginPage() {
                   }}
                   placeholder={isEn ? '••••••••' : '••••••••'}
                   autoComplete="current-password"
-                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50 text-slate-900 text-sm rounded-xl border border-slate-200 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all placeholder:text-slate-400 font-medium tracking-wide"
+                  className="w-full min-h-12 sm:min-h-0 pl-10 pr-12 py-2.5 bg-slate-50 text-slate-900 text-[16px] sm:text-sm rounded-xl border border-slate-200 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all placeholder:text-slate-400 font-medium tracking-wide"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                  aria-label={showPassword ? (isEn ? 'Hide password' : 'Ẩn mật khẩu') : (isEn ? 'Show password' : 'Hiện mật khẩu')}
+                  aria-pressed={showPassword}
+                  className="absolute inset-y-0 right-0 w-11 flex items-center justify-center rounded-r-xl text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -248,7 +255,7 @@ export function LoginPage() {
                   autoComplete="one-time-code"
                   placeholder="000000"
                   autoFocus
-                  className="w-full px-3.5 py-2.5 bg-slate-50 text-slate-900 text-base rounded-xl border border-slate-200 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all placeholder:text-slate-400 font-mono tracking-[0.3em] text-center"
+                  className="w-full min-h-12 sm:min-h-0 px-3.5 py-2.5 bg-slate-50 text-slate-900 text-[16px] sm:text-base rounded-xl border border-slate-200 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all placeholder:text-slate-400 font-mono tracking-[0.3em] text-center"
                 />
                 <p className="text-[11px] text-slate-500 mt-1.5">
                   {isEn
@@ -259,22 +266,22 @@ export function LoginPage() {
             )}
 
             {/* Remember + Forgot */}
-            <div className="flex items-center justify-between pt-1">
-              <label className="flex items-center gap-2 cursor-pointer select-none">
+            <div className="flex items-center justify-between gap-3">
+              <label className="flex items-center gap-2 min-h-11 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                  className="w-5 h-5 sm:w-4 sm:h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
                 />
-                <span className="text-xs text-slate-600">
+                <span className="text-[13px] sm:text-xs text-slate-600">
                   {isEn ? 'Remember me' : 'Ghi nhớ đăng nhập'}
                 </span>
               </label>
               <button
                 type="button"
                 onClick={() => navigate('/forgot-password')}
-                className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
+                className="min-h-11 px-1 -mr-1 text-[13px] sm:text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
               >
                 {isEn ? 'Forgot password?' : 'Quên mật khẩu?'}
               </button>
@@ -292,7 +299,7 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full min-h-11 mt-2 py-3 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm rounded-xl shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-70"
+              className="w-full min-h-12 sm:min-h-11 mt-1 sm:mt-2 py-3 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm rounded-xl shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-70"
             >
               {isLoading ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -303,7 +310,7 @@ export function LoginPage() {
           </form>
 
           {/* Divider */}
-          <div className="relative my-5 text-center">
+          <div className="relative my-4 sm:my-5 text-center">
             <div className="absolute inset-0 flex items-center">
               <div className="w-full border-t border-slate-200" />
             </div>
@@ -312,8 +319,8 @@ export function LoginPage() {
             </span>
           </div>
 
-          {/* Role info cards */}
-          <div className="grid grid-cols-1 min-[390px]:grid-cols-3 gap-2">
+          {/* Role info cards: one row of three on every width (phones show icon + role only) */}
+          <div className="grid grid-cols-3 gap-2">
             {[
               {
                 label: isEn ? 'Store Owner' : 'Chủ cửa hàng',
@@ -345,26 +352,38 @@ export function LoginPage() {
                 demoEmail: 'admin@stockpilot.vn',
                 demoPass: 'Password123!',
               },
-            ].map(({ label, sub, icon: Icon, color, bg, border, demoEmail, demoPass }) => (
-              <button
-                key={label}
-                type="button"
-                onClick={SHOW_DEMO_ACCOUNTS ? () => {
-                  setEmail(demoEmail);
-                  setPassword(demoPass);
-                  setLoginError('');
-                } : undefined}
-                disabled={!SHOW_DEMO_ACCOUNTS}
-                title={SHOW_DEMO_ACCOUNTS ? (isEn ? `Click to auto-fill ${label}` : `Bấm để điền nhanh tài khoản ${label}`) : undefined}
-                className={`p-2.5 rounded-xl border ${border} ${bg} text-left select-none transition-all group ${SHOW_DEMO_ACCOUNTS ? 'cursor-pointer hover:scale-[1.02] active:scale-[0.98]' : 'cursor-default'}`}
-              >
-                <div className="flex items-center gap-1.5 mb-0.5">
-                  <Icon className={`w-3 h-3 ${color} shrink-0 group-hover:scale-110 transition-transform`} />
-                  <div className="text-[11px] font-bold text-slate-700 truncate">{label}</div>
+            ].map(({ label, sub, icon: Icon, color, bg, border, demoEmail, demoPass }) => {
+              const body = (
+                <>
+                  <div className="flex flex-col sm:flex-row items-center sm:items-center gap-1 sm:gap-1.5 sm:mb-0.5">
+                    <Icon aria-hidden className={`w-4 h-4 sm:w-3 sm:h-3 ${color} shrink-0`} />
+                    <div className="text-[11px] font-bold text-slate-700 leading-tight text-center sm:text-left sm:truncate">{label}</div>
+                  </div>
+                  <div className="hidden sm:block text-[10px] text-slate-500 truncate">{sub}</div>
+                </>
+              );
+              const base = `min-w-0 px-1.5 py-2 sm:p-2.5 rounded-xl border ${border} ${bg} select-none`;
+              // Demo builds: the card fills that demo account. Otherwise it is information only, not a button.
+              return SHOW_DEMO_ACCOUNTS ? (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => {
+                    setEmail(demoEmail);
+                    setPassword(demoPass);
+                    setLoginError('');
+                  }}
+                  title={isEn ? `Click to auto-fill ${label}` : `Bấm để điền nhanh tài khoản ${label}`}
+                  className={`${base} text-left transition-all cursor-pointer hover:scale-[1.02] active:scale-[0.98]`}
+                >
+                  {body}
+                </button>
+              ) : (
+                <div key={label} className={`${base} text-left`}>
+                  {body}
                 </div>
-                <div className="text-[10px] text-slate-400 truncate">{sub}</div>
-              </button>
-            ))}
+              );
+            })}
           </div>
 
         </div>

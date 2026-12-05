@@ -567,7 +567,7 @@ export function AIChatBox() {
       {/* ========================================================================= */}
       {/* FLOATING PILL BUTTON (Matching user screenshot: [ 🤖 Hỏi Trợ lý AI 🟢 ]) */}
       {/* ========================================================================= */}
-      <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] right-3 sm:bottom-5 sm:right-5 z-40">
+      <div className="ai-fab-dock fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] right-3 sm:bottom-5 sm:right-5 z-40">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}

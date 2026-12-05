@@ -22,6 +22,7 @@ import { isOwner } from '../../config/permissions.config';
 import { RevenueThresholdCard } from '../../features/tax-support/components/RevenueThresholdCard';
 import { formatVND } from '../../utils/formatters';
 import { ErrorState } from '../../components/common/StandardUI';
+import { PaymentSetupNotice } from '../../components/settings/PaymentSetupNotice';
 
 function getDaysInMonth(year, monthIndex) {
   return new Date(year, monthIndex + 1, 0).getDate();
@@ -506,6 +507,9 @@ export function ProductionDashboard() {
         }
       `}</style>
 
+      {/* Owner reminder until VietQR bank transfer (PayOS) is connected in Settings → Payment */}
+      <PaymentSetupNotice enabled={showTaxThreshold} isEn={isEn} />
+
       {/* ============================================================== */}
       {/* 1. TOP HEADER BANNER                                           */}
       {/* ============================================================== */}
@@ -516,7 +520,7 @@ export function ProductionDashboard() {
           borderRadius: 18,
           boxShadow: '0 8px 22px -5px rgba(14, 165, 233, 0.22), 0 2px 6px -1px rgba(0, 0, 0, 0.04)',
         }}
-        className="relative overflow-hidden p-4 sm:px-6 sm:py-4.5 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 w-full min-w-0"
+        className="page-hero relative overflow-hidden p-4 sm:px-6 sm:py-4.5 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 w-full min-w-0"
       >
         <div className="hidden sm:flex items-center shrink-0">
           <FreshProduceBasketIllustration className="w-24 h-20 sm:w-28 sm:h-22" />

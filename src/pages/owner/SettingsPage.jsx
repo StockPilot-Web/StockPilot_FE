@@ -1,6 +1,7 @@
 /* === SettingsPage.jsx === */
 
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Settings, Store, Bell, Shield, Save, RefreshCw,
   Sparkles, CreditCard, Eye, EyeOff,
@@ -324,13 +325,21 @@ function Toggle({ checked, onChange, label }) {
   );
 }
 
+const SETTINGS_TABS = ['store', 'engine', 'payment', 'notifications', 'account', 'data'];
+
 export function SettingsPage() {
   const { toast } = useToast();
   const { user, fetchMe } = useAuthStore();
   const { language } = useTranslation();
   const isEn = language === 'en';
 
-  const [activeTab, setActiveTab] = useState('store');
+  // ?tab=payment (from POS, the onboarding guide or the dashboard notice) opens that section directly.
+  const [searchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState(() => (SETTINGS_TABS.includes(requestedTab) ? requestedTab : 'store'));
+  useEffect(() => {
+    if (SETTINGS_TABS.includes(requestedTab)) setActiveTab(requestedTab);
+  }, [requestedTab]);
   const [saving, setSaving] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
 
@@ -625,7 +634,7 @@ export function SettingsPage() {
       <div className="st-root" style={{ maxWidth: 920, margin: '0 auto', paddingBottom: 48, display: 'flex', flexDirection: 'column', gap: 20 }}>
 
         {/* Hero Header */}
-        <div className="st-header">
+        <div className="st-header page-hero">
           <div className="st-header-left">
             <div className="st-header-icon">
               <Settings size={22} />

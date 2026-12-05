@@ -445,9 +445,15 @@
   display: none;
 }
 
-/* POS cart table: keep the money column visible on 14-inch laptop widths. */
+/* POS cart table: keep the money column visible on 14-inch laptop widths.
+   Only from 640px: on phones the cart uses its own card layout, and an unconditional display:grid
+   here overrode Tailwind's `hidden` (unlayered CSS beats utilities), so every cart line showed twice. */
+@media (min-width: 640px) {
+  .pos-cart-grid {
+    display: grid;
+  }
+}
 .pos-cart-grid {
-  display: grid;
   min-width: 0;
   grid-template-columns: 36px 36px minmax(0, 1fr) 76px 88px 104px;
   gap: 8px;
@@ -473,5 +479,62 @@
 
   .pos-cart-grid > :last-child {
     font-size: 10px !important;
+  }
+}
+
+/* Phones: form fields at 16px. iOS Safari zooms the page (and shifts it sideways) when a focused
+   field is under 16px; the mobile root size is 15px, so text-sm fields were 13.1px. !important
+   because several pages set the field size inline. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Room at the bottom of a page for a phone-only sticky action bar (POS checkout, stocktake). */
+@media (max-width: 639px) {
+  .has-mobile-action-bar {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Phones: lift the floating AI assistant button above a sticky action bar. */
+@media (max-width: 639px) {
+  body.mobile-action-bar .ai-fab-dock {
+    bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Phones: page banners shrink to a one-line title row; KPI cards drop decoration and detail lines
+   (marked kpi-icon / kpi-extra) so a 2-column KPI grid fits in about one fifth of the screen. */
+@media (max-width: 639px) {
+  .page-hero {
+    padding: 12px 14px !important;
+    gap: 10px !important;
+    min-height: 0 !important;
+  }
+  .page-hero h1,
+  .page-hero h2 {
+    font-size: 18px !important;
+    line-height: 1.25 !important;
+    margin: 0 !important;
+  }
+  .page-hero p,
+  .page-hero .page-hero-extra {
+    display: none !important;
+  }
+  .kpi-icon,
+  .kpi-extra {
+    display: none !important;
+  }
+}
+
+/* Phones: KPI cards with inline padding (marked kpi-compact) get a tighter box. */
+@media (max-width: 639px) {
+  .kpi-compact {
+    padding: 12px !important;
+    gap: 8px !important;
   }
 }

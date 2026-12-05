@@ -83,7 +83,7 @@ export function AuthLayout() {
           </div>
           <div className="min-w-0 leading-tight">
             <p className="text-xs font-black text-slate-900 truncate">StockPilot</p>
-            <p className="text-[10px] font-medium text-slate-500 truncate">Smart Decision Support</p>
+            <p className="hidden min-[400px]:block text-[10px] font-medium text-slate-500 truncate">Smart Decision Support</p>
           </div>
         </div>
 

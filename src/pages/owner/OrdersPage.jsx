@@ -1752,7 +1752,7 @@ export function OrdersPage() {
 
         }}
 
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        className="page-hero flex flex-row items-center justify-between gap-4"
 
       >
 
@@ -1842,11 +1842,11 @@ export function OrdersPage() {
 
       {canSeeFinancials ? (
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
 
           {/* Card 1: Tổng doanh thu */}
 
-          <div className="bg-gradient-to-br from-emerald-500/[0.06] via-white to-white p-5 rounded-2xl border border-emerald-100/90 shadow-[0_4px_16px_-4px_rgba(16,185,129,0.12)] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group flex flex-col justify-between">
+          <div className="bg-gradient-to-br from-emerald-500/[0.06] via-white to-white p-3 sm:p-5 rounded-2xl border border-emerald-100/90 shadow-[0_4px_16px_-4px_rgba(16,185,129,0.12)] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group flex flex-col justify-between">
 
             <div>
 
@@ -1858,7 +1858,7 @@ export function OrdersPage() {
 
                 </span>
 
-                <div className="w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/25 group-hover:scale-105 transition-transform">
+                <div className="kpi-icon w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/25 group-hover:scale-105 transition-transform">
 
                   <DollarSign className="w-5 h-5" />
 
@@ -1868,7 +1868,7 @@ export function OrdersPage() {
 
               <div className="flex items-baseline gap-1 mt-2">
 
-                <span className="text-2xl sm:text-[28px] font-black text-slate-900 tracking-tight font-sans">
+                <span className="text-xl sm:text-[28px] font-black text-slate-900 tracking-tight font-sans">
 
                   {Number(effectiveMetrics.totalRevenue || 0).toLocaleString('vi-VN')}
 
@@ -1878,7 +1878,7 @@ export function OrdersPage() {
 
               </div>
 
-              <div className="mt-2.5 flex items-center">
+              <div className="kpi-extra mt-2.5 flex items-center">
 
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60 text-[11px] font-semibold">
 
@@ -1896,7 +1896,7 @@ export function OrdersPage() {
 
             {/* Dòng phân rã đối soát thực thu & hoàn trả */}
 
-            <div className="mt-3.5 pt-2.5 border-t border-emerald-100/70 text-[11px] flex flex-col gap-1">
+            <div className="kpi-extra mt-3.5 pt-2.5 border-t border-emerald-100/70 text-[11px] flex flex-col gap-1">
 
               <div className="flex justify-between items-center">
 
@@ -1950,7 +1950,7 @@ export function OrdersPage() {
 
           {/* Card 2: Số đơn hàng */}
 
-          <div className="bg-gradient-to-br from-blue-500/[0.06] via-white to-white p-5 rounded-2xl border border-blue-100/90 shadow-[0_4px_16px_-4px_rgba(59,130,246,0.12)] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group flex flex-col justify-between">
+          <div className="bg-gradient-to-br from-blue-500/[0.06] via-white to-white p-3 sm:p-5 rounded-2xl border border-blue-100/90 shadow-[0_4px_16px_-4px_rgba(59,130,246,0.12)] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group flex flex-col justify-between">
 
             <div>
 
@@ -1962,7 +1962,7 @@ export function OrdersPage() {
 
                 </span>
 
-                <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/25 group-hover:scale-105 transition-transform">
+                <div className="kpi-icon w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/25 group-hover:scale-105 transition-transform">
 
                   <ShoppingCart className="w-4 h-4" />
 
@@ -1972,7 +1972,7 @@ export function OrdersPage() {
 
               <div className="flex items-baseline gap-1.5 mt-2">
 
-                <span className="text-2xl sm:text-[28px] font-black text-slate-900 tracking-tight font-sans">
+                <span className="text-xl sm:text-[28px] font-black text-slate-900 tracking-tight font-sans">
 
                   {Number(effectiveMetrics.orderCount || 0).toLocaleString('vi-VN')}
 
@@ -1982,7 +1982,7 @@ export function OrdersPage() {
 
               </div>
 
-              <div className="mt-2.5 flex items-center">
+              <div className="kpi-extra mt-2.5 flex items-center">
 
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/60 text-[11px] font-semibold">
 
@@ -2000,7 +2000,7 @@ export function OrdersPage() {
 
             {/* Dòng phân rã số đơn */}
 
-            <div className="mt-3.5 pt-2.5 border-t border-blue-100/70 text-[11px] flex flex-col gap-1">
+            <div className="kpi-extra mt-3.5 pt-2.5 border-t border-blue-100/70 text-[11px] flex flex-col gap-1">
 
               <div className="flex justify-between items-center">
 
@@ -2038,7 +2038,7 @@ export function OrdersPage() {
 
           {/* Card 3: Số lượng sản phẩm đã bán */}
 
-          <div className="bg-gradient-to-br from-indigo-500/[0.06] via-white to-white p-5 rounded-2xl border border-indigo-100/90 shadow-[0_4px_16px_-4px_rgba(99,102,241,0.12)] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group flex flex-col justify-between">
+          <div className="bg-gradient-to-br from-indigo-500/[0.06] via-white to-white p-3 sm:p-5 rounded-2xl border border-indigo-100/90 shadow-[0_4px_16px_-4px_rgba(99,102,241,0.12)] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group flex flex-col justify-between">
 
             <div>
 
@@ -2050,7 +2050,7 @@ export function OrdersPage() {
 
                 </span>
 
-                <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform">
+                <div className="kpi-icon w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform">
 
                   <Package className="w-4 h-4" />
 
@@ -2060,7 +2060,7 @@ export function OrdersPage() {
 
               <div className="flex items-baseline gap-1.5 mt-2">
 
-                <span className="text-2xl sm:text-[28px] font-black text-slate-900 tracking-tight font-sans">
+                <span className="text-xl sm:text-[28px] font-black text-slate-900 tracking-tight font-sans">
 
                   {Number(effectiveMetrics.totalSoldQuantity || 0).toLocaleString('vi-VN')}
 
@@ -2070,7 +2070,7 @@ export function OrdersPage() {
 
               </div>
 
-              <div className="mt-2.5 flex items-center">
+              <div className="kpi-extra mt-2.5 flex items-center">
 
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/60 text-[11px] font-semibold">
 
@@ -2088,7 +2088,7 @@ export function OrdersPage() {
 
             {/* Dòng phân rã số SP */}
 
-            <div className="mt-3.5 pt-2.5 border-t border-indigo-100/70 text-[11px] flex flex-col gap-1">
+            <div className="kpi-extra mt-3.5 pt-2.5 border-t border-indigo-100/70 text-[11px] flex flex-col gap-1">
 
               <div className="flex justify-between items-center">
 
@@ -2142,7 +2142,7 @@ export function OrdersPage() {
 
           {/* Card 4: Phương thức thanh toán */}
 
-          <div className="bg-gradient-to-br from-blue-500/[0.06] via-white to-white p-5 rounded-2xl border border-blue-100/90 shadow-[0_4px_16px_-4px_rgba(59,130,246,0.12)] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group flex flex-col justify-between">
+          <div className="bg-gradient-to-br from-blue-500/[0.06] via-white to-white p-3 sm:p-5 rounded-2xl border border-blue-100/90 shadow-[0_4px_16px_-4px_rgba(59,130,246,0.12)] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group flex flex-col justify-between">
 
             <div>
 
@@ -2154,7 +2154,7 @@ export function OrdersPage() {
 
                 </span>
 
-                <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/25 group-hover:scale-105 transition-transform">
+                <div className="kpi-icon w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/25 group-hover:scale-105 transition-transform">
 
                   <CreditCard className="w-4 h-4" />
 
@@ -2180,7 +2180,7 @@ export function OrdersPage() {
 
                 return (
 
-                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden flex gap-0.5 mt-3">
+                  <div className="kpi-extra w-full bg-slate-100 h-2 rounded-full overflow-hidden flex gap-0.5 mt-3">
 
                     {cashPct > 0 && <div style={{ width: `${cashPct}%` }} className="bg-emerald-500 h-full rounded-full transition-all" title={`${isEn ? 'Cash' : 'Tiền mặt'}: ${cashPct}%`} />}
 
@@ -2226,7 +2226,7 @@ export function OrdersPage() {
 
 
 
-            <span className="text-[10px] text-slate-400 mt-2 block text-center font-medium">
+            <span className="kpi-extra text-[10px] text-slate-400 mt-2 block text-center font-medium">
 
               {isEn
 
@@ -2254,7 +2254,7 @@ export function OrdersPage() {
                   ? (isEn ? 'Shift Operational Mode (Warehouse Staff & Cashier)' : 'Chế độ Vận hành Trong Ca Trực (Nhân viên Kho & Thu ngân)')
                   : (isEn ? 'Personal Order History (Warehouse Staff)' : 'Lịch sử Đơn Cá nhân Xử lý (Nhân viên Kho)')}
               </div>
-              <div className="text-xs text-slate-600 mt-0.5">
+              <div className="hidden sm:block text-xs text-slate-600 mt-0.5">
                 {activeTab === 'TODAY'
                   ? (isEn
                       ? 'Viewing all shift orders created today across all staff (to lookup receipts, reprint for customers, and confirm Completed / Dispatched).'
@@ -2285,7 +2285,23 @@ export function OrdersPage() {
 
         {/* Date Range Segmented Control */}
 
-        <div className="inline-flex items-center gap-1 p-1 bg-slate-100/90 border border-slate-200/80 rounded-xl shadow-inner flex-wrap">
+        {/* Phones: one compact dropdown instead of six chips (same handler, CUSTOM still opens the date panel) */}
+        <label className="sm:hidden flex items-center gap-2">
+          <span className="shrink-0 text-xs font-semibold text-slate-500">{isEn ? 'Period' : 'Kỳ'}</span>
+          <select
+            value={activeTab}
+            onChange={(e) => handleTabChange(e.target.value)}
+            className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="TODAY">{isEn ? 'Today' : 'Hôm nay'}</option>
+            <option value="3DAYS">{isEn ? 'Last 3 days' : '3 ngày'}</option>
+            <option value="7DAYS">{isEn ? 'Last 7 days' : '7 ngày'}</option>
+            <option value="30DAYS">{isEn ? 'Last 30 days' : '30 ngày'}</option>
+            <option value="ALL">{isEn ? 'All time' : 'Tất cả'}</option>
+            <option value="CUSTOM">{isEn ? 'Custom date…' : 'Tùy chọn ngày…'}</option>
+          </select>
+        </label>
+        <div className="hidden sm:inline-flex sm:flex-wrap items-center gap-1 p-1 bg-slate-100/90 border border-slate-200/80 rounded-xl shadow-inner">
 
           {[
 
@@ -2313,7 +2329,7 @@ export function OrdersPage() {
 
                 onClick={() => handleTabChange(tab.key)}
 
-                className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all duration-150 inline-flex items-center gap-1.5 cursor-pointer ${
+                className={`px-2 sm:px-4 min-h-9 sm:min-h-0 py-1.5 text-xs font-bold rounded-lg transition-all duration-150 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
 
                   isActive
 
@@ -2967,15 +2983,27 @@ export function OrdersPage() {
 
 
 
-      {/* Payment Method Filter Pills */}
+      {/* Payment Method Filter: dropdown on phones, pills from 640px */}
 
       <div className="flex items-center gap-2 flex-wrap text-xs">
 
-        <span className="text-slate-500 font-bold flex items-center gap-1.5 text-[11px] uppercase tracking-wider">
+        <span className="shrink-0 text-slate-500 font-bold hidden sm:flex items-center gap-1.5 text-[11px] uppercase tracking-wider">
 
-          <Filter className="w-3.5 h-3.5 text-blue-600" /> {isEn ? 'Method:' : 'Hình thức:'}
+          <Filter className="w-3.5 h-3.5 text-blue-600" aria-hidden /> <span className="hidden sm:inline">{isEn ? 'Method:' : 'Hình thức:'}</span>
 
         </span>
+        <label className="sm:hidden flex flex-1 items-center gap-2">
+          <span className="shrink-0 text-xs font-semibold text-slate-500">{isEn ? 'Method' : 'Hình thức'}</span>
+          <select
+            value={selectedPaymentMethod}
+            onChange={(e) => setSelectedPaymentMethod(e.target.value)}
+            className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="ALL">{isEn ? 'All' : 'Tất cả'}</option>
+            <option value="CASH">{staffMode ? (isEn ? 'Cash' : 'Tiền mặt') : `${isEn ? 'Cash' : 'Tiền mặt'} (${formatVND(effectiveMetrics.cashTotal)})`}</option>
+            <option value="BANK_TRANSFER">{staffMode ? (isEn ? 'Bank transfer' : 'Chuyển khoản') : `${isEn ? 'Bank transfer' : 'Chuyển khoản'} (${formatVND(effectiveMetrics.transferTotal)})`}</option>
+          </select>
+        </label>
 
         {[
 
@@ -2999,7 +3027,7 @@ export function OrdersPage() {
 
               onClick={() => setSelectedPaymentMethod(item.key)}
 
-              className={`px-3.5 py-1.5 rounded-xl border transition-all duration-150 flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${
+              className={`px-3.5 py-1.5 rounded-xl border transition-all duration-150 hidden sm:flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${
 
                 isSelected
 

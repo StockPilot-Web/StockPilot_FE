@@ -303,7 +303,7 @@ export function PricingPage() {
       `}</style>
 
       {/* Header */}
-      <div className="pricing-hero-header">
+      <div className="pricing-hero-header page-hero">
         <div className="pricing-hero-left">
           <h1 className="pricing-hero-title">
             {isEn ? 'Smart AI Pricing Suggestions' : 'Gợi ý giá bán thông minh'}
@@ -317,54 +317,54 @@ export function PricingPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-card p-4.5 rounded-xl border border-blue-200/60 shadow-sm flex items-center justify-between">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4">
+        <div className="bg-card p-3 sm:p-4.5 rounded-xl border border-blue-200/60 shadow-sm flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div className="kpi-icon w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
               <Tag className="w-5 h-5" />
             </div>
             <div>
               <p className="text-xs text-muted-foreground font-medium">{isEn ? 'Pending Approval' : 'Chờ phê duyệt'}</p>
-              <h3 className="text-2xl font-bold text-blue-600">{pendingItems.length} SP</h3>
+              <h3 className="text-xl sm:text-2xl font-bold text-blue-600">{pendingItems.length} SP</h3>
             </div>
           </div>
-          <span className="text-xs bg-blue-50 text-blue-700 font-semibold px-2 py-1 rounded">
+          <span className="kpi-extra text-xs bg-blue-50 text-blue-700 font-semibold px-2 py-1 rounded">
             {isEn ? 'Action needed' : 'Cần quyết định'}
           </span>
         </div>
 
-        <div className="bg-card p-4.5 rounded-xl border border-emerald-200/60 shadow-sm flex items-center justify-between">
+        <div className="bg-card p-3 sm:p-4.5 rounded-xl border border-emerald-200/60 shadow-sm flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="kpi-icon w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <TrendingUp className="w-5 h-5" />
             </div>
             <div>
               <p className="text-xs text-muted-foreground font-medium">{isEn ? 'Average Margin Change' : 'Biên lãi trung bình thay đổi'}</p>
-              <h3 className={`text-2xl font-bold ${pendingSummary.avgMarginChange < 0 ? 'text-red-600' : 'text-emerald-600'}`}>
+              <h3 className={`text-xl sm:text-2xl font-bold ${pendingSummary.avgMarginChange < 0 ? 'text-red-600' : 'text-emerald-600'}`}>
                 {pendingSummary.avgMarginChange > 0 ? '+' : ''}{pendingSummary.avgMarginChange.toLocaleString('vi-VN')} {isEn ? 'pts' : 'điểm %'}
               </h3>
             </div>
           </div>
-          <span className="text-xs bg-emerald-50 text-emerald-700 font-semibold px-2 py-1 rounded">
+          <span className="kpi-extra text-xs bg-emerald-50 text-emerald-700 font-semibold px-2 py-1 rounded">
             {isEn ? 'If all pending are applied' : 'Nếu duyệt hết đề xuất chờ'}
           </span>
         </div>
 
-        <div className="bg-card p-4.5 rounded-xl border border-violet-200/60 shadow-sm flex items-center justify-between">
+        <div className="bg-card p-3 sm:p-4.5 rounded-xl border border-violet-200/60 shadow-sm flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center">
+            <div className="kpi-icon w-10 h-10 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center">
               <DollarSign className="w-5 h-5" />
             </div>
             <div>
               <p className="text-xs text-muted-foreground font-medium">{isEn ? 'Suggested Direction' : 'Hướng điều chỉnh giá'}</p>
-              <h3 className="text-2xl font-bold text-violet-600">
+              <h3 className="text-xl sm:text-2xl font-bold text-violet-600">
                 <span className="inline-flex items-center gap-1"><TrendingUp className="w-5 h-5" />{pendingSummary.increases}</span>
                 <span className="text-muted-foreground font-normal mx-2">·</span>
                 <span className="inline-flex items-center gap-1"><TrendingDown className="w-5 h-5" />{pendingSummary.decreases}</span>
               </h3>
             </div>
           </div>
-          <span className="text-xs bg-violet-50 text-violet-700 font-semibold px-2 py-1 rounded">
+          <span className="kpi-extra text-xs bg-violet-50 text-violet-700 font-semibold px-2 py-1 rounded">
             {isEn ? 'Raise · Lower' : 'Tăng · Giảm giá'}
           </span>
         </div>
@@ -372,7 +372,22 @@ export function PricingPage() {
 
       {/* Main Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-3">
-        <div className="flex items-center gap-2 flex-wrap">
+        {/* Phones: one dropdown instead of five tab buttons */}
+        <label className="sm:hidden flex items-center gap-2">
+          <span className="shrink-0 text-xs font-semibold text-muted-foreground">{isEn ? 'Show' : 'Xem'}</span>
+          <select
+            value={activeTab}
+            onChange={(e) => setActiveTab(e.target.value)}
+            className="min-h-11 w-full rounded-xl border border-border bg-white px-3 font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="pending">{isEn ? `Pending (${pendingItems.length})` : `Chờ phê duyệt (${pendingItems.length})`}</option>
+            <option value="accepted">{isEn ? `Accepted (${acceptedItems.length})` : `Đã chấp nhận (${acceptedItems.length})`}</option>
+            <option value="modified">{isEn ? `Modified (${modifiedItems.length})` : `Đã chỉnh sửa (${modifiedItems.length})`}</option>
+            <option value="rejected">{isEn ? `Rejected (${rejectedItems.length})` : `Đã từ chối (${rejectedItems.length})`}</option>
+            <option value="history">{isEn ? `Decision Log (${history.length})` : `Lịch sử đề xuất (${history.length})`}</option>
+          </select>
+        </label>
+        <div className="hidden sm:flex items-center gap-2 flex-wrap">
           <button
             onClick={() => setActiveTab('pending')}
             className={`px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
@@ -696,7 +711,7 @@ export function PricingPage() {
                         <>
                           <button
                             onClick={() => openModifyModal(item)}
-                            className="px-3 py-2 text-xs font-semibold rounded-lg border border-border text-foreground hover:bg-muted transition-colors flex items-center gap-1"
+                            className="min-h-11 sm:min-h-0 px-3 py-2 text-xs font-semibold rounded-lg border border-border text-foreground hover:bg-muted transition-colors flex items-center gap-1"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                             {isEn ? 'Edit price' : 'Sửa giá'}
@@ -704,14 +719,14 @@ export function PricingPage() {
 
                           <button
                             onClick={() => handleReject(item)}
-                            className="px-3 py-2 text-xs font-semibold rounded-lg text-red-600 hover:bg-red-50 transition-colors"
+                            className="min-h-11 sm:min-h-0 px-3 py-2 text-xs font-semibold rounded-lg text-red-600 hover:bg-red-50 transition-colors"
                           >
                             {isEn ? 'Reject' : 'Từ chối'}
                           </button>
 
                           <button
                             onClick={() => handleAccept(item)}
-                            className="px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm flex items-center gap-1"
+                            className="min-h-11 sm:min-h-0 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm flex items-center gap-1"
                           >
                             <Check className="w-3.5 h-3.5" />
                             {isEn ? 'Accept' : 'Chấp nhận'}

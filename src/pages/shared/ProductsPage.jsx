@@ -244,8 +244,12 @@ const PAGE_CSS = `
 @media (max-width: 1024px) {
   .pp-stats-grid { grid-template-columns: repeat(2, 1fr); }
 }
+/* Phones: 2 compact columns (no icon, no sub line) instead of 4 tall stacked cards */
 @media (max-width: 640px) {
-  .pp-stats-grid { grid-template-columns: 1fr; }
+  .pp-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  .pp-stat-card { padding: 12px !important; gap: 0 !important; }
+  .pp-stat-icon-wrap, .pp-stat-sub { display: none !important; }
+  .pp-stat-value { font-size: 17px !important; }
 }
 .pp-stat-card {
   background: white;
@@ -1246,7 +1250,10 @@ export function ProductsPage() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [statusTab, setStatusTab] = useState("all");
   const [sortBy, setSortBy] = useState("code_asc");
-  const [displayLayout, setDisplayLayout] = useState("grid");
+  // Phones start in the compact list (the photo grid made each product ~440px tall); the toggle still switches.
+  const [displayLayout, setDisplayLayout] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia?.("(max-width: 767px)").matches ? "table" : "grid"
+  );
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [zoomImageProduct, setZoomImageProduct] = useState(null);
@@ -1418,7 +1425,7 @@ export function ProductsPage() {
       <style>{PAGE_CSS}</style>
 
       {/* ─── Hero Header Banner (screenshot 1) ─── */}
-      <div className="pp-header">
+      <div className="pp-header page-hero">
         <div className="pp-header-left">
           <h1>{t('heroTitle', 'Danh mục Sản phẩm & Kho hàng')}</h1>
           <p>

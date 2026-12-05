@@ -264,9 +264,9 @@ function KpiCard({ icon: Icon, label, value, sub, bg, text, border, pulse }) {
         boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
         transition: 'box-shadow .2s',
       }}
-      className="hover:shadow-md"
+      className="kpi-compact hover:shadow-md"
     >
-      <div style={{ position: 'relative', flexShrink: 0 }}>
+      <div className="kpi-icon" style={{ position: 'relative', flexShrink: 0 }}>
         <div style={{ width: 48, height: 48, borderRadius: 14, background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Icon style={{ width: 24, height: 24, color: text }} />
         </div>
@@ -281,7 +281,7 @@ function KpiCard({ icon: Icon, label, value, sub, bg, text, border, pulse }) {
         <p style={{ fontSize: 11, fontWeight: 500, color: '#64748b', margin: 0 }}>{label}</p>
         <p style={{ fontSize: 28, fontWeight: 900, color: text, margin: 0, lineHeight: 1 }}>{value}</p>
       </div>
-      {sub && <span style={{ fontSize: 11, fontWeight: 600, padding: '4px 8px', borderRadius: 8, background: bg, color: text, flexShrink: 0 }}>{sub}</span>}
+      {sub && <span className="kpi-extra" style={{ fontSize: 11, fontWeight: 600, padding: '4px 8px', borderRadius: 8, background: bg, color: text, flexShrink: 0 }}>{sub}</span>}
     </div>
   );
 }
@@ -847,7 +847,7 @@ export function AlertsPage() {
       `}</style>
 
       {/* HEADER */}
-      <div className="alerts-hero-header">
+      <div className="alerts-hero-header page-hero">
         <div className="alerts-hero-left">
           <h1 className="alerts-hero-title">{isEn ? 'Risk Alerts' : 'Cảnh báo rủi ro'}</h1>
           <p className="alerts-hero-desc">
@@ -977,8 +977,24 @@ export function AlertsPage() {
         </div>
       </div>
 
-      {/* FILTER PILLS */}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Phones: two dropdowns instead of eleven pills */}
+      <div className="sm:hidden grid grid-cols-2 gap-2">
+        <label className="flex flex-col gap-1 text-xs font-semibold text-slate-500">
+          {isEn ? 'Type' : 'Loại'}
+          <select value={selType} onChange={e => setSelType(e.target.value)} className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            {TYPE_TABS.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-semibold text-slate-500">
+          {isEn ? 'Severity' : 'Mức độ'}
+          <select value={selSev} onChange={e => setSelSev(e.target.value)} className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            {SEV_TABS.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
+          </select>
+        </label>
+      </div>
+
+      {/* FILTER PILLS (from 640px) */}
+      <div className="hidden sm:flex flex-wrap items-center gap-2">
         <span style={{ fontSize: 12, fontWeight: 500, color: '#64748b', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
           <Filter style={{ width: 13, height: 13 }} /> {isEn ? 'Type:' : 'Loại:'}
         </span>

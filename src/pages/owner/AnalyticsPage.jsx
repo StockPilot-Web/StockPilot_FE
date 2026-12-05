@@ -391,7 +391,7 @@ export function AnalyticsPage() {
       `}</style>
 
       {/* Header */}
-      <div className="analytics-hero-header flex-col md:flex-row items-start md:items-center">
+      <div className="analytics-hero-header page-hero flex-col md:flex-row items-start md:items-center">
         <div className="analytics-hero-left">
           <h1 className="analytics-hero-title">
             {isEn ? 'Sales Analytics & Reports' : 'Phân tích & Báo cáo bán hàng'}

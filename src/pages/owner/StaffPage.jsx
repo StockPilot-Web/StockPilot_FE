@@ -411,13 +411,13 @@ export function StaffPage() {
           color: '#082f49',
           boxShadow: '0 8px 22px -5px rgba(14, 165, 233, 0.22), 0 2px 6px -1px rgba(0, 0, 0, .04)',
         }}
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden"
+        className="page-hero flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden"
       >
         {/* Glow ambient background light */}
         <div className="absolute -top-12 -right-12 w-48 h-48 bg-white/40 rounded-full blur-2xl pointer-events-none" />
 
         <div className="flex items-center gap-3.5 relative z-10">
-          <div className="w-12 h-12 rounded-xl bg-white/90 text-blue-600 flex items-center justify-center border border-blue-200/80 shrink-0 shadow-sm">
+          <div className="w-12 h-12 rounded-xl bg-white/90 text-blue-600 hidden sm:flex items-center justify-center border border-blue-200/80 shrink-0 shadow-sm">
             <Users className="w-6 h-6" />
           </div>
           <div>
@@ -443,8 +443,8 @@ export function StaffPage() {
       {/* ==================================================================== */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Card 1: Total staff */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3.5 hover:shadow-md transition-shadow">
-          <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
+        <div className="p-3 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3.5 hover:shadow-md transition-shadow">
+          <div className="kpi-icon w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
             <Users className="w-5 h-5" />
           </div>
           <div className="min-w-0">
@@ -463,8 +463,8 @@ export function StaffPage() {
         </div>
 
         {/* Card 2: Active staff */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3.5 hover:shadow-md transition-shadow">
-          <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100">
+        <div className="p-3 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3.5 hover:shadow-md transition-shadow">
+          <div className="kpi-icon w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100">
             <CheckCircle2 className="w-5 h-5" />
           </div>
           <div className="min-w-0">
@@ -480,8 +480,8 @@ export function StaffPage() {
         </div>
 
         {/* Card 3: Orders Completed */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3.5 hover:shadow-md transition-shadow">
-          <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 border border-indigo-100">
+        <div className="p-3 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3.5 hover:shadow-md transition-shadow">
+          <div className="kpi-icon w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 border border-indigo-100">
             <ShoppingBag className="w-5 h-5" />
           </div>
           <div className="min-w-0">
@@ -497,8 +497,8 @@ export function StaffPage() {
         </div>
 
         {/* Card 4: Total Revenue Collected */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3.5 hover:shadow-md transition-shadow">
-          <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-100">
+        <div className="p-3 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3.5 hover:shadow-md transition-shadow">
+          <div className="kpi-icon w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-100">
             <DollarSign className="w-5 h-5" />
           </div>
           <div className="min-w-0">

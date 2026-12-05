@@ -129,7 +129,7 @@ export function RevenueThresholdCard({ isEn }) {
               <div className={`h-full rounded-full ${level.bar}`} style={{ width: `${pct}%` }} />
             </div>
 
-            <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+            <dl className="mt-4 grid grid-cols-3 gap-2 text-xs sm:gap-3 sm:text-sm">
               <div>
                 <dt className="text-slate-500">{isEn ? 'Year-end projection' : 'Dự báo cuối năm'}</dt>
                 <dd className="font-medium tabular-nums text-slate-900">

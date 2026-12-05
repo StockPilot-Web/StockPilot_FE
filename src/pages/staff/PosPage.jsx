@@ -11,6 +11,8 @@ import { isOwner } from '../../config/permissions.config';
 import { useTranslation } from '../../i18n/useTranslation';
 import { formatCategoryName } from '../../components/store/productStore';
 import { useEnterSearch } from '../../hooks/useEnterSearch';
+import { usePayosStatus, PAYMENT_SETTINGS_PATH } from '../../hooks/usePayosStatus';
+import { useNavigate } from 'react-router-dom';
 import {
   apiGetPosProducts,
   apiCreatePosSale,
@@ -134,6 +136,18 @@ export function PosPage() {
   const canEditPrice = isOwner(user?.role);
   const { t, language } = useTranslation();
   const isEn = language === 'en';
+  const navigate = useNavigate();
+
+  // Bank transfer (VietQR PayOS) needs the store's PayOS account connected in Settings → Payment.
+  // Owners: known up front (owner-only API). Staff: learnt from the server's reply on the first try.
+  const payos = usePayosStatus(canEditPrice);
+  const [staffPayosUnavailable, setStaffPayosUnavailable] = useState(false);
+  const transferUnavailable = canEditPrice ? payos.known && !payos.ready : staffPayosUnavailable;
+  // { reason } while the "connect PayOS first" dialog is open.
+  const [payosSetupDialog, setPayosSetupDialog] = useState(null);
+  useEffect(() => {
+    if (transferUnavailable) setPaymentMethod((m) => (m === 'BANK_TRANSFER' ? 'CASH' : m));
+  }, [transferUnavailable]);
 
   const initialCacheKey = getPosProductsCacheKey();
   const hasInitialCache = posProductsCacheKey === initialCacheKey && posProductsCache.length > 0;
@@ -164,6 +178,12 @@ export function PosPage() {
   }, [tabs, activeTabId]);
 
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  // While the phone checkout bar is showing, the floating AI button moves above it (see index.css).
+  const showMobileCheckoutBar = activeTab.items.length > 0 && !isCheckoutOpen;
+  useEffect(() => {
+    document.body.classList.toggle('mobile-action-bar', showMobileCheckoutBar);
+    return () => document.body.classList.remove('mobile-action-bar');
+  }, [showMobileCheckoutBar]);
   const [paymentMethod, setPaymentMethod] = useState('CASH');
   const [amountGiven, setAmountGiven] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -417,7 +437,7 @@ export function PosPage() {
             if (eventName === 'scan') {
               addScannedItemToCart(payload);
               setLastScan(payload);
-              toast({ title: `✓ Quét: ${payload.name}`, description: `${payload.sku} — ${Number(payload.sellingPrice).toLocaleString('vi-VN')} đ`, type: 'success' });
+              toast({ title: `✓ ${isEn ? 'Scanned' : 'Quét'}: ${payload.name}`, description: `${payload.sku} — ${Number(payload.sellingPrice).toLocaleString('vi-VN')} đ`, type: 'success' });
             } else if (eventName === 'expired' || eventName === 'closed') {
               try { localStorage.removeItem(scannerStorageKey); } catch  {}
               setScannerStatus('idle');
@@ -467,7 +487,7 @@ export function PosPage() {
       }
     } catch (err) {
       setScannerStatus('error');
-      toast({ title: 'Không thể tạo phiên Scanner', description: err?.response?.data?.error?.message || err.message, type: 'error' });
+      toast({ title: isEn ? 'Could not start the scanner session' : 'Không thể tạo phiên Scanner', description: err?.response?.data?.error?.message || err.message, type: 'error' });
     }
   };
 
@@ -735,7 +755,7 @@ export function PosPage() {
     const defaultStockItem = product.stockItems?.[0] || {};
     const stockItemId = defaultStockItem.id;
     if (!stockItemId) {
-      toast({ title: 'Sản phẩm lỗi', description: 'Sản phẩm chưa có mã kho', type: 'error' });
+      toast({ title: isEn ? 'Product error' : 'Sản phẩm lỗi', description: isEn ? 'This product has no stock item yet' : 'Sản phẩm chưa có mã kho', type: 'error' });
       return;
     }
     const currentItems = activeTab.items;
@@ -1034,7 +1054,7 @@ export function PosPage() {
   const handleCompleteSale = async (shouldPrint = false) => {
     if (processingRef.current || isProcessing) return;
     if (activeTab.items.length === 0) {
-      toast({ title: 'Giỏ hàng trống', description: 'Vui lòng chọn ít nhất 1 mặt hàng', type: 'error' });
+      toast({ title: isEn ? 'Cart is empty' : 'Giỏ hàng trống', description: isEn ? 'Add at least one item' : 'Vui lòng chọn ít nhất 1 mặt hàng', type: 'error' });
       return;
     }
 
@@ -1243,6 +1263,21 @@ export function PosPage() {
           }
         }, 2500);
       } catch (err) {
+        // The server refuses with 400 when the store's PayOS account is missing, switched off or must be
+        // re-entered: explain what to do (owner: open Settings; staff: ask the owner) instead of a raw error.
+        const serverMsg = String(err?.response?.data?.error?.message || '');
+        const payosNotReady = err?.response?.status === 400 && /payos/i.test(serverMsg) && /(cấu hình|kích hoạt|nhập lại|configur)/i.test(serverMsg);
+        if (payosNotReady) {
+          setIsCheckoutOpen(false);
+          if (canEditPrice) {
+            const latest = await payos.refresh();
+            setPayosSetupDialog({ reason: latest?.reason || 'not_configured' });
+          } else {
+            setStaffPayosUnavailable(true);
+            setPayosSetupDialog({ reason: 'not_configured' });
+          }
+          return;
+        }
         toast({
           title: isEn ? 'Could not create VietQR PayOS code' : 'Chưa thể tạo mã VietQR PayOS',
           description: err?.response?.data?.error?.message || err?.message || (isEn ? 'PayOS is not configured for this store. Connect it in Settings.' : 'Cửa hàng chưa cấu hình PayOS. Hãy vào Cài đặt để kết nối.'),
@@ -1285,7 +1320,7 @@ export function PosPage() {
       };
       const res = await apiCreatePosSale(payload);
       broadcastOrderChange();
-      toast({ title: 'Thanh toán thành công!', message: `Đơn #${res?.order?.orderNumber || 'POS'} đã ghi nhận.`, description: `Đơn #${res?.order?.orderNumber || 'POS'} đã ghi nhận.`, type: 'success' });
+      toast({ title: isEn ? 'Payment successful!' : 'Thanh toán thành công!', message: isEn ? `Order #${res?.order?.orderNumber || 'POS'} recorded.` : `Đơn #${res?.order?.orderNumber || 'POS'} đã ghi nhận.`, description: isEn ? `Order #${res?.order?.orderNumber || 'POS'} recorded.` : `Đơn #${res?.order?.orderNumber || 'POS'} đã ghi nhận.`, type: 'success' });
 
       // The receipt shows what the server actually recorded: a price changed mid-shift may differ
       // from the cached cart, and the customer must pay the recorded total.
@@ -1356,8 +1391,8 @@ export function PosPage() {
         || err?.response?.data?.error?.message
         || err?.response?.data?.message
         || err?.message
-        || 'Lỗi khi tạo đơn.';
-      toast({ title: 'Thanh toán thất bại', message: errMsg, description: errMsg, type: 'error' });
+        || (isEn ? 'Could not create the order.' : 'Lỗi khi tạo đơn.');
+      toast({ title: isEn ? 'Payment failed' : 'Thanh toán thất bại', message: errMsg, description: errMsg, type: 'error' });
     } finally {
       processingRef.current = false;
       setIsProcessing(false);
@@ -1366,7 +1401,7 @@ export function PosPage() {
 
 
   return (
-    <div className="w-full min-w-0 max-w-full flex flex-col lg:flex-row gap-3 min-h-0 h-auto lg:h-[calc(100vh-5rem)] xl:max-w-[1760px] mx-auto overflow-x-hidden lg:overflow-hidden box-border">
+    <div className={`w-full min-w-0 max-w-full flex flex-col lg:flex-row gap-3 min-h-0 h-auto lg:h-[calc(100vh-5rem)] xl:max-w-[1760px] mx-auto overflow-x-hidden lg:overflow-hidden box-border ${activeTab.items.length > 0 ? 'has-mobile-action-bar' : ''}`}>
 
       {/* ─── LEFT COLUMN: CART (60%) ─── */}
       <div
@@ -1776,8 +1811,8 @@ export function PosPage() {
               ))}
             </div>
 
-            {/* Total */}
-            <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 whitespace-nowrap">
+            {/* Total: its own row on phones (it used to run over the sale-mode pills) */}
+            <div className="flex w-full sm:w-auto min-w-0 sm:flex-1 items-center justify-between sm:justify-end gap-1.5 whitespace-nowrap">
               <span className="text-xs text-slate-500 whitespace-nowrap">
                 {t('subtotalAmount', 'Tổng tiền hàng')} <span className="text-slate-700 font-semibold">({totalItemCount} sp)</span>:
               </span>
@@ -1823,7 +1858,7 @@ export function PosPage() {
             disabled={isRefreshingProducts}
             aria-label={isEn ? 'Refresh products' : 'Tải lại sản phẩm'}
             className="p-2 rounded-lg border border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition-all disabled:opacity-40"
-            title="Tải lại danh sách"
+            title={isEn ? 'Reload list' : 'Tải lại danh sách'}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingProducts ? 'animate-spin' : ''}`} />
           </button>
@@ -1864,7 +1899,7 @@ export function PosPage() {
           {isLoadingProducts && products.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center gap-3">
               <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-              <p className="text-xs text-slate-400 font-medium">Đang tải sản phẩm...</p>
+              <p className="text-xs text-slate-500 font-medium">{isEn ? 'Loading products...' : 'Đang tải sản phẩm...'}</p>
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center p-6">
@@ -1874,8 +1909,8 @@ export function PosPage() {
               >
                 <Package className="w-7 h-7 text-slate-400" />
               </div>
-              <p className="text-sm font-bold text-slate-600">Không tìm thấy sản phẩm nào</p>
-              <p className="text-xs text-slate-400 mt-1">Thử tìm theo từ khóa hoặc danh mục khác.</p>
+              <p className="text-sm font-bold text-slate-600">{isEn ? 'No products found' : 'Không tìm thấy sản phẩm nào'}</p>
+              <p className="text-xs text-slate-500 mt-1">{isEn ? 'Try another keyword or category.' : 'Thử tìm theo từ khóa hoặc danh mục khác.'}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-2.5">
@@ -1905,7 +1940,7 @@ export function PosPage() {
                       }
                       addItemToCart(p);
                     }}
-                    className={`relative w-full min-w-0 p-2.5 sm:p-2 rounded-xl border text-left flex flex-row items-center gap-2.5 sm:gap-2 transition-all group min-h-11 ${
+                    className={`relative w-full min-w-0 p-2 rounded-xl border text-left flex flex-row items-center gap-2.5 sm:gap-2 transition-all group min-h-11 ${
                       isOutOfStock
                         ? 'bg-slate-50/80 border-slate-200 opacity-80 cursor-not-allowed select-none'
                         : inCart
@@ -1921,7 +1956,7 @@ export function PosPage() {
                     )}
 
                     {/* Product Image */}
-                    <div className="relative w-12 h-12 sm:w-12 sm:h-12 2xl:w-14 2xl:h-14 shrink-0 rounded-lg overflow-hidden bg-white border border-slate-100 p-0.5 flex items-center justify-center">
+                    <div className="relative w-10 h-10 sm:w-12 sm:h-12 2xl:w-14 2xl:h-14 shrink-0 rounded-lg overflow-hidden bg-white border border-slate-100 p-0.5 flex items-center justify-center">
                       {imgUrl && (
                         <img
                           src={imgUrl}
@@ -1942,7 +1977,8 @@ export function PosPage() {
 
                     {/* Product Info */}
                     <div className="flex-1 min-w-0 overflow-hidden flex flex-col justify-center">
-                      <div className="flex items-center gap-1.5 mb-1 sm:mb-0.5 min-w-0">
+                      {/* Phones: SKU moves to the price row so a card is ~70px instead of ~95px */}
+                      <div className="hidden sm:flex items-center gap-1.5 sm:mb-0.5 min-w-0">
                         <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded border leading-tight truncate max-w-full ${
                           isOutOfStock
                             ? 'text-slate-400 bg-slate-100 border-slate-200'
@@ -1951,7 +1987,7 @@ export function PosPage() {
                           {p.code || `SP${p.id}`}
                         </span>
                       </div>
-                      <p className={`text-xs sm:text-[13px] font-medium line-clamp-2 min-h-8 sm:min-h-0 sm:line-clamp-1 leading-tight transition-colors ${
+                      <p className={`text-[13px] font-medium line-clamp-2 sm:line-clamp-1 leading-snug sm:leading-tight transition-colors ${
                         isOutOfStock
                           ? 'text-slate-400 line-through'
                           : 'text-slate-800 group-hover:text-blue-600'
@@ -1964,6 +2000,9 @@ export function PosPage() {
                         }`}>
                           {Number(price).toLocaleString('vi-VN')}
                         </p>
+                        <span className="sm:hidden min-w-0 flex-1 truncate text-[10px] font-semibold text-slate-400 text-right">
+                          {p.code || `SP${p.id}`}
+                        </span>
                         <span
                           className={`text-[10px] leading-tight whitespace-nowrap ${
                             isOutOfStock ? 'text-red-500 font-bold' : 'text-slate-400 font-medium'
@@ -1992,7 +2031,7 @@ export function PosPage() {
               onClick={() => setPosPage((prev) => Math.max(1, prev - 1))}
               disabled={posPage <= 1}
               className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-slate-700 transition-all cursor-pointer"
-              title="Trang trước"
+              title={isEn ? 'Previous page' : 'Trang trước'} aria-label={isEn ? 'Previous page' : 'Trang trước'}
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -2006,7 +2045,7 @@ export function PosPage() {
               onClick={() => setPosPage((prev) => Math.min(totalPosPages, prev + 1))}
               disabled={posPage >= totalPosPages}
               className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-slate-700 transition-all cursor-pointer"
-              title="Trang sau"
+              title={isEn ? 'Next page' : 'Trang sau'} aria-label={isEn ? 'Next page' : 'Trang sau'}
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -2017,7 +2056,7 @@ export function PosPage() {
             type="button"
             onClick={handleOpenCheckout}
             disabled={activeTab.items.length === 0}
-            className="flex-1 py-3 px-6 rounded-2xl border border-blue-200 hover:border-blue-300 active:scale-[0.99] text-blue-700 font-black text-sm sm:text-base tracking-wider uppercase flex items-center justify-center gap-2 shadow-xs hover:shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="flex-1 py-3 px-6 rounded-2xl border border-blue-200 hover:border-blue-300 active:scale-[0.99] text-blue-700 font-black text-sm sm:text-base tracking-wider uppercase hidden sm:flex items-center justify-center gap-2 shadow-xs hover:shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             style={{
               background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
             }}
@@ -2047,9 +2086,9 @@ export function PosPage() {
               {/* Header */}
               <div className="flex items-center justify-between pb-2.5 border-b" style={{ borderColor: 'hsl(214 25% 90%)' }}>
                 <div>
-                  <h3 className="text-base font-black text-slate-900 tracking-tight">Xác nhận thanh toán</h3>
+                  <h3 className="text-base font-black text-slate-900 tracking-tight">{isEn ? 'Confirm payment' : 'Xác nhận thanh toán'}</h3>
                   <p className="text-[11px] text-slate-400">
-                    {user?.fullName || 'Nhân viên'} · {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' })}
+                    {user?.fullName || (isEn ? 'Staff' : 'Nhân viên')} · {new Date().toLocaleDateString(isEn ? 'en-GB' : 'vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' })}
                   </p>
                 </div>
                 <button
@@ -2179,17 +2218,26 @@ export function PosPage() {
                       : 'Đang có giá chỉnh riêng. Thanh toán QR dùng giá niêm yết; hãy chọn tiền mặt hoặc khôi phục giá gốc.'}
                   </p>
                 )}
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-2 gap-1.5">
                   {[
                     { id: 'CASH', label: language === 'en' ? 'Cash' : 'Tiền mặt', icon: Banknote },
                     { id: 'BANK_TRANSFER', label: 'VietQR PayOS', icon: QrCode },
                   ].map((m) => {
                     const Icon = m.icon;
                     const isSelected = paymentMethod === m.id;
+                    const needsSetup = m.id === 'BANK_TRANSFER' && transferUnavailable;
                     return (
                       <button
                         key={m.id}
-                        onClick={() => setPaymentMethod(m.id)}
+                        type="button"
+                        onClick={() => {
+                          if (needsSetup) {
+                            setIsCheckoutOpen(false);
+                            setPayosSetupDialog({ reason: canEditPrice ? payos.reason : 'not_configured' });
+                            return;
+                          }
+                          setPaymentMethod(m.id);
+                        }}
                         disabled={m.id !== 'CASH' && hasCustomPrices}
                         title={m.id !== 'CASH' && hasCustomPrices
                           ? (isEn ? 'Reset custom prices to use QR payment' : 'Khôi phục giá niêm yết để dùng thanh toán QR')
@@ -2205,6 +2253,11 @@ export function PosPage() {
                         <span className="text-center leading-tight">
                           {m.label}
                         </span>
+                        {needsSetup && (
+                          <span className="text-[9.5px] font-semibold text-amber-700 leading-tight">
+                            {isEn ? 'Not connected' : 'Chưa kết nối'}
+                          </span>
+                        )}
                         {isSelected && <div className="w-1 h-1 rounded-full bg-blue-500" />}
                       </button>
                     );
@@ -2241,6 +2294,121 @@ export function PosPage() {
       )}
 
       {/* ─── ADD CUSTOMER MODAL ─── */}
+      {/* Phones: checkout bar pinned to the bottom while the cart has items, so the cashier never has
+          to scroll past the product list to pay. Opens the same checkout sheet as the desktop button. */}
+      {showMobileCheckoutBar && (
+        <div className="sm:hidden fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] shadow-[0_-8px_24px_-12px_rgb(15_23_42/0.25)]">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-slate-500">
+                {isEn ? `Cart · ${totalItemCount} item${totalItemCount === 1 ? '' : 's'}` : `Giỏ hàng · ${totalItemCount} sản phẩm`}
+              </p>
+              <p className="truncate text-lg font-black text-slate-900 tabular-nums">{formatVND(totalPayable)}</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleOpenCheckout}
+              className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-md shadow-blue-600/25 active:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+            >
+              {isEn ? 'Checkout' : 'Thanh toán'}
+              <ChevronRight className="size-4" aria-hidden />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Bank transfer needs the store's PayOS account: say so and offer Settings (owner) or cash. */}
+      {payosSetupDialog && (() => {
+        const reason = payosSetupDialog.reason || 'not_configured';
+        const hasCart = activeTab.items.length > 0;
+        const title = reason === 'inactive'
+          ? (isEn ? 'Bank transfer is switched off' : 'Nhận chuyển khoản đang tắt')
+          : reason === 'needs_reentry'
+            ? (isEn ? 'PayOS keys need to be re-entered' : 'Cần nhập lại khóa PayOS')
+            : (isEn ? 'Bank transfer is not set up yet' : 'Chưa kết nối tài khoản nhận chuyển khoản');
+        const body = !canEditPrice
+          ? (isEn
+              ? 'This store has not turned on VietQR PayOS bank transfer. Ask the store owner to connect it in Settings → Payment. You can take this order in cash.'
+              : 'Cửa hàng chưa bật nhận chuyển khoản qua VietQR PayOS. Hãy báo chủ cửa hàng vào Cài đặt → Thanh toán để kết nối. Đơn này bạn có thể thu tiền mặt.')
+          : reason === 'inactive'
+            ? (isEn
+                ? 'PayOS is connected but switched off. Turn it back on in Settings → Payment to accept transfers.'
+                : 'PayOS đã kết nối nhưng đang tắt. Bật lại trong Cài đặt → Thanh toán để nhận chuyển khoản.')
+            : reason === 'needs_reentry'
+              ? (isEn
+                  ? 'The saved PayOS keys can no longer be read. Re-enter the Client ID, API Key and Checksum Key in Settings → Payment.'
+                  : 'Khóa PayOS đã lưu không còn đọc được. Vào Cài đặt → Thanh toán để nhập lại Client ID, API Key và Checksum Key.')
+              : (isEn
+                  ? 'To let customers pay by scanning a VietQR code, connect your PayOS account (Client ID, API Key, Checksum Key) in Settings → Payment. You can still take this order in cash.'
+                  : 'Để khách quét mã VietQR chuyển khoản, cửa hàng cần kết nối tài khoản PayOS (Client ID, API Key, Checksum Key) trong Cài đặt → Thanh toán. Đơn này bạn vẫn có thể thu tiền mặt.');
+        const close = () => setPayosSetupDialog(null);
+        const payInCash = () => {
+          setPaymentMethod('CASH');
+          close();
+          if (hasCart) setIsCheckoutOpen(true);
+        };
+        const openSettings = () => {
+          close();
+          // The cart lives only on this page: keep it by opening Settings in a new tab.
+          if (hasCart) window.open(PAYMENT_SETTINGS_PATH, '_blank', 'noopener');
+          else navigate(PAYMENT_SETTINGS_PATH);
+        };
+        return (
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-sm" role="presentation" onClick={close}>
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="payos-setup-title"
+              aria-describedby="payos-setup-body"
+              className="w-full max-w-sm rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/5 overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start gap-3 px-5 pt-5">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                  <AlertCircle className="size-5" aria-hidden />
+                </div>
+                <div className="min-w-0">
+                  <h3 id="payos-setup-title" className="text-sm font-bold text-slate-900">{title}</h3>
+                  <p id="payos-setup-body" className="mt-1.5 text-[13px] leading-relaxed text-slate-600">{body}</p>
+                  {canEditPrice && hasCart && (
+                    <p className="mt-2 text-xs text-slate-500">
+                      {isEn ? 'Settings opens in a new tab so this cart is kept.' : 'Cài đặt mở ở tab mới để giữ nguyên giỏ hàng hiện tại.'}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="mt-5 flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={canEditPrice ? payInCash : close}
+                  className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  {canEditPrice ? (isEn ? 'Take cash instead' : 'Thu tiền mặt') : (isEn ? 'Close' : 'Đóng')}
+                </button>
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={canEditPrice ? openSettings : payInCash}
+                  className="min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  {canEditPrice ? (
+                    <>
+                      {isEn ? 'Set up now' : 'Cấu hình ngay'}
+                      {hasCart && <ExternalLink className="size-4" aria-hidden />}
+                    </>
+                  ) : (
+                    <>
+                      <Banknote className="size-4" aria-hidden />
+                      {isEn ? 'Take cash instead' : 'Thu tiền mặt'}
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {isAddCustomerOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(4px)' }}>
           <div
@@ -2275,7 +2443,7 @@ export function PosPage() {
                 <label className="text-xs font-bold text-slate-700 block mb-1.5">{language === 'en' ? 'Phone Number' : 'Số điện thoại'}</label>
                 <input
                   type="text"
-                  placeholder="Ví dụ: 0987654321"
+                  placeholder={isEn ? 'e.g. 0987654321' : 'Ví dụ: 0987654321'}
                   value={custPhoneInput}
                   onChange={(e) => setCustPhoneInput(e.target.value)}
                   className="w-full p-2.5 border border-slate-200 rounded-lg bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
@@ -2289,7 +2457,7 @@ export function PosPage() {
                 className="px-4 py-2 text-xs font-semibold rounded-xl border text-slate-600 hover:bg-slate-50 transition-all"
                 style={{ borderColor: 'hsl(214 25% 87%)' }}
               >
-                Hủy
+                {isEn ? 'Cancel' : 'Hủy'}
               </button>
               <button
                 onClick={() => {
@@ -2308,7 +2476,7 @@ export function PosPage() {
                   boxShadow: '0 3px 10px rgb(59 130 246 / 0.3)',
                 }}
               >
-                Lưu khách hàng
+                {isEn ? 'Save customer' : 'Lưu khách hàng'}
               </button>
             </div>
           </div>
@@ -2329,7 +2497,7 @@ export function PosPage() {
             >
               <div className="flex items-center gap-2">
                 <Printer className="w-4 h-4 text-blue-600" />
-                <span className="text-xs font-bold text-slate-800">Xem trước hóa đơn in</span>
+                <span className="text-xs font-bold text-slate-800">{isEn ? 'Receipt preview' : 'Xem trước hóa đơn in'}</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
