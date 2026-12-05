@@ -5,6 +5,7 @@ import {
   Search, ChevronRight, BarChart2, ShoppingBag, ArrowUp, ArrowDown, Boxes, Flame
 } from 'lucide-react';
 import { useEnterSearch } from '../../hooks/useEnterSearch';
+import { resolveProductImage, handleProductImageError } from '../../utils/productImage';
 
 const COLOR_MAPS = {
   amber:   { bg: 'bg-amber-50',   border: 'border-amber-200',  text: 'text-amber-700',  badge: 'bg-amber-100 text-amber-700',  icon: 'text-amber-500',  gradient: 'from-amber-400 to-orange-500',  ring: 'ring-amber-200' },
@@ -117,10 +118,10 @@ function ProductRow({ product, index }) {
 
       {/* Image */}
       <img
-        src={product.imageUrl}
+        src={resolveProductImage(product)}
         alt={product.name}
         className="w-10 h-10 rounded-lg object-cover border border-gray-100 flex-shrink-0"
-        onError={e => { e.target.src = 'https://via.placeholder.com/40x40?text=SP'; }}
+        onError={handleProductImageError}
       />
 
       {/* Name & SKU */}
