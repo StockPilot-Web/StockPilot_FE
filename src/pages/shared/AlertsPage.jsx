@@ -416,89 +416,119 @@ function AlertDetailModal({ alert, onClose, onResolve, onAskAI, isEn }) {
 
   return (
     <div
-      style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: 'rgba(15,23,42,0.65)', backdropFilter: 'blur(4px)' }}
+      data-modal-backdrop="true"
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/75 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        style={{ width: '100%', maxWidth: 640, borderRadius: 20, boxShadow: '0 25px 60px -10px rgba(0,0,0,0.35)', border: '1px solid #e2e8f0', backgroundColor: '#ffffff', background: '#ffffff', display: 'flex', flexDirection: 'column', maxHeight: '90vh', overflow: 'hidden', opacity: 1 }}
+        className="w-full max-w-[640px] rounded-[20px] shadow-2xl border border-slate-200 bg-white flex flex-col max-h-[90vh] overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
         {/* header */}
-        <div style={{ padding: '18px 20px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, borderBottom: '1px solid #e2e8f0', background: sevCfg.cardBg }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ width: 48, height: 48, borderRadius: 16, background: meta.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Icon style={{ width: 24, height: 24, color: meta.text }} />
+        <div
+          className="px-5 py-[18px] flex items-start justify-between gap-3 border-b border-slate-200"
+          style={{ background: sevCfg.cardBg }}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
+              style={{ background: meta.bg }}
+            >
+              <Icon className="w-6 h-6" style={{ color: meta.text }} aria-hidden="true" />
             </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-1.5" style={{ marginBottom: 4 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20, background: sevCfg.cardBg, color: sevCfg.cardText, display: 'inline-flex', alignItems: 'center' }}>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                <span
+                  className="text-[11px] font-bold px-2 py-0.5 rounded-full inline-flex items-center"
+                  style={{ background: sevCfg.cardBg, color: sevCfg.cardText }}
+                >
                   {sevCfg.label}
                 </span>
-                <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 20, background: meta.bg, border: '1px solid ' + meta.border, color: meta.text }}>{meta.label}</span>
+                <span
+                  className="text-[11px] font-semibold px-2 py-0.5 rounded-full border"
+                  style={{ background: meta.bg, borderColor: meta.border, color: meta.text }}
+                >
+                  {meta.label}
+                </span>
               </div>
-              <h3 style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', margin: 0, lineHeight: 1.3 }}>
+              <h3 className="text-[15px] font-extrabold text-slate-900 m-0 leading-snug break-words">
                 {displayTitle}
               </h3>
-              <p style={{ fontSize: 11, color: '#64748b', margin: '3px 0 0' }}>
-                 {isEn ? 'Decision Engine · Confidence: ' : 'Hệ thống phân tích · Độ tin cậy: '}{Math.round(conf)}%
-                 {reason.confidenceLevel ? ` (${formatMetricVal(reason.confidenceLevel, isEn)})` : ''}
+              <p className="text-[11px] text-slate-500 mt-[3px] m-0">
+                {isEn ? 'Decision Engine · Confidence: ' : 'Hệ thống phân tích · Độ tin cậy: '}
+                <span className="whitespace-nowrap">
+                  {Math.round(conf)}%
+                  {reason.confidenceLevel ? ` (${formatMetricVal(reason.confidenceLevel, isEn)})` : ''}
+                </span>
               </p>
             </div>
           </div>
-          <button onClick={onClose} style={{ padding: 6, borderRadius: 10, border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }} className="hover:bg-slate-100">
-            <X style={{ width: 20, height: 20 }} />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={isEn ? 'Close alert details' : 'Đóng chi tiết cảnh báo'}
+            className="min-w-11 min-h-11 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* body */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: 20, backgroundColor: '#ffffff', background: '#ffffff' }} className="space-y-5">
+        <div className="flex-1 overflow-y-auto p-5 bg-white space-y-5">
           {/* product info */}
-          <div style={{ borderRadius: 12, border: '1px solid #e2e8f0', padding: 16, background: '#f8fafc' }}>
+          <div className="rounded-xl border border-slate-200 p-4 bg-slate-50">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {[
-                { label: isEn ? 'Product Name' : 'Tên sản phẩm', val: alert.stockItem?.name || '—' },
+                { label: isEn ? 'Product Name' : 'Tên sản phẩm', val: alert.stockItem?.name || '—', fullMobile: true },
                 { label: isEn ? 'SKU' : 'Mã SP', val: alert.stockItem?.sku || '—', mono: true },
                 { label: isEn ? 'Cost Price' : 'Giá nhập', val: alert.stockItem?.costPrice != null ? formatVND(alert.stockItem.costPrice) : '—' },
                 { label: isEn ? 'Selling Price' : 'Giá bán', val: alert.stockItem?.sellingPrice != null ? formatVND(alert.stockItem.sellingPrice) : '—' },
               ].map(item => (
-                <div key={item.label}>
-                  <span style={{ fontSize: 11, color: '#64748b', fontWeight: 500, display: 'block', marginBottom: 2 }}>{item.label}</span>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: '#0f172a', fontFamily: item.mono ? 'monospace' : undefined }}>{item.val}</span>
+                <div key={item.label} className={item.fullMobile ? 'col-span-2 sm:col-span-1 min-w-0' : 'min-w-0'}>
+                  <span className="block text-[11px] text-slate-500 font-medium mb-0.5">{item.label}</span>
+                  <span className={`text-[13px] font-extrabold text-slate-900 break-words ${item.mono ? 'font-mono' : ''}`}>
+                    {item.val}
+                  </span>
                 </div>
               ))}
             </div>
           </div>
 
           {/* risk gauge */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+          <div className="flex items-center gap-5">
             <RiskRing score={rs} size={80} />
-            <div style={{ flex: 1 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyBetween: 'space-between', marginBottom: 6 }}>
-                <span style={{ fontSize: 12, fontWeight: 600, color: '#0f172a' }}>{isEn ? 'Risk Severity Level' : 'Mức độ rủi ro'}</span>
-                <span style={{ fontSize: 12, fontWeight: 700, color: riskColor(rs), marginLeft: 'auto' }}>
-                   {riskBand(rs, reason, isEn)}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs font-semibold text-slate-900">{isEn ? 'Risk Severity Level' : 'Mức độ rủi ro'}</span>
+                <span className="text-xs font-bold ml-auto" style={{ color: riskColor(rs) }}>
+                  {riskBand(rs, reason, isEn)}
                 </span>
               </div>
-              <div style={{ height: 10, background: '#e2e8f0', borderRadius: 8, overflow: 'hidden' }}>
-                <div style={{ height: '100%', borderRadius: 8, width: rs + '%', background: 'linear-gradient(90deg,' + riskColor(rs) + '88,' + riskColor(rs) + ')', transition: 'width .7s' }} />
+              <div className="h-2.5 bg-slate-200 rounded-lg overflow-hidden">
+                <div
+                  className="h-full rounded-lg transition-all duration-700"
+                  style={{ width: `${rs}%`, background: `linear-gradient(90deg,${riskColor(rs)}88,${riskColor(rs)})` }}
+                />
               </div>
-              <p style={{ fontSize: 12, color: '#475569', marginTop: 8, lineHeight: 1.5 }}>{displayMsg}</p>
+              <p className="text-xs text-slate-600 mt-2 leading-relaxed">{displayMsg}</p>
             </div>
           </div>
 
           {/* reason data */}
           {entries.length > 0 && (
             <div>
-              <h4 style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#64748b', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-                <BarChart3 style={{ width: 14, height: 14 }} /> {isEn ? 'Analytical Metrics' : 'Chỉ số phân tích'}
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.07em] text-slate-500 flex items-center gap-1.5 mb-2.5">
+                <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" /> {isEn ? 'Analytical Metrics' : 'Chỉ số phân tích'}
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {entries.map(([k, v]) => (
-                  <div key={k} style={{ borderRadius: 10, border: '1px solid #e2e8f0', padding: '10px 12px', background: '#ffffff', boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
-                    <span style={{ fontSize: 10, color: '#64748b', fontWeight: 500, display: 'block', marginBottom: 2 }}>
+                  <div key={k} className="rounded-[10px] border border-slate-200 px-3 py-2.5 bg-white shadow-2xs">
+                    <span className="block text-[10px] text-slate-500 font-medium mb-0.5">
                       {formatMetricKey(k, isEn)}
                     </span>
-                     <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>{formatMetricVal(v, isEn, k)}</span>
+                    <span className="text-[13px] font-bold text-slate-900 break-words">{formatMetricVal(v, isEn, k)}</span>
                   </div>
                 ))}
               </div>
@@ -507,28 +537,28 @@ function AlertDetailModal({ alert, onClose, onResolve, onAskAI, isEn }) {
 
           {/* timeline */}
           <div>
-            <h4 style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#64748b', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-              <Clock style={{ width: 14, height: 14 }} /> {isEn ? 'Activity Timeline' : 'Lịch sử thời gian'}
+            <h4 className="text-[11px] font-bold uppercase tracking-[0.07em] text-slate-500 flex items-center gap-1.5 mb-2.5">
+              <Clock className="w-3.5 h-3.5" aria-hidden="true" /> {isEn ? 'Activity Timeline' : 'Lịch sử thời gian'}
             </h4>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="flex flex-col gap-2">
               {[
                 { color: '#ef4444', label: isEn ? 'Detected at:' : 'Phát hiện lúc:', val: alert.openedAt },
                 { color: '#f59e0b', label: isEn ? 'Acknowledged at:' : 'Tiếp nhận lúc:', val: alert.acknowledgedAt },
                 { color: '#22c55e', label: isEn ? 'Resolved at:' : 'Xử lý lúc:', val: alert.resolvedAt },
               ].filter(r => r.val).map(row => (
-                <div key={row.label} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12 }}>
-                  <span style={{ width: 10, height: 10, borderRadius: '50%', background: row.color, flexShrink: 0 }} />
-                  <span style={{ color: '#64748b', width: 120, flexShrink: 0 }}>{row.label}</span>
-                  <span style={{ fontWeight: 700, color: '#0f172a' }}>{fmtDate(row.val, isEn)}</span>
+                <div key={row.label} className="flex items-center gap-2.5 text-xs">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: row.color }} />
+                  <span className="text-slate-500 w-[120px] shrink-0">{row.label}</span>
+                  <span className="font-bold text-slate-900">{fmtDate(row.val, isEn)}</span>
                 </div>
               ))}
             </div>
             {status === 'RESOLVED' && (
-              <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 12, background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: '#15803d', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 4 }}>
+              <div className="mt-3 px-3 py-2.5 rounded-xl bg-green-50 border border-green-200">
+                <div className="text-[11px] font-bold text-green-700 uppercase tracking-[0.04em] mb-1">
                   {isEn ? 'Resolution Summary' : 'Cách đã xử lý'}
                 </div>
-                <div style={{ fontSize: 12, color: '#166534', fontWeight: 600 }}>
+                <div className="text-xs text-green-800 font-semibold">
                   {alert.reasonJson?.lifecycle?.resolvedBy === 'ENGINE'
                     ? (isEn
                         ? 'Automatically closed by the system after stock returned to a safe level.'
@@ -538,7 +568,7 @@ function AlertDetailModal({ alert, onClose, onResolve, onAskAI, isEn }) {
                         : 'Chủ cửa hàng đã xác nhận xử lý thủ công.')}
                 </div>
                 {alert.reasonJson?.lifecycle?.ackNote && (
-                  <div style={{ fontSize: 11, color: '#15803d', marginTop: 4 }}>
+                  <div className="text-[11px] text-green-700 mt-1">
                     {isEn ? 'Note: ' : 'Ghi chú: '}{alert.reasonJson.lifecycle.ackNote}
                   </div>
                 )}
@@ -548,41 +578,41 @@ function AlertDetailModal({ alert, onClose, onResolve, onAskAI, isEn }) {
         </div>
 
         {/* footer */}
-        <div style={{ padding: '14px 20px', borderTop: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
           {status === 'RESOLVED' ? (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: '#15803d' }}>
-              <CheckCircle2 style={{ width: 15, height: 15 }} /> {isEn ? 'This alert has been resolved' : 'Cảnh báo này đã được xử lý'}
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-green-700">
+              <CheckCircle2 className="w-[15px] h-[15px] shrink-0" aria-hidden="true" /> {isEn ? 'This alert has been resolved' : 'Cảnh báo này đã được xử lý'}
             </span>
           ) : onAskAI ? (
-          <button
-            onClick={() => onAskAI(alert)}
-            className="flex items-center gap-2 transition-colors hover:bg-violet-100"
-            style={{ padding: '8px 16px', fontSize: 12, fontWeight: 700, borderRadius: 12, background: '#f5f3ff', color: '#7c3aed', border: '1px solid #ddd6fe', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8 }}
-          >
-            <Bot style={{ width: 16, height: 16 }} /> {isEn ? 'Ask Pilot AI about this alert' : 'Hỏi Pilot AI về cảnh báo này'}
-          </button>
+            <button
+              type="button"
+              onClick={() => onAskAI(alert)}
+              className="min-h-11 px-4 py-2.5 w-full sm:w-auto justify-center inline-flex items-center gap-2 text-xs font-bold rounded-xl bg-violet-50 text-violet-600 border border-violet-200 hover:bg-violet-100 transition-colors cursor-pointer"
+            >
+              <Bot className="w-4 h-4 shrink-0" aria-hidden="true" /> {isEn ? 'Ask Pilot AI about this alert' : 'Hỏi Pilot AI về cảnh báo này'}
+            </button>
           ) : (
-            <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>
+            <p className="text-xs text-slate-500 m-0">
               {isEn ? 'Acknowledge to notify the store owner, who closes the alert.' : 'Bấm "Tiếp nhận" để báo chủ cửa hàng; chủ cửa hàng sẽ đóng cảnh báo.'}
             </p>
           )}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             {status === 'RESOLVED' ? (
               <button
+                type="button"
                 onClick={onClose}
-                className="flex items-center gap-1.5 transition-colors hover:bg-slate-200"
-                style={{ padding: '8px 16px', fontSize: 12, fontWeight: 700, borderRadius: 12, background: '#e2e8f0', color: '#0f172a', border: 'none', cursor: 'pointer' }}
+                className="min-h-11 px-4 py-2.5 w-full sm:w-auto justify-center inline-flex items-center gap-1.5 text-xs font-bold rounded-xl bg-slate-200 text-slate-900 hover:bg-slate-300 transition-colors cursor-pointer"
               >
                 {isEn ? 'Close' : 'Đóng'}
               </button>
             ) : onResolve && (
-            <button
-              onClick={() => { onResolve(alert.id); onClose(); }}
-              className="flex items-center gap-1.5 transition-colors hover:opacity-90"
-              style={{ padding: '8px 16px', fontSize: 12, fontWeight: 700, borderRadius: 12, background: '#16a34a', color: '#fff', border: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-            >
-              <Check style={{ width: 13, height: 13 }} /> {isEn ? 'Confirm Resolved' : 'Xác nhận đã xử lý'}
-            </button>
+              <button
+                type="button"
+                onClick={() => { onResolve(alert.id); onClose(); }}
+                className="min-h-11 px-4 py-2.5 w-full sm:w-auto justify-center inline-flex items-center gap-1.5 text-xs font-bold rounded-xl bg-green-600 text-white hover:bg-green-700 transition-colors cursor-pointer"
+              >
+                <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> {isEn ? 'Confirm Resolved' : 'Xác nhận đã xử lý'}
+              </button>
             )}
           </div>
         </div>
@@ -889,9 +919,9 @@ export function AlertsPage() {
           className="alerts-btn-refresh"
         >
           {refreshing || isLoading || isRecalculating ? (
-            <Loader2 style={{ width: 15, height: 15 }} className="animate-spin" />
+            <Loader2 className="w-[15px] h-[15px] animate-spin" aria-hidden="true" />
           ) : (
-            <RefreshCw style={{ width: 15, height: 15 }} />
+            <RefreshCw className="w-[15px] h-[15px]" aria-hidden="true" />
           )}
           <span>{isRecalculating ? (isEn ? 'Analyzing...' : 'Đang phân tích...') : canAnalyze ? (isEn ? 'Sync Data' : 'Đồng bộ dữ liệu') : (isEn ? 'Refresh' : 'Tải lại')}</span>
         </button>
@@ -947,58 +977,46 @@ export function AlertsPage() {
             { key: 'RESOLVED', label: isEn ? 'Resolved' : 'Đã xử lý', count: resolvedCount },
           ].map(tab => (
             <button
+              type="button"
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '7px 14px',
-                borderRadius: 12,
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all .15s',
-                whiteSpace: 'nowrap',
-                flexShrink: 0,
-                background: activeTab === tab.key ? '#2563eb' : '#ffffff',
-                color: activeTab === tab.key ? '#fff' : '#64748b',
-                border: activeTab === tab.key ? 'none' : '1px solid #e2e8f0',
-                boxShadow: activeTab === tab.key ? '0 1px 4px rgba(37,99,235,.25)' : 'none',
-              }}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-[7px] min-h-11 sm:min-h-0 rounded-xl text-xs font-bold cursor-pointer transition-all whitespace-nowrap shrink-0 ${
+                activeTab === tab.key
+                  ? 'bg-blue-600 text-white shadow-[0_1px_4px_rgba(37,99,235,0.25)]'
+                  : 'bg-white text-slate-500 border border-slate-200 hover:border-slate-300'
+              }`}
             >
               {tab.label}
               <span
-                style={{
-                  fontSize: 10,
-                  fontWeight: 800,
-                  padding: '1px 6px',
-                  borderRadius: 10,
-                  background: activeTab === tab.key ? 'rgba(255,255,255,.2)' : '#f1f5f9',
-                  color: activeTab === tab.key ? '#fff' : '#0f172a',
-                }}
+                className={`text-[10px] font-extrabold px-1.5 py-[1px] rounded-[10px] ${
+                  activeTab === tab.key
+                    ? 'bg-white/20 text-white'
+                    : 'bg-slate-100 text-slate-900'
+                }`}
               >
                 {tab.count}
               </span>
             </button>
           ))}
         </div>
-        <div style={{ position: 'relative' }} className="w-full sm:w-64 lg:w-72 shrink-0">
-          <Search style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', width: 15, height: 15, color: '#64748b' }} />
+        <div className="relative w-full sm:w-64 lg:w-72 shrink-0">
+          <Search className="w-[15px] h-[15px] text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
           <input
             type="text"
             placeholder={isEn ? "Search product, SKU, risk type..." : "Tìm kiếm tên SP, mã SP, loại rủi ro..."}
             value={searchDraft}
             onChange={e => setSearchDraft(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applySearch(); } }}
-            style={{ width: '100%', paddingLeft: 34, paddingRight: 32, paddingTop: 8, paddingBottom: 8, fontSize: 13, borderRadius: 12, border: '1px solid #e2e8f0', background: '#ffffff', color: '#0f172a', outline: 'none', boxSizing: 'border-box' }}
+            className="w-full pl-[34px] pr-10 py-2 min-h-11 sm:min-h-0 text-[13px] rounded-xl border border-slate-200 bg-white text-slate-900 outline-none box-border focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
           />
           {searchDraft && (
             <button
+              type="button"
               onClick={clearSearch}
-              style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}
+              aria-label={isEn ? 'Clear search' : 'Xóa tìm kiếm'}
+              className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-10 min-h-10 flex items-center justify-center rounded-lg border-0 bg-transparent cursor-pointer text-slate-500 hover:text-slate-700"
             >
-              <X style={{ width: 14, height: 14 }} />
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -1022,23 +1040,23 @@ export function AlertsPage() {
 
       {/* FILTER PILLS (from 640px) */}
       <div className="hidden sm:flex flex-wrap items-center gap-2">
-        <span style={{ fontSize: 12, fontWeight: 500, color: '#64748b', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-          <Filter style={{ width: 13, height: 13 }} /> {isEn ? 'Type:' : 'Loại:'}
+        <span className="text-xs font-medium text-slate-500 inline-flex items-center gap-1.5">
+          <Filter className="w-[13px] h-[13px]" aria-hidden="true" /> {isEn ? 'Type:' : 'Loại:'}
         </span>
         {TYPE_TABS.map(f => (
           <Pill key={f.key} label={f.label} active={selType === f.key} onClick={() => setSelType(f.key)} meta={f.key !== 'ALL' ? getMeta(f.key, isEn) : null} />
         ))}
-        <span style={{ width: 1, height: 16, background: '#e2e8f0', margin: '0 4px' }} />
-        <span style={{ fontSize: 12, fontWeight: 500, color: '#64748b' }}>{isEn ? 'Severity:' : 'Mức độ:'}</span>
+        <span className="w-px h-4 bg-slate-200 mx-1" aria-hidden="true" />
+        <span className="text-xs font-medium text-slate-500">{isEn ? 'Severity:' : 'Mức độ:'}</span>
         {SEV_TABS.map(f => (
           <Pill key={f.key} label={f.label} active={selSev === f.key} onClick={() => setSelSev(f.key)} meta={null} />
         ))}
       </div>
 
       {/* COUNT INFO */}
-      <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>
+      <p className="text-xs text-slate-500 m-0">
         {isEn ? 'Showing ' : 'Đang hiển thị '}
-        <strong style={{ color: '#0f172a' }}>{filtered.length}</strong>
+        <strong className="text-slate-900">{filtered.length}</strong>
         {isEn ? ' alerts' : ' cảnh báo'}
       </p>
 

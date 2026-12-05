@@ -1724,47 +1724,19 @@ export function OrdersPage() {
 
       <div
 
-        style={{
-
-          background: 'linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #7dd3fc 100%)',
-
-          border: '1px solid #7dd3fc',
-
-          borderRadius: 18,
-
-          padding: '18px 24px',
-
-          color: '#082f49',
-
-          display: 'flex',
-
-          alignItems: 'center',
-
-          justifyContent: 'space-between',
-
-          gap: 20,
-
-          position: 'relative',
-
-          overflow: 'hidden',
-
-          boxShadow: '0 8px 22px -5px rgba(14, 165, 233, 0.22), 0 2px 6px -1px rgba(0, 0, 0, .04)',
-
-        }}
-
-        className="page-hero flex flex-row items-center justify-between gap-4"
+        className="page-hero flex flex-row items-center justify-between gap-4 sm:gap-5 relative overflow-hidden rounded-[18px] border border-sky-300 bg-gradient-to-br from-sky-100 via-sky-200 to-sky-300 px-6 py-[18px] text-sky-950 shadow-[0_8px_22px_-5px_rgba(14,165,233,0.22),0_2px_6px_-1px_rgba(0,0,0,0.04)]"
 
       >
 
-        <div style={{ position: 'relative', zIndex: 1 }}>
+        <div className="relative z-[1]">
 
-          <h1 style={{ fontSize: 22, fontWeight: 900, margin: '0 0 4px', letterSpacing: '-0.4px', color: '#082f49' }}>
+          <h1 className="text-[22px] font-black mb-1 tracking-[-0.4px] text-sky-950">
 
             {isEn ? 'Orders & Retail' : 'Đơn hàng & Bán lẻ'}
 
           </h1>
 
-          <p style={{ fontSize: 13, color: '#0c4a6e', margin: 0, fontWeight: 500 }} className="whitespace-nowrap sm:whitespace-nowrap max-sm:whitespace-normal">
+          <p className="text-[13px] text-sky-900 m-0 font-medium whitespace-nowrap sm:whitespace-nowrap max-sm:whitespace-normal">
 
             {isEn
 
@@ -1776,7 +1748,7 @@ export function OrdersPage() {
 
         </div>
 
-        <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+        <div className="relative z-[1] flex items-center gap-2.5 shrink-0">
 
           <button
 
@@ -1784,47 +1756,13 @@ export function OrdersPage() {
 
             disabled={isRefreshing}
 
-            style={{
-
-              display: 'flex',
-
-              alignItems: 'center',
-
-              gap: 6,
-
-              padding: '9px 15px',
-
-              background: 'rgba(255, 255, 255, 0.92)',
-
-              border: '1px solid rgba(255, 255, 255, 0.95)',
-
-              borderRadius: 12,
-
-              color: '#0284c7',
-
-              fontSize: 12.5,
-
-              fontWeight: 700,
-
-              cursor: isRefreshing ? 'not-allowed' : 'pointer',
-
-              transition: 'all 0.2s',
-
-              boxShadow: '0 2px 6px rgba(0, 0, 0, 0.05)',
-
-              backdropFilter: 'blur(8px)',
-
-            }}
-
-            className="hover:bg-white hover:border-sky-400 hover:text-sky-700 hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(2,132,199,0.2)] active:scale-95 transition-all"
+            className={`flex items-center gap-1.5 px-[15px] py-[9px] bg-white/92 border border-white/95 rounded-xl text-sky-600 text-[12.5px] font-bold shadow-[0_2px_6px_rgba(0,0,0,0.05)] backdrop-blur-sm hover:bg-white hover:border-sky-400 hover:text-sky-700 hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(2,132,199,0.2)] active:scale-95 transition-all ${isRefreshing ? 'cursor-not-allowed' : 'cursor-pointer'}`}
 
           >
 
             <RefreshCw
 
-              style={{ width: 14, height: 14 }}
-
-              className={isRefreshing ? 'animate-spin' : ''}
+              className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
 
             />
 
@@ -2194,13 +2132,13 @@ export function OrdersPage() {
 
 
 
-              <div className="grid grid-cols-2 gap-2 pt-2.5 mt-1 text-center">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 pt-2.5 mt-1 text-left sm:text-center">
 
-                <div>
+                <div className="flex items-center justify-between sm:block">
 
                   <span className="text-[10px] text-slate-500 block font-semibold">{isEn ? 'Cash' : 'Tiền mặt'}</span>
 
-                  <span className="text-xs font-black text-emerald-600 block">
+                  <span className="text-xs font-black text-emerald-600 block tabular-nums">
 
                     {Number(effectiveMetrics.cashCount || 0).toLocaleString('vi-VN')} {isEn ? 'times' : 'lần'}
 
@@ -2208,11 +2146,11 @@ export function OrdersPage() {
 
                 </div>
 
-                <div className="border-l border-slate-200/70">
+                <div className="flex items-center justify-between sm:block border-t pt-1.5 sm:border-t-0 sm:pt-0 sm:border-l border-slate-200/70">
 
                   <span className="text-[10px] text-slate-500 block font-semibold">{isEn ? 'Bank Transfer' : 'Chuyển khoản'}</span>
 
-                  <span className="text-xs font-black text-blue-600 block">
+                  <span className="text-xs font-black text-blue-600 block tabular-nums">
 
                     {Number(effectiveMetrics.transferCount || 0).toLocaleString('vi-VN')} {isEn ? 'times' : 'lần'}
 
@@ -2532,7 +2470,7 @@ export function OrdersPage() {
 
                     <div className="fixed inset-0 z-40" onClick={() => setIsDayPickerOpen(false)} />
 
-                    <div className="absolute left-0 top-full mt-2 z-50 bg-white rounded-2xl border border-slate-200/90 shadow-2xl p-4 w-[310px] animate-in fade-in-0 zoom-in-95 duration-150">
+                    <div className="absolute left-0 top-full mt-2 z-50 bg-white rounded-2xl border border-slate-200/90 shadow-2xl p-4 w-[min(310px,calc(100vw-2rem))] animate-in fade-in-0 zoom-in-95 duration-150">
 
                       {/* Header: Tháng X, Năm YYYY with Prev/Next */}
 
@@ -2803,7 +2741,7 @@ export function OrdersPage() {
 
                     <div className="fixed inset-0 z-40" onClick={() => setIsMonthPickerOpen(false)} />
 
-                    <div className="absolute left-0 top-full mt-2 z-50 bg-white rounded-2xl border border-slate-200/90 shadow-2xl p-4 w-[310px] animate-in fade-in-0 zoom-in-95 duration-150">
+                    <div className="absolute left-0 top-full mt-2 z-50 bg-white rounded-2xl border border-slate-200/90 shadow-2xl p-4 w-[min(310px,calc(100vw-2rem))] animate-in fade-in-0 zoom-in-95 duration-150">
 
                       {/* Header: Năm with Prev/Next */}
 
@@ -2857,7 +2795,7 @@ export function OrdersPage() {
 
                       {/* 12 Months Grid */}
 
-                      <div className="grid grid-cols-3 gap-2 pt-3 pb-1">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-3 pb-1">
 
                         {Array.from({ length: 12 }).map((_, i) => {
 
@@ -3824,7 +3762,12 @@ export function OrdersPage() {
 
       {viewOrderDetail && (
 
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in-0">
+        <div
+          data-modal-backdrop="true"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in-0"
+        >
 
           <div className="bg-white w-full max-w-lg rounded-2xl border border-border shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
 
@@ -4126,7 +4069,12 @@ export function OrdersPage() {
 
       {returnModalOrder && (
 
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in-0">
+        <div
+          data-modal-backdrop="true"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in-0"
+        >
 
           <div className="bg-white w-full max-w-2xl rounded-2xl border border-border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
 
@@ -4166,7 +4114,9 @@ export function OrdersPage() {
 
                 onClick={() => setReturnModalOrder(null)}
 
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-all cursor-pointer"
+                aria-label={isEn ? 'Close return modal' : 'Đóng cửa sổ đổi trả'}
+
+                className="min-w-11 min-h-11 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-all cursor-pointer shrink-0"
 
               >
 
@@ -4236,9 +4186,9 @@ export function OrdersPage() {
 
                   {/* Danh sách mặt hàng */}
 
-                  <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+                  <div className="border border-slate-200 rounded-xl overflow-x-auto shadow-xs">
 
-                    <table className="w-full text-left text-xs">
+                    <table className="w-full min-w-[560px] text-left text-xs">
 
                       <thead className="bg-slate-50 border-b border-slate-200 font-semibold text-slate-600 text-[11px]">
 
@@ -4246,15 +4196,15 @@ export function OrdersPage() {
 
                           <th className="py-2.5 px-3">Sản phẩm</th>
 
-                          <th className="py-2.5 px-2 text-right">Đơn giá</th>
+                          <th className="py-2.5 px-2 text-right whitespace-nowrap">Đơn giá</th>
 
-                          <th className="py-2.5 px-2 text-center">Đã mua</th>
+                          <th className="py-2.5 px-2 text-center whitespace-nowrap">Đã mua</th>
 
-                          <th className="py-2.5 px-2 text-center">Đã trả</th>
+                          <th className="py-2.5 px-2 text-center whitespace-nowrap">Đã trả</th>
 
-                          <th className="py-2.5 px-3 text-center w-36">SL muốn trả</th>
+                          <th className="py-2.5 px-3 text-center w-36 whitespace-nowrap">SL muốn trả</th>
 
-                          <th className="py-2.5 px-3 text-right">Tiền hoàn</th>
+                          <th className="py-2.5 px-3 text-right whitespace-nowrap">Tiền hoàn</th>
 
                         </tr>
 
@@ -4288,19 +4238,19 @@ export function OrdersPage() {
 
                               </td>
 
-                              <td className="py-2.5 px-2 text-right font-semibold text-slate-700">
+                              <td className="py-2.5 px-2 text-right font-semibold text-slate-700 whitespace-nowrap tabular-nums">
 
                                 {formatVND(itemUnitPrice)}
 
                               </td>
 
-                              <td className="py-2.5 px-2 text-center font-bold text-slate-800">
+                              <td className="py-2.5 px-2 text-center font-bold text-slate-800 whitespace-nowrap tabular-nums">
 
                                 {it.quantity}
 
                               </td>
 
-                              <td className="py-2.5 px-2 text-center text-slate-500">
+                              <td className="py-2.5 px-2 text-center text-slate-500 whitespace-nowrap tabular-nums">
 
                                 {alreadyReturned > 0 ? (
 
@@ -4314,7 +4264,7 @@ export function OrdersPage() {
 
                               </td>
 
-                              <td className="py-2.5 px-3 text-center">
+                              <td className="py-2.5 px-3 text-center whitespace-nowrap">
 
                                 {maxReturn <= 0 ? (
 
@@ -4342,7 +4292,9 @@ export function OrdersPage() {
 
                                       disabled={returnQty <= 0}
 
-                                      className="px-2 py-1 text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-all font-bold cursor-pointer"
+                                      aria-label={isEn ? 'Decrease return quantity' : 'Giảm số lượng trả'}
+
+                                      className="min-h-9 min-w-9 flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-all font-bold cursor-pointer"
 
                                     >
 
@@ -4350,7 +4302,7 @@ export function OrdersPage() {
 
                                     </button>
 
-                                    <span className="w-9 text-center font-bold text-slate-900 text-xs">
+                                    <span className="w-9 text-center font-bold text-slate-900 text-xs tabular-nums">
 
                                       {returnQty}
 
@@ -4374,7 +4326,9 @@ export function OrdersPage() {
 
                                       disabled={returnQty >= maxReturn}
 
-                                      className="px-2 py-1 text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-all font-bold cursor-pointer"
+                                      aria-label={isEn ? 'Increase return quantity' : 'Tăng số lượng trả'}
+
+                                      className="min-h-9 min-w-9 flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-all font-bold cursor-pointer"
 
                                     >
 
@@ -4388,7 +4342,7 @@ export function OrdersPage() {
 
                               </td>
 
-                              <td className="py-2.5 px-3 text-right font-bold text-slate-900">
+                              <td className="py-2.5 px-3 text-right font-bold text-slate-900 whitespace-nowrap tabular-nums">
 
                                 {returnQty > 0 ? formatVND(itemRefund) : '0 đ'}
 
@@ -4714,7 +4668,12 @@ export function OrdersPage() {
 
       {showCreateOrderModal && (
 
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in-0">
+        <div
+          data-modal-backdrop="true"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in-0"
+        >
 
           <div className="bg-white w-full max-w-2xl rounded-2xl border border-border shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
 
@@ -5188,7 +5147,12 @@ export function OrdersPage() {
 
       {printReceiptData && (
 
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in-0 print:hidden">
+        <div
+          data-modal-backdrop="true"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in-0 print:hidden"
+        >
 
           <div className="bg-white text-black w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
 

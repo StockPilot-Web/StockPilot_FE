@@ -80,7 +80,7 @@ function CategoryCard({ cat, stats, isSelected, onClick }) {
       </div>
 
       {/* Stats row */}
-      <div className="grid grid-cols-2 gap-2 mt-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
         <div className="bg-white/60 rounded-xl p-2 border border-gray-100">
           <p className="text-xs text-gray-400">Tồn kho</p>
           <p className="text-sm font-bold text-gray-700">{totalStock.toLocaleString()}</p>
@@ -382,18 +382,18 @@ export function CategoriesPage() {
               </span>
             </div>
             {currentCatStats && (
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                <div className="bg-white/10 rounded-lg p-2 text-center">
+              <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="bg-white/10 rounded-lg p-2 flex items-center justify-between sm:block sm:text-center">
                   <p className="text-white/70 text-xs">Sản phẩm</p>
-                  <p className="text-white font-bold text-sm">{currentCatStats.count}</p>
+                  <p className="text-white font-bold text-sm tabular-nums">{currentCatStats.count}</p>
                 </div>
-                <div className="bg-white/10 rounded-lg p-2 text-center">
+                <div className="bg-white/10 rounded-lg p-2 flex items-center justify-between sm:block sm:text-center">
                   <p className="text-white/70 text-xs">Tồn kho</p>
-                  <p className="text-white font-bold text-sm">{currentCatStats.totalStock.toLocaleString()}</p>
+                  <p className="text-white font-bold text-sm tabular-nums">{currentCatStats.totalStock.toLocaleString()}</p>
                 </div>
-                <div className="bg-white/10 rounded-lg p-2 text-center">
+                <div className="bg-white/10 rounded-lg p-2 flex items-center justify-between sm:block sm:text-center">
                   <p className="text-white/70 text-xs">Giá trị</p>
-                  <p className="text-white font-bold text-sm">{(currentCatStats.revenue / 1_000_000).toFixed(1)}M</p>
+                  <p className="text-white font-bold text-sm tabular-nums">{(currentCatStats.revenue / 1_000_000).toFixed(1)}M</p>
                 </div>
               </div>
             )}

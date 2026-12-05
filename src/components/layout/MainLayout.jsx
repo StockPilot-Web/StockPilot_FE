@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
+import { MobileBottomNav } from './MobileBottomNav';
 import { PlatformAnnouncement } from './PlatformAnnouncement';
 import { AIChatBox } from '../common/AIChatBox';
 import { OnboardingGuide } from '../common/OnboardingGuide';
@@ -51,10 +52,12 @@ export function MainLayout() {
           className={cn(
             'flex-1 w-full min-w-0 max-w-full overflow-x-hidden mx-auto flex flex-col min-h-0 box-border',
             isAIAssistant
-              ? 'p-0 max-w-none flex-1 min-h-0 overflow-hidden'
+              ? 'p-0 pb-[calc(4.25rem+env(safe-area-inset-bottom,0px))] lg:pb-0 max-w-none flex-1 min-h-0 overflow-hidden'
               : isPosPage
-              ? 'p-3 sm:p-4 lg:p-3 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-3 lg:flex-1 lg:min-h-0 lg:overflow-hidden max-w-[1760px]'
-              : 'p-3 sm:p-5 lg:p-6 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 max-w-[1720px]'
+              ? 'p-3 sm:p-4 lg:p-3 pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] lg:pb-3 lg:flex-1 lg:min-h-0 lg:overflow-hidden max-w-[1760px]'
+              : canUseAi
+              ? 'p-3 sm:p-5 lg:p-6 pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] lg:pb-6 max-w-[1720px]'
+              : 'p-3 sm:p-5 lg:p-6 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-6 max-w-[1720px]'
           )}
         >
           {/* Only the content area waits for a page's code; sidebar and top bar stay put. */}
@@ -69,6 +72,9 @@ export function MainLayout() {
           </Suspense>
         </main>
       </div>
+
+      {/* Thanh điều hướng dưới cùng kiểu ZaloPay cho mobile hiển thị trên mọi trang */}
+      <MobileBottomNav />
 
       {/* Floating AI Assistant Chat Box (chỉ chủ cửa hàng, ẩn khi đang ở trang AI hoặc POS để không che nút Thanh toán) */}
       {canUseAi && !isAIAssistant && !isPosPage && <AIChatBox />}

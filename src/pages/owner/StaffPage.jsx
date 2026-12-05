@@ -1067,7 +1067,7 @@ export function StaffPage() {
                 </div>
 
                 {/* 2 Quick Metric Performance Cards */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="p-3 bg-blue-50/70 rounded-xl border border-blue-100/90 flex flex-col justify-between">
                     <div className="flex items-center justify-between text-blue-600 mb-1">
                       <ShoppingBag className="w-4 h-4" />
@@ -1129,7 +1129,7 @@ export function StaffPage() {
                   </div>
 
                   {/* Row: Phone & Staff Code */}
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
                         {isEn ? 'Phone Number' : 'Số điện thoại'}
@@ -1159,7 +1159,7 @@ export function StaffPage() {
                   </div>
 
                   {/* Row: Role & Password */}
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
                         {isEn ? 'Role' : 'Vai trò'}
@@ -1361,7 +1361,7 @@ export function StaffPage() {
                 </div>
 
                 {/* Row: Phone & Code */}
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
                       {isEn ? 'Phone Number' : 'Số điện thoại'}
@@ -1388,7 +1388,7 @@ export function StaffPage() {
                 </div>
 
                 {/* Row: Role & Initial Password */}
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
                       {isEn ? 'Role' : 'Vai trò'}
@@ -1478,7 +1478,12 @@ export function StaffPage() {
       {/* 4. DELETE CONFIRMATION MODAL                                         */}
       {/* ==================================================================== */}
       {deletingStaff && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+        <div
+          data-modal-backdrop="true"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+        >
           <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100 mx-auto shadow-xs">
               <Trash2 className="w-6 h-6" />

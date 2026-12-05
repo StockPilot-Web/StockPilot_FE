@@ -7,6 +7,36 @@ let pricingFetchSeq = 0;
 // The automatic first calculation runs at most once per page session.
 let autoRecalcTried = false;
 
+const PRICING_FACTOR_META = {
+  SLOW_MOVING: { category: 'Tồn kho & Luân chuyển', name: 'Hàng chậm luân chuyển' },
+  DEAD_STOCK_WARNING: { category: 'Tồn kho & Ứ đọng', name: 'Cảnh báo hàng ứ đọng' },
+  DEAD_STOCK_CRITICAL: { category: 'Tồn kho & Ứ đọng', name: 'Hàng ứ đọng nghiêm trọng' },
+  OVERSTOCK_RISK: { category: 'Tồn kho dư thừa', name: 'Rủi ro tồn kho cao' },
+  PRICE_FLOOR_GUARD: { category: 'Bảo vệ biên lợi nhuận', name: 'Yếu tố bảo vệ giá sàn' },
+  TREND_STRONG_DOWN: { category: 'Xu hướng nhu cầu', name: 'Nhu cầu giảm mạnh' },
+  TREND_DOWN: { category: 'Xu hướng nhu cầu', name: 'Nhu cầu giảm' },
+  TREND_UP: { category: 'Xu hướng nhu cầu', name: 'Nhu cầu tăng' },
+  HIGH_DEMAND_LOW_STOCK: { category: 'Cung – Cầu & Tồn kho', name: 'Nhu cầu cao – Tồn kho thấp' },
+  BELOW_MINIMUM_MARGIN: { category: 'Biên lợi nhuận', name: 'Dưới biên lợi nhuận tối thiểu' },
+  INSUFFICIENT_DATA: { category: 'Độ tin cậy dữ liệu', name: 'Chưa đủ dữ liệu lịch sử' },
+  LOW_CONFIDENCE: { category: 'Độ tin cậy dữ liệu', name: 'Độ tin cậy dữ liệu thấp' },
+};
+
+export function normalizePricingFactor(rawFactor) {
+  const factor = rawFactor && typeof rawFactor === 'object' ? rawFactor : {};
+  const code = factor.code || '';
+  const meta = PRICING_FACTOR_META[code];
+
+  return {
+    code,
+    category: factor.category || meta?.category || 'Yếu tố định giá',
+    name: factor.name || meta?.name || code || 'Yếu tố định giá',
+    detail: factor.detail || factor.label || '',
+    impact: factor.impact ?? '',
+    value: factor.value ?? null,
+  };
+}
+
 export const usePricingStore = create((set, get) => ({
   recommendations: [],
   history: [],
@@ -51,10 +81,13 @@ export const usePricingStore = create((set, get) => ({
         const items = Array.isArray(payload) ? payload : [];
 
         mapped = items.map((item) => {
+          const reason = item.reasonJson || {};
           const currentPrice = Number(item.currentPrice || 0);
           const suggestedPrice = Number(item.recommendedPrice || 0);
-          const costPrice = Number(item.stockItem?.costPrice || 0);
-          const reason = item.reasonJson || {};
+          const costPrice = Number(item.stockItem?.costPrice ?? reason.costPrice ?? 0);
+          const factors = Array.isArray(reason.factors)
+            ? reason.factors.map(normalizePricingFactor)
+            : [];
 
           return {
             id: item.id,
@@ -75,8 +108,8 @@ export const usePricingStore = create((set, get) => ({
             status: String(item.status || 'PENDING').toLowerCase(),
             engineVersion: item.engineVersion || 'DecisionEngine',
             createdAt: item.createdAt || new Date().toISOString(),
-            reasonSummary: reason.factors?.[0]?.label || 'Đề xuất tối ưu giá từ thuật toán định giá kho hàng.',
-            factors: reason.factors || [],
+            reasonSummary: factors[0]?.detail || factors[0]?.name || 'Đề xuất tối ưu giá từ thuật toán định giá kho hàng.',
+            factors,
           };
         });
       }

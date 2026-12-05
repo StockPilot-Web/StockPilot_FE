@@ -371,16 +371,29 @@ export function PosPage() {
     }));
   }, [activeTabId, products, isEn, toast]);
 
-  const openSseStream = useCallback((code) => {
-    if (!code) return;
-    if (sseRef.current) {
-      try { sseRef.current.abort(); } catch  {}
-      sseRef.current = null;
-    }
+  const sseReaderRef = useRef(null);
+
+  const closeSseStream = useCallback(() => {
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
       reconnectTimeoutRef.current = null;
     }
+    const reader = sseReaderRef.current;
+    sseReaderRef.current = null;
+    const ctrl = sseRef.current;
+    sseRef.current = null;
+    if (reader) {
+      reader.cancel().catch(() => {});
+      return;
+    }
+    if (ctrl && !ctrl.signal.aborted) {
+      try { ctrl.abort(); } catch {}
+    }
+  }, []);
+
+  const openSseStream = useCallback((code) => {
+    if (!code) return;
+    closeSseStream();
 
     const stored = localStorage.getItem('stockpilot-auth');
     let token = '';
@@ -418,39 +431,44 @@ export function PosPage() {
 
       setScannerStatus('connected');
       const reader = res.body.getReader();
+      sseReaderRef.current = reader;
       const decoder = new TextDecoder();
       let buffer = '';
 
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const parts = buffer.split('\n\n');
-        buffer = parts.pop() || '';
-        for (const chunk of parts) {
-          const eventLine = chunk.split('\n').find(l => l.startsWith('event:'));
-          const dataLine = chunk.split('\n').find(l => l.startsWith('data:'));
-          const eventName = eventLine?.slice(6).trim();
-          const rawData = dataLine?.slice(5).trim();
-          if (!rawData) continue;
-          try {
-            const payload = JSON.parse(rawData);
-            if (eventName === 'scan') {
-              addScannedItemToCart(payload);
-              setLastScan(payload);
-              toast({ title: `✓ ${isEn ? 'Scanned' : 'Quét'}: ${payload.name}`, description: `${payload.sku} — ${Number(payload.sellingPrice).toLocaleString('vi-VN')} đ`, type: 'success' });
-            } else if (eventName === 'expired' || eventName === 'closed') {
-              try { localStorage.removeItem(scannerStorageKey); } catch  {}
-              setScannerStatus('idle');
-              setScannerCode(null);
-            }
-          } catch  {}
+      try {
+        while (sseRef.current === ctrl) {
+          const { value, done } = await reader.read();
+          if (done || sseRef.current !== ctrl) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split('\n\n');
+          buffer = parts.pop() || '';
+          for (const chunk of parts) {
+            const eventLine = chunk.split('\n').find(l => l.startsWith('event:'));
+            const dataLine = chunk.split('\n').find(l => l.startsWith('data:'));
+            const eventName = eventLine?.slice(6).trim();
+            const rawData = dataLine?.slice(5).trim();
+            if (!rawData) continue;
+            try {
+              const payload = JSON.parse(rawData);
+              if (eventName === 'scan') {
+                addScannedItemToCart(payload);
+                setLastScan(payload);
+                toast({ title: `✓ ${isEn ? 'Scanned' : 'Quét'}: ${payload.name}`, description: `${payload.sku} — ${Number(payload.sellingPrice).toLocaleString('vi-VN')} đ`, type: 'success' });
+              } else if (eventName === 'expired' || eventName === 'closed') {
+                try { localStorage.removeItem(scannerStorageKey); } catch  {}
+                setScannerStatus('idle');
+                setScannerCode(null);
+              }
+            } catch  {}
+          }
         }
+      } finally {
+        if (sseReaderRef.current === reader) sseReaderRef.current = null;
       }
 
       // If disconnected without error and session code still saved, reconnect
       const savedCode = localStorage.getItem(scannerStorageKey);
-      if (savedCode && !ctrl.signal.aborted) {
+      if (savedCode && sseRef.current === ctrl && !ctrl.signal.aborted) {
         setScannerStatus('connecting');
         reconnectTimeoutRef.current = setTimeout(() => {
           openSseStream(savedCode);
@@ -459,7 +477,7 @@ export function PosPage() {
         setScannerStatus('idle');
       }
     }).catch((err) => {
-      if (err.name !== 'AbortError') {
+      if (err?.name !== 'AbortError' && sseRef.current === ctrl) {
         setScannerStatus('error');
         const savedCode = localStorage.getItem(scannerStorageKey);
         if (savedCode) {
@@ -469,7 +487,7 @@ export function PosPage() {
         }
       }
     });
-  }, [addScannedItemToCart, scannerStorageKey]);
+  }, [addScannedItemToCart, closeSseStream, scannerStorageKey]);
 
   // Create a pairing session and open SSE stream
   const startScannerSession = async (showToast = false) => {
@@ -493,14 +511,7 @@ export function PosPage() {
   };
 
   const regenerateScannerSession = async () => {
-    if (reconnectTimeoutRef.current) {
-      clearTimeout(reconnectTimeoutRef.current);
-      reconnectTimeoutRef.current = null;
-    }
-    if (sseRef.current) {
-      try { sseRef.current.abort(); } catch  {}
-      sseRef.current = null;
-    }
+    closeSseStream();
     if (scannerCode) {
       try { await apiClient.delete(`/scanner/sessions/${scannerCode}`); } catch  {}
     }
@@ -510,14 +521,7 @@ export function PosPage() {
   };
 
   const _stopScannerSession = async () => {
-    if (reconnectTimeoutRef.current) {
-      clearTimeout(reconnectTimeoutRef.current);
-      reconnectTimeoutRef.current = null;
-    }
-    if (sseRef.current) {
-      try { sseRef.current.abort(); } catch  {}
-      sseRef.current = null;
-    }
+    closeSseStream();
     if (scannerCode) {
       try { await apiClient.delete(`/scanner/sessions/${scannerCode}`); } catch  {}
     }
@@ -558,12 +562,9 @@ export function PosPage() {
 
     return () => {
       isCancelled = true;
-      if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
-      if (sseRef.current) {
-        try { sseRef.current.abort(); } catch  {}
-      }
+      closeSseStream();
     };
-  }, [openSseStream]);
+  }, [closeSseStream, openSseStream]);
 
   const loadProducts = async ({ force = false } = {}) => {
     const cacheKey = getPosProductsCacheKey();
@@ -1411,10 +1412,10 @@ export function PosPage() {
       >
         {/* Tabs Header */}
         <div
-          className="flex items-center justify-between border-b px-3 pt-2 overflow-x-auto gap-2"
+          className="flex items-center justify-between border-b px-2.5 sm:px-3 pt-2 gap-2 min-w-0"
           style={{ background: 'linear-gradient(180deg, #f8fafd 0%, #f1f5fb 100%)', borderColor: 'hsl(214 25% 89%)' }}
         >
-          <div className="flex items-center gap-1 overflow-x-auto pb-px">
+          <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto scrollbar-none pb-px">
             {tabs.map((tab) => {
               const isActive = tab.id === activeTabId;
               const count = tab.items.reduce((s, i) => s + i.quantity, 0);
@@ -1422,7 +1423,7 @@ export function PosPage() {
                 <div
                   key={tab.id}
                   onClick={() => setActiveTabId(tab.id)}
-                  className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-t-lg border-t border-x cursor-pointer transition-all select-none ${
+                  className={`shrink-0 flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-t-lg border-t border-x cursor-pointer transition-all select-none ${
                     isActive
                       ? 'bg-white text-blue-600 border-blue-200/60 border-b-white shadow-sm -mb-px'
                       : 'text-slate-500 border-transparent hover:text-slate-700 hover:bg-white/60'
@@ -1430,15 +1431,24 @@ export function PosPage() {
                   style={isActive ? { borderBottomColor: '#fff' } : {}}
                 >
                   <Receipt className="w-3.5 h-3.5 shrink-0" />
-                  <span className="whitespace-nowrap">{tab.name.startsWith('Hóa đơn') ? `${t('orderTab', 'Hóa đơn')} ${tab.id}` : tab.name}</span>
+                  <span className="whitespace-nowrap">
+                    {tab.name.startsWith('Hóa đơn') ? (
+                      <>
+                        <span className="sm:hidden">HĐ {tab.id}</span>
+                        <span className="hidden sm:inline">{t('orderTab', 'Hóa đơn')} {tab.id}</span>
+                      </>
+                    ) : tab.name}
+                  </span>
                   {count > 0 && (
-                    <span className="w-4 h-4 rounded-full bg-blue-500 text-white text-[9px] flex items-center justify-center font-bold">
+                    <span className="w-4 h-4 rounded-full bg-blue-500 text-white text-[9px] flex items-center justify-center font-bold shrink-0">
                       {count}
                     </span>
                   )}
                   <button
+                    type="button"
                     onClick={(e) => closeTab(tab.id, e)}
-                    className="p-0.5 rounded hover:bg-red-50 text-slate-400 hover:text-red-500 ml-0.5"
+                    aria-label={isEn ? `Close ${tab.name}` : `Đóng ${tab.name}`}
+                    className="p-0.5 rounded hover:bg-red-50 text-slate-400 hover:text-red-500 ml-0.5 shrink-0"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -1447,15 +1457,17 @@ export function PosPage() {
             })}
 
             <button
+              type="button"
               onClick={addTab}
-              className="mb-0.5 p-1.5 rounded-lg border border-dashed border-slate-300 text-slate-400 hover:text-blue-600 hover:border-blue-400 hover:bg-blue-50 text-xs flex items-center gap-1 transition-all"
+              className="shrink-0 mb-0.5 min-w-9 min-h-9 p-1.5 rounded-lg border border-dashed border-slate-300 text-slate-400 hover:text-blue-600 hover:border-blue-400 hover:bg-blue-50 text-xs flex items-center justify-center gap-1 transition-all cursor-pointer"
+              aria-label={t('newOrder', 'Thêm hóa đơn mới')}
               title={t('newOrder', 'Thêm hóa đơn mới')}
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="flex items-center gap-2 pb-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 pb-2 shrink-0">
             <span className="text-[11px] text-slate-400 hidden sm:inline font-medium">
               {t('hotkeyHint', 'F3 Tìm hàng · F9 Thanh toán')}
             </span>
@@ -2289,7 +2301,7 @@ export function PosPage() {
       {/* Phones: checkout bar pinned to the bottom while the cart has items, so the cashier never has
           to scroll past the product list to pay. Opens the same checkout sheet as the desktop button. */}
       {showMobileCheckoutBar && (
-        <div className="sm:hidden fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] shadow-[0_-8px_24px_-12px_rgb(15_23_42/0.25)]">
+        <div className="sm:hidden fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom,0px))] z-20 border-t border-slate-200 bg-white/95 backdrop-blur-md px-3 py-2.5 shadow-[0_-8px_24px_-12px_rgb(15_23_42/0.25)]">
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="text-xs text-slate-500">

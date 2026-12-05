@@ -514,23 +514,17 @@ export function ProductionDashboard() {
       {/* 1. TOP HEADER BANNER                                           */}
       {/* ============================================================== */}
       <header
-        style={{
-          background: 'linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #7dd3fc 100%)',
-          border: '1px solid #7dd3fc',
-          borderRadius: 18,
-          boxShadow: '0 8px 22px -5px rgba(14, 165, 233, 0.22), 0 2px 6px -1px rgba(0, 0, 0, 0.04)',
-        }}
-        className="page-hero relative overflow-hidden p-4 sm:px-6 sm:py-4.5 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 w-full min-w-0"
+        className="page-hero relative overflow-hidden bg-gradient-to-br from-sky-100 via-sky-200 to-sky-300 border border-sky-300 rounded-[18px] shadow-[0_8px_22px_-5px_rgba(14,165,233,0.22),0_2px_6px_-1px_rgba(0,0,0,0.04)] p-4 sm:px-6 sm:py-4.5 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 w-full min-w-0"
       >
         <div className="hidden sm:flex items-center shrink-0">
           <FreshProduceBasketIllustration className="w-24 h-20 sm:w-28 sm:h-22" />
         </div>
         <div className="flex-1 min-w-0 text-center md:text-left space-y-1 w-full">
-          <h1 className="text-[22px] sm:text-3xl font-black tracking-tight text-slate-900 leading-snug wrap-anywhere break-normal" style={{ color: '#0f172a' }}>
+          <h1 className="text-[22px] sm:text-3xl font-black tracking-tight text-slate-900 leading-snug wrap-anywhere break-normal">
             {isEn ? 'Warehouse & Inventory Management' : 'Hệ thống Quản lý & Tồn kho'}
           </h1>
-          <p className="text-xs sm:text-sm font-medium" style={{ color: '#0f172a' }}>
-            <strong style={{ color: '#0f172a', fontWeight: 800 }}>StockPilot</strong>
+          <p className="text-xs sm:text-sm font-medium text-slate-900">
+            <strong className="font-extrabold text-slate-900">StockPilot</strong>
           </p>
         </div>
         <div className="hidden sm:flex items-center shrink-0">
@@ -1450,7 +1444,7 @@ export function ProductionDashboard() {
               {/* Hover Tooltip Box */}
               {hoveredPoint && (
                 <div
-                  className="absolute z-20 pointer-events-none bg-slate-900/95 backdrop-blur-sm text-white px-3.5 py-2.5 rounded-xl text-xs shadow-xl border border-slate-700/50 whitespace-nowrap min-w-[135px]"
+                  className="absolute z-20 pointer-events-none bg-slate-900/95 backdrop-blur-sm text-white px-3.5 py-2.5 rounded-xl text-xs shadow-xl border border-slate-700/50 whitespace-normal sm:whitespace-nowrap max-w-full break-words min-w-[135px]"
                   style={{
                     left: `${(hoveredPoint.x / SVG_W) * 100}%`,
                     top: '25px',
@@ -1495,9 +1489,9 @@ export function ProductionDashboard() {
               ) : (
                 (c3Tab === 'best' ? topSellers : slowMovers).map((item) => (
                   <div key={item.name} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-slate-700 truncate max-w-[240px]">{item.name}</span>
-                      <span className="font-bold text-blue-600">
+                    <div className="flex items-center justify-between gap-2 min-w-0 text-xs">
+                      <span className="font-semibold text-slate-700 truncate min-w-0 max-w-full sm:max-w-[240px]">{item.name}</span>
+                      <span className="font-bold text-blue-600 shrink-0">
                         {c3Tab === 'best' ? `${item.qty} SP` : item.neverSold ? (isEn ? 'Never sold' : 'Chưa bán') : `${item.days} ${isEn ? 'days' : 'ngày'}`}
                       </span>
                     </div>
@@ -1554,51 +1548,51 @@ export function ProductionDashboard() {
           </div>
 
           {/* 4 Large Action Cards matching Blue Theme */}
-          <div className="grid grid-cols-1 min-[390px]:grid-cols-2 gap-3 sm:gap-3.5">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
             <button
               onClick={() => navigate('/products?new=1')}
-              className="flex flex-col items-center justify-center p-6 rounded-2xl bg-blue-50/30 border border-blue-100/80 hover:bg-white hover:shadow-md hover:border-blue-300 transition-all group cursor-pointer"
+              className="flex flex-col items-center justify-center p-4 sm:p-6 rounded-2xl bg-blue-50/30 border border-blue-100/80 hover:bg-white hover:shadow-md hover:border-blue-300 transition-all group cursor-pointer"
             >
-              <div className="w-14 h-14 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mb-3 group-hover:scale-105 group-hover:bg-blue-600 group-hover:text-white transition-all shadow-xs">
+              <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mb-3 group-hover:scale-105 group-hover:bg-blue-600 group-hover:text-white transition-all shadow-xs">
                 <PackagePlus className="w-6 h-6" />
               </div>
-              <span className="text-xs font-bold text-slate-800 group-hover:text-blue-600">
+              <span className="text-xs font-bold text-slate-800 group-hover:text-blue-600 text-center">
                 {isEn ? 'Add Product' : 'Thêm sản phẩm'}
               </span>
             </button>
 
             <button
               onClick={() => navigate('/inventory')}
-              className="flex flex-col items-center justify-center p-6 rounded-2xl bg-blue-50/30 border border-blue-100/80 hover:bg-white hover:shadow-md hover:border-blue-300 transition-all group cursor-pointer"
+              className="flex flex-col items-center justify-center p-4 sm:p-6 rounded-2xl bg-blue-50/30 border border-blue-100/80 hover:bg-white hover:shadow-md hover:border-blue-300 transition-all group cursor-pointer"
             >
-              <div className="w-14 h-14 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mb-3 group-hover:scale-105 group-hover:bg-blue-600 group-hover:text-white transition-all shadow-xs">
+              <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mb-3 group-hover:scale-105 group-hover:bg-blue-600 group-hover:text-white transition-all shadow-xs">
                 <ArrowDownUp className="w-6 h-6" />
               </div>
-              <span className="text-xs font-bold text-slate-800 group-hover:text-blue-600">
+              <span className="text-xs font-bold text-slate-800 group-hover:text-blue-600 text-center">
                 {isEn ? 'Stock In / Out' : 'Nhập / Xuất kho'}
               </span>
             </button>
 
             <button
               onClick={() => navigate('/analytics')}
-              className="flex flex-col items-center justify-center p-6 rounded-2xl bg-blue-50/30 border border-blue-100/80 hover:bg-white hover:shadow-md hover:border-blue-300 transition-all group cursor-pointer"
+              className="flex flex-col items-center justify-center p-4 sm:p-6 rounded-2xl bg-blue-50/30 border border-blue-100/80 hover:bg-white hover:shadow-md hover:border-blue-300 transition-all group cursor-pointer"
             >
-              <div className="w-14 h-14 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mb-3 group-hover:scale-105 group-hover:bg-blue-600 group-hover:text-white transition-all shadow-xs">
+              <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mb-3 group-hover:scale-105 group-hover:bg-blue-600 group-hover:text-white transition-all shadow-xs">
                 <FileText className="w-6 h-6" />
               </div>
-              <span className="text-xs font-bold text-slate-800 group-hover:text-blue-600">
+              <span className="text-xs font-bold text-slate-800 group-hover:text-blue-600 text-center">
                 {isEn ? 'Reports & Export' : 'Báo cáo & xuất file'}
               </span>
             </button>
 
             <button
               onClick={() => navigate('/import')}
-              className="flex flex-col items-center justify-center p-6 rounded-2xl bg-blue-50/30 border border-blue-100/80 hover:bg-white hover:shadow-md hover:border-blue-300 transition-all group cursor-pointer"
+              className="flex flex-col items-center justify-center p-4 sm:p-6 rounded-2xl bg-blue-50/30 border border-blue-100/80 hover:bg-white hover:shadow-md hover:border-blue-300 transition-all group cursor-pointer"
             >
-              <div className="w-14 h-14 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mb-3 group-hover:scale-105 group-hover:bg-blue-600 group-hover:text-white transition-all shadow-xs">
+              <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mb-3 group-hover:scale-105 group-hover:bg-blue-600 group-hover:text-white transition-all shadow-xs">
                 <Upload className="w-6 h-6" />
               </div>
-              <span className="text-xs font-bold text-slate-800 group-hover:text-blue-600">
+              <span className="text-xs font-bold text-slate-800 group-hover:text-blue-600 text-center">
                 {isEn ? 'Import Data' : 'Nhập dữ liệu'}
               </span>
             </button>

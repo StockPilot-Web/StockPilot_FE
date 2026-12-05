@@ -244,10 +244,11 @@ const PAGE_CSS = `
 }
 /* Phones: 2 compact columns (no icon, no sub line) instead of 4 tall stacked cards */
 @media (max-width: 640px) {
-  .pp-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
-  .pp-stat-card { padding: 12px !important; gap: 0 !important; }
+  .pp-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .pp-stat-card { padding: 10px 12px !important; gap: 0 !important; min-width: 0; }
+  .pp-stat-card > div { min-width: 0; }
   .pp-stat-icon-wrap, .pp-stat-sub { display: none !important; }
-  .pp-stat-value { font-size: 17px !important; }
+  .pp-stat-value { font-size: 15px !important; white-space: nowrap; }
 }
 .pp-stat-card {
   background: white;
@@ -315,6 +316,7 @@ const PAGE_CSS = `
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 .pp-cat-title {
   display: flex;
@@ -325,11 +327,14 @@ const PAGE_CSS = `
   color: #1e293b;
   text-transform: uppercase;
   letter-spacing: 0.06em;
+  min-width: 0;
 }
 .pp-cat-count-badge {
   font-size: 12px;
   color: #64748b;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .pp-cat-pills-wrap {
   display: flex;
@@ -441,8 +446,16 @@ const PAGE_CSS = `
   min-width: 220px;
 }
 @media (max-width: 640px) {
+  .pp-cat-card { padding: 12px 14px; gap: 10px; border-radius: 16px; }
+  .pp-toolbar { padding: 10px 12px; gap: 8px; border-radius: 16px; }
+  .pp-search-box { order: -1; flex-basis: 100%; min-width: 0; }
   .pp-status-tabs { width: 100%; }
-  .pp-search-box { flex-basis: 100%; min-width: 0; }
+  .pp-status-tab-btn { padding: 6px 10px; font-size: 11.5px; }
+  .pp-select-sort { flex: 1; min-width: 0; width: 100%; min-height: 44px; }
+}
+@media (max-width: 767px) {
+  .pp-cat-card { display: none; }
+  .pp-view-toggle { display: none; }
 }
 .pp-search-icon {
   position: absolute;
@@ -1468,7 +1481,7 @@ export function ProductsPage() {
         )}
       </div>
 
-      {/* ─── DANH MỤC NGÀNH HÀNG (screenshot 1) ─── */}
+      {/* ─── DANH MỤC NGÀNH HÀNG (Desktop/Tablet >= 768px; mobile dùng dropdown gọn trong toolbar) ─── */}
       <div className="pp-cat-card">
         <div className="pp-cat-card-header">
           <div className="pp-cat-title">
@@ -1476,7 +1489,7 @@ export function ProductsPage() {
             <span>{t('categorySection', 'DANH MỤC NGÀNH HÀNG')}</span>
           </div>
           <div className="pp-cat-count-badge">
-            {filteredProducts.length} {isEn ? 'matching products' : t('matchingProducts', 'sản phẩm phù hợp')}
+            {filteredProducts.length} <span className="hidden sm:inline">{isEn ? 'matching products' : t('matchingProducts', 'sản phẩm phù hợp')}</span><span className="sm:hidden">{isEn ? 'items' : 'SP'}</span>
           </div>
         </div>
 
@@ -1522,7 +1535,7 @@ export function ProductsPage() {
             value={searchDraft}
             onChange={(e) => setSearchDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applySearch(); } }}
-            placeholder={t('searchProductInput', 'Tìm theo tên, mã SP, mã vạch...')}
+            placeholder={t('searchProductInput', 'Tìm tên, mã SP, mã vạch...')}
           />
           {searchDraft && (
             <button className="pp-search-clear" onClick={clearSearch} type="button">
@@ -1531,18 +1544,34 @@ export function ProductsPage() {
           )}
         </div>
 
-        <select
-          className="pp-select-sort"
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
-        >
-          <option value="code_asc">{isEn ? 'Product code (1 onwards)' : t('sortCodeAsc', 'Mã sản phẩm (từ 1 trở đi)')}</option>
-          <option value="newest">{t('sortNewest', 'Mới nhất')}</option>
-          <option value="price_asc">{t('sortPriceAsc', 'Giá thấp → cao')}</option>
-          <option value="price_desc">{t('sortPriceDesc', 'Giá cao → thấp')}</option>
-          <option value="stock_desc">{t('sortStockDesc', 'Tồn kho nhiều')}</option>
-          <option value="stock_asc">{t('sortStockAsc', 'Tồn kho ít')}</option>
-        </select>
+        <div className="grid grid-cols-2 gap-2 w-full md:contents">
+          <select
+            className="pp-select-sort md:hidden"
+            aria-label={isEn ? 'Filter by category' : 'Lọc theo danh mục'}
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+          >
+            {categoryPills.map((cp) => (
+              <option key={cp.key} value={cp.key}>
+                {cp.label} ({cp.count})
+              </option>
+            ))}
+          </select>
+
+          <select
+            className="pp-select-sort"
+            aria-label={isEn ? 'Sort products' : 'Sắp xếp sản phẩm'}
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+          >
+            <option value="code_asc">{isEn ? 'Product code (1 onwards)' : t('sortCodeAsc', 'Mã sản phẩm (từ 1 trở đi)')}</option>
+            <option value="newest">{t('sortNewest', 'Mới nhất')}</option>
+            <option value="price_asc">{t('sortPriceAsc', 'Giá thấp → cao')}</option>
+            <option value="price_desc">{t('sortPriceDesc', 'Giá cao → thấp')}</option>
+            <option value="stock_desc">{t('sortStockDesc', 'Tồn kho nhiều')}</option>
+            <option value="stock_asc">{t('sortStockAsc', 'Tồn kho ít')}</option>
+          </select>
+        </div>
 
         <div className="pp-view-toggle">
           <button

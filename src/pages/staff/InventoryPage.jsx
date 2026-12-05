@@ -394,12 +394,12 @@ export function InventoryPage() {
 
   /* ─── render ─── */
   return (
-    <div className={`inv-root ${tab === 'stocktake' ? 'has-mobile-action-bar' : ''}`} style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 18 }}>
+    <div className={`inv-root ${tab === 'stocktake' ? 'has-mobile-action-bar' : ''} max-w-[1200px] mx-auto flex flex-col gap-[18px]`}>
       <style>{CSS}</style>
 
       {/* HEADER */}
       <div className="inv-header">
-        <div style={{ position: 'relative', zIndex: 1 }}>
+        <div className="relative z-[1]">
           <h1>{isEn ? 'Warehouse & Inventory Management' : 'Quản lý Kho hàng & Tồn kho'}</h1>
           <p>
             {isEn
@@ -407,14 +407,14 @@ export function InventoryPage() {
               : 'Nhập kho, xuất kho, điều chỉnh tồn, kiểm kê định kỳ — theo dõi chính xác từng mặt hàng.'}
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 10, flexShrink: 0, flexWrap: 'wrap', position: 'relative', zIndex: 1 }}>
+        <div className="flex gap-2.5 shrink-0 flex-wrap relative z-[1]">
           {normalizeRole(user?.role) === 'store_owner' && (
-            <Link to="/import?type=PRODUCTS" className="inv-btn-primary" style={{ textDecoration: 'none' }}>
-              <FileUp style={{ width: 13, height: 13 }} /> {isEn ? 'Import from file' : 'Nhập từ file'}
+            <Link to="/import?type=PRODUCTS" className="inv-btn-primary no-underline">
+              <FileUp className="w-[13px] h-[13px]" aria-hidden /> {isEn ? 'Import from file' : 'Nhập từ file'}
             </Link>
           )}
-          <button className="inv-btn-primary" onClick={async () => { await fetchProducts({ force: true }); await fetchMovements({ limit: 50 }); toast({ type: 'info', title: isEn ? 'Refreshed' : 'Đã làm mới', message: isEn ? 'Inventory data updated.' : 'Dữ liệu kho đã được cập nhật.' }); }}>
-            <RefreshCw style={{ width: 13, height: 13 }} /> {isEn ? 'Refresh' : 'Làm mới'}
+          <button type="button" className="inv-btn-primary" onClick={async () => { await fetchProducts({ force: true }); await fetchMovements({ limit: 50 }); toast({ type: 'info', title: isEn ? 'Refreshed' : 'Đã làm mới', message: isEn ? 'Inventory data updated.' : 'Dữ liệu kho đã được cập nhật.' }); }}>
+            <RefreshCw className="w-[13px] h-[13px]" aria-hidden /> {isEn ? 'Refresh' : 'Làm mới'}
           </button>
         </div>
       </div>
@@ -460,18 +460,7 @@ export function InventoryPage() {
       {syncError && (
         <div
           role="alert"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            padding: '10px 14px',
-            borderRadius: 12,
-            background: '#fffbeb',
-            border: '1px solid #fde68a',
-            color: '#92400e',
-            fontSize: 13,
-          }}
+          className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[13px]"
         >
           <span>
             {isEn ? `Background sync issue: ${syncError}` : `Đồng bộ nền chưa hoàn tất: ${syncError}`}
@@ -479,17 +468,7 @@ export function InventoryPage() {
           <button
             type="button"
             onClick={() => retrySync()}
-            style={{
-              padding: '5px 12px',
-              borderRadius: 8,
-              border: '1px solid #f59e0b',
-              background: '#fff',
-              color: '#b45309',
-              fontWeight: 700,
-              fontSize: 12,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-            }}
+            className="px-3 py-1.5 rounded-lg border border-amber-500 bg-white text-amber-700 font-bold text-xs cursor-pointer whitespace-nowrap shrink-0"
           >
             {isEn ? 'Retry sync' : 'Đồng bộ lại'}
           </button>
@@ -499,9 +478,9 @@ export function InventoryPage() {
       {/* TAB BAR */}
       <div className="inv-tab-bar">
         {[
-          { id: 'balances', label: isEn ? `Inventory (${products.length} items)` : `Tồn kho (${products.length} SP)`, icon: <Package style={{ width: 14, height: 14 }} /> },
-          { id: 'movements', label: isEn ? `Movement History (${movements.length})` : `Lịch sử xuất nhập (${movements.length})`, icon: <BarChart3 style={{ width: 14, height: 14 }} /> },
-          { id: 'stocktake', label: isEn ? 'Stocktake Audits' : 'Phiên kiểm kê', icon: <ClipboardList style={{ width: 14, height: 14 }} /> },
+          { id: 'balances', label: isEn ? `Inventory (${products.length} items)` : `Tồn kho (${products.length} SP)`, icon: <Package className="w-3.5 h-3.5" aria-hidden /> },
+          { id: 'movements', label: isEn ? `Movement History (${movements.length})` : `Lịch sử xuất nhập (${movements.length})`, icon: <BarChart3 className="w-3.5 h-3.5" aria-hidden /> },
+          { id: 'stocktake', label: isEn ? 'Stocktake Audits' : 'Phiên kiểm kê', icon: <ClipboardList className="w-3.5 h-3.5" aria-hidden /> },
         ].map(t => (
           <button key={t.id} className={`inv-tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
             {t.icon}{t.label}
@@ -511,9 +490,9 @@ export function InventoryPage() {
 
       {/* ── TAB 1: BALANCES ── */}
       {tab === 'balances' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="flex flex-col gap-3">
           {/* Filters */}
-          <div className="inv-filter-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+          <div className="inv-filter-row flex items-center justify-between flex-wrap gap-2.5">
             {/* Phones: one dropdown instead of five pills */}
             <select
               className="inv-filter-select"
@@ -527,7 +506,7 @@ export function InventoryPage() {
               <option value="OVER">{isEn ? `Overstock (${kpiOver})` : `Tồn nhiều (${kpiOver})`}</option>
               <option value="NORMAL">{isEn ? 'Normal' : 'Bình thường'}</option>
             </select>
-            <div className="inv-filter-pills" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div className="inv-filter-pills flex gap-2 flex-wrap">
               {[
                 { k: 'ALL',    l: isEn ? 'All' : 'Tất cả' },
                 { k: 'OUT',    l: isEn ? `Out of stock (${kpiOut})` : `Hết hàng (${kpiOut})` },
@@ -538,7 +517,7 @@ export function InventoryPage() {
                 <button key={f.k} className={`inv-filter-pill ${stockFilter === f.k ? 'active' : ''}`} onClick={() => setStockFilter(f.k)}>{f.l}</button>
               ))}
             </div>
-            <div className="inv-search-wrap" style={{ width: 240 }}>
+            <div className="inv-search-wrap w-60">
               <Search className="inv-search-icon" />
               <input className="inv-search-input" placeholder={isEn ? "Search product, SKU..." : "Tìm sản phẩm, mã SP..."} value={searchDraft} onChange={e => setSearchDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applySearch(); } }} title={isEn ? 'Press Enter to search' : 'Nhấn Enter để tìm kiếm'} />
             </div>
@@ -623,7 +602,7 @@ export function InventoryPage() {
               })}
             </div>
 
-            <div className="hidden md:block" style={{ overflowX: 'auto' }}>
+            <div className="hidden md:block overflow-x-auto">
               <table className="inv-table">
                 <thead>
                   <tr>
@@ -705,97 +684,137 @@ export function InventoryPage() {
       {/* ── TAB 2: MOVEMENTS ── */}
       {tab === 'movements' && (
         <div className="inv-card">
-          <div style={{ padding: '14px 18px', borderBottom: '1px solid #edf2f7', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div>
-              <div style={{ fontWeight: 800, fontSize: 14, color: '#0f172a' }}>
+          <div className="px-[18px] py-3.5 border-b border-slate-100 flex flex-wrap justify-between items-center gap-2">
+            <div className="min-w-0">
+              <div className="font-extrabold text-sm text-slate-900">
                 {isEn ? 'Stock Movement Log' : 'Nhật ký xuất nhập tồn kho'}
               </div>
-              <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>
+              <div className="text-xs text-slate-400 mt-0.5">
                 {isEn ? 'All warehouse movements are tracked automatically' : 'Toàn bộ biến động kho được ghi lại tự động'}
               </div>
             </div>
-            <button className="inv-filter-pill" onClick={() => fetchMovements({ limit: 100 })}>
-              <RefreshCw style={{ width: 12, height: 12, display: 'inline', marginRight: 4 }} />
+            <button type="button" className="inv-filter-pill shrink-0 inline-flex items-center gap-1" onClick={() => fetchMovements({ limit: 100 })}>
+              <RefreshCw className="w-3 h-3" aria-hidden />
               {isEn ? 'Load more' : 'Tải thêm'}
             </button>
           </div>
-          <div style={{ overflowX: 'auto' }}>
-            {isLoading ? (
-              <div className="inv-loading">
-                <RefreshCw className="spin" style={{ width: 16, height: 16 }} />
-                {isEn ? 'Loading history...' : 'Đang tải lịch sử...'}
+          {isLoading ? (
+            <div className="inv-loading">
+              <RefreshCw className="spin w-4 h-4" aria-hidden />
+              {isEn ? 'Loading history...' : 'Đang tải lịch sử...'}
+            </div>
+          ) : inventoryError && movements.length === 0 ? (
+            <ErrorState
+              title={isEn ? 'Unable to load stock movements' : 'Không thể tải lịch sử xuất nhập'}
+              message={inventoryError}
+              onRetry={() => fetchMovements({ limit: 50 })}
+              retryLabel={isEn ? 'Retry' : 'Thử lại'}
+            />
+          ) : movements.length === 0 ? (
+            <div className="inv-empty">
+              <BarChart3 className="inv-empty-icon" />
+              <div className="font-bold text-slate-500 mb-1">
+                {isEn ? 'No transactions yet' : 'Chưa có giao dịch nào'}
               </div>
-            ) : inventoryError && movements.length === 0 ? (
-              <ErrorState
-                title={isEn ? 'Unable to load stock movements' : 'Không thể tải lịch sử xuất nhập'}
-                message={inventoryError}
-                onRetry={() => fetchMovements({ limit: 50 })}
-                retryLabel={isEn ? 'Retry' : 'Thử lại'}
-              />
-            ) : movements.length === 0 ? (
-              <div className="inv-empty">
-                <BarChart3 className="inv-empty-icon" />
-                <div style={{ fontWeight: 700, color: '#64748b', marginBottom: 4 }}>
-                  {isEn ? 'No transactions yet' : 'Chưa có giao dịch nào'}
-                </div>
-                <div style={{ fontSize: 12 }}>
-                  {isEn ? 'Perform stock in/out to view history here' : 'Thực hiện nhập/xuất kho để xem lịch sử tại đây'}
-                </div>
+              <div className="text-xs">
+                {isEn ? 'Perform stock in/out to view history here' : 'Thực hiện nhập/xuất kho để xem lịch sử tại đây'}
               </div>
-            ) : (
-              <table className="inv-table">
-                <thead>
-                  <tr>
-                    <th>{isEn ? 'Time' : 'Thời gian'}</th>
-                    <th>{isEn ? 'Movement Type' : 'Loại giao dịch'}</th>
-                    <th>{isEn ? 'Product / SKU' : 'Sản phẩm / Mã SP'}</th>
-                    <th style={{ textAlign: 'center' }}>{isEn ? 'Quantity (Δ)' : 'Số lượng (Δ)'}</th>
-                    <th style={{ textAlign: 'center' }}>{isEn ? 'Before → After' : 'Trước → Sau'}</th>
-                    <th>{isEn ? 'Note' : 'Ghi chú'}</th>
-                    <th>{isEn ? 'Performed By' : 'Người thực hiện'}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {movements.map(m => {
-                    const delta = Number(m.delta ?? 0);
-                    const isPos = delta >= 0;
-                    const productName = m.stockItem?.product?.name || m.stockItem?.name || `SP #${m.stockItemId}`;
-                    const sku = m.stockItem?.sku || '—';
-                    return (
-                      <tr key={m.id}>
-                        <td style={{ fontSize: 11.5, color: '#64748b', whiteSpace: 'nowrap' }}>{fmtDate(m.createdAt, isEn)}</td>
-                        <td style={{ whiteSpace: 'nowrap' }}>{movTypeBadge(m.type, isEn)}</td>
-                        <td>
-                          <div style={{ fontWeight: 700, fontSize: 13 }}>{productName}</div>
-                          <div style={{ fontSize: 11, color: '#94a3b8', fontFamily: 'monospace' }}>{sku}</div>
-                        </td>
-                        <td style={{ textAlign: 'center', fontWeight: 900, fontSize: 14, color: isPos ? '#16a34a' : '#dc2626' }}>
-                          {isPos ? `+${delta}` : delta}
-                        </td>
-                        <td style={{ textAlign: 'center', fontSize: 12, color: '#64748b' }}>
-                          {m.beforeQuantity} <ArrowRight style={{ width: 12, height: 12, display: 'inline', verticalAlign: 'middle' }} /> <strong style={{ color: '#0f172a' }}>{m.afterQuantity}</strong>
-                        </td>
-                        <td style={{ fontSize: 12, color: '#64748b', maxWidth: 200 }}>{formatMovementNote(m.note, isEn)}</td>
-                        <td style={{ fontSize: 12, color: '#64748b' }}>{m.createdBy?.fullName || m.createdBy?.email || '—'}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </div>
+            </div>
+          ) : (
+            <>
+              {/* Mobile Card List (< 768px) */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {movements.map(m => {
+                  const delta = Number(m.delta ?? 0);
+                  const isPos = delta >= 0;
+                  const productName = m.stockItem?.product?.name || m.stockItem?.name || `SP #${m.stockItemId}`;
+                  const sku = m.stockItem?.sku || '—';
+                  return (
+                    <div key={m.id} className="p-3.5 space-y-2 bg-white">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-bold text-slate-900 text-sm leading-snug break-words">{productName}</div>
+                          <div className="mt-1">
+                            <span className="text-[11px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">{sku}</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {movTypeBadge(m.type, isEn)}
+                          <span className={`font-extrabold text-sm tabular-nums ${isPos ? 'text-emerald-600' : 'text-red-600'}`}>
+                            {isPos ? `+${delta}` : delta}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-100 text-xs">
+                        <div className="text-slate-500">{fmtDate(m.createdAt, isEn)}</div>
+                        <div className="text-right tabular-nums text-slate-500">
+                          {m.beforeQuantity} <ArrowRight className="w-3 h-3 inline align-middle" aria-hidden /> <strong className="text-slate-900">{m.afterQuantity}</strong>
+                        </div>
+                      </div>
+                      <div className="text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+                        <span className="min-w-0 break-words">{formatMovementNote(m.note, isEn)}</span>
+                        <span className="shrink-0 text-slate-600">{m.createdBy?.fullName || m.createdBy?.email || '—'}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
+                <table className="inv-table">
+                  <thead>
+                    <tr>
+                      <th>{isEn ? 'Time' : 'Thời gian'}</th>
+                      <th>{isEn ? 'Movement Type' : 'Loại giao dịch'}</th>
+                      <th>{isEn ? 'Product / SKU' : 'Sản phẩm / Mã SP'}</th>
+                      <th style={{ textAlign: 'center' }}>{isEn ? 'Quantity (Δ)' : 'Số lượng (Δ)'}</th>
+                      <th style={{ textAlign: 'center' }}>{isEn ? 'Before → After' : 'Trước → Sau'}</th>
+                      <th>{isEn ? 'Note' : 'Ghi chú'}</th>
+                      <th>{isEn ? 'Performed By' : 'Người thực hiện'}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {movements.map(m => {
+                      const delta = Number(m.delta ?? 0);
+                      const isPos = delta >= 0;
+                      const productName = m.stockItem?.product?.name || m.stockItem?.name || `SP #${m.stockItemId}`;
+                      const sku = m.stockItem?.sku || '—';
+                      return (
+                        <tr key={m.id}>
+                          <td style={{ fontSize: 11.5, color: '#64748b', whiteSpace: 'nowrap' }}>{fmtDate(m.createdAt, isEn)}</td>
+                          <td style={{ whiteSpace: 'nowrap' }}>{movTypeBadge(m.type, isEn)}</td>
+                          <td>
+                            <div style={{ fontWeight: 700, fontSize: 13 }}>{productName}</div>
+                            <div style={{ fontSize: 11, color: '#94a3b8', fontFamily: 'monospace' }}>{sku}</div>
+                          </td>
+                          <td style={{ textAlign: 'center', fontWeight: 900, fontSize: 14, color: isPos ? '#16a34a' : '#dc2626' }}>
+                            {isPos ? `+${delta}` : delta}
+                          </td>
+                          <td style={{ textAlign: 'center', fontSize: 12, color: '#64748b' }}>
+                            {m.beforeQuantity} <ArrowRight style={{ width: 12, height: 12, display: 'inline', verticalAlign: 'middle' }} /> <strong style={{ color: '#0f172a' }}>{m.afterQuantity}</strong>
+                          </td>
+                          <td style={{ fontSize: 12, color: '#64748b', maxWidth: 200 }}>{formatMovementNote(m.note, isEn)}</td>
+                          <td style={{ fontSize: 12, color: '#64748b' }}>{m.createdBy?.fullName || m.createdBy?.email || '—'}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </div>
       )}
 
       {/* ── TAB 3: STOCK-TAKE ── */}
       {tab === 'stocktake' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 16, padding: '14px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+        <div className="flex flex-col gap-3.5">
+          <div className="bg-sky-50 border border-sky-200 rounded-2xl px-5 py-3.5 flex justify-between items-center flex-wrap gap-3">
             <div>
-              <div style={{ fontWeight: 800, fontSize: 14, color: '#082f49' }}>
+              <div className="font-extrabold text-sm text-sky-950">
                 {isEn ? '📋 Physical Stocktake Sheet' : '📋 Bảng kiểm kê kho thực tế'}
               </div>
-              <div style={{ fontSize: 12, color: '#0c4a6e', marginTop: 3 }}>
+              <div className="text-xs text-sky-900 mt-0.5">
                 {isEn
                   ? 'Enter actual physical count. The system automatically computes variance and syncs stock levels.'
                   : 'Nhập số đếm thực tế. Hệ thống tự tính chênh lệch và đồng bộ tồn kho.'}
@@ -803,8 +822,8 @@ export function InventoryPage() {
             </div>
             {/* Phones: this action lives in the sticky bar at the bottom instead */}
             <div className="hidden sm:block">
-            <button className="inv-action-btn inv-btn-take" onClick={handleStockTake} disabled={saving}>
-              {saving ? <RefreshCw className="spin" style={{ width: 14, height: 14 }} /> : <Check style={{ width: 14, height: 14 }} />}
+            <button type="button" className="inv-action-btn inv-btn-take" onClick={handleStockTake} disabled={saving}>
+              {saving ? <RefreshCw className="spin w-3.5 h-3.5" aria-hidden /> : <Check className="w-3.5 h-3.5" aria-hidden />}
               {saving
                 ? (isEn ? 'Processing...' : 'Đang xử lý...')
                 : (isEn ? `Complete Stocktake (${Object.keys(takeCounts).filter(k => takeCounts[k] !== '').length} SP)` : `Hoàn tất kiểm kê (${Object.keys(takeCounts).filter(k => takeCounts[k] !== '').length} SP)`)}
@@ -862,7 +881,7 @@ export function InventoryPage() {
               })}
             </div>
 
-            <div className="hidden md:block" style={{ overflowX: 'auto' }}>
+            <div className="hidden md:block overflow-x-auto">
               <table className="inv-table">
                 <thead>
                   <tr>
@@ -922,35 +941,48 @@ export function InventoryPage() {
 
       {/* ═══════ MODAL: NHẬP KHO ═══════ */}
       {modal === 'in' && (
-        <div className="inv-modal-overlay" onClick={e => e.target === e.currentTarget && closeModal()}>
+        <div
+          className="inv-modal-overlay"
+          data-modal-backdrop="true"
+          role="dialog"
+          aria-modal="true"
+          onClick={e => e.target === e.currentTarget && closeModal()}
+        >
           <div className="inv-modal">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18, paddingBottom: 14, borderBottom: '1px solid #edf2f7' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: '#f0fdf4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <ArrowDownToLine style={{ width: 18, height: 18, color: '#16a34a' }} />
+            <div className="flex justify-between items-center mb-[18px] pb-3.5 border-b border-slate-100 gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-[10px] bg-emerald-50 flex items-center justify-center shrink-0">
+                  <ArrowDownToLine className="w-[18px] h-[18px] text-emerald-600" aria-hidden />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 900, fontSize: 16, color: '#0f172a' }}>{isEn ? 'Stock Inflow Slip' : 'Phiếu Nhập Kho'}</div>
-                  <div style={{ fontSize: 12, color: '#94a3b8' }}>{isEn ? 'Add stock to warehouse' : 'Bổ sung hàng hóa vào kho'}</div>
+                  <div className="font-black text-base text-slate-900">{isEn ? 'Stock Inflow Slip' : 'Phiếu Nhập Kho'}</div>
+                  <div className="text-xs text-slate-400">{isEn ? 'Add stock to warehouse' : 'Bổ sung hàng hóa vào kho'}</div>
                 </div>
               </div>
-              <button onClick={closeModal} style={{ border: 'none', background: '#f1f5f9', borderRadius: 8, padding: 6, cursor: 'pointer', color: '#64748b' }}><X style={{ width: 16, height: 16 }} /></button>
+              <button
+                type="button"
+                onClick={closeModal}
+                aria-label={isEn ? 'Close stock inflow dialog' : 'Đóng phiếu nhập kho'}
+                className="min-w-11 min-h-11 flex items-center justify-center rounded-lg bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700 transition-colors cursor-pointer shrink-0 border-0"
+              >
+                <X className="w-4 h-4" aria-hidden />
+              </button>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div className="flex flex-col gap-3.5">
               <div>
-                <label className="inv-field-label">{isEn ? 'Product' : 'Sản phẩm'} <span style={{ color: '#ef4444' }}>*</span></label>
+                <label className="inv-field-label">{isEn ? 'Product' : 'Sản phẩm'} <span className="text-red-500">*</span></label>
                 <select className="inv-input" value={selProductId} onChange={e => setSelProductId(e.target.value)}>
                   <option value="">{isEn ? '— Select product —' : '— Chọn sản phẩm —'}</option>
                   {products.map(p => <option key={p.id} value={p.id}>{p.name} ({isEn ? 'Stock' : 'Tồn'}: {p.stock} {formatUnit(p.unit, isEn)})</option>)}
                 </select>
                 {selProduct && (
-                  <div style={{ marginTop: 6, padding: '8px 12px', background: '#f0fdf4', borderRadius: 10, fontSize: 12, color: '#16a34a', fontWeight: 600 }}>
+                  <div className="mt-1.5 px-3 py-2 bg-emerald-50 rounded-[10px] text-xs text-emerald-600 font-semibold">
                     {isEn ? 'Current stock:' : 'Tồn hiện tại:'} <strong>{selProduct.stock}</strong> {formatUnit(selProduct.unit, isEn)}{canSeeCost ? ` | ${isEn ? 'Cost price' : 'Giá vốn'}: ${fmtVND(selProduct.costPrice)}` : ''}
                   </div>
                 )}
               </div>
               <div>
-                <label className="inv-field-label">{isEn ? 'Additional quantity' : 'Số lượng nhập thêm'} <span style={{ color: '#ef4444' }}>*</span></label>
+                <label className="inv-field-label">{isEn ? 'Additional quantity' : 'Số lượng nhập thêm'} <span className="text-red-500">*</span></label>
                 <input className="inv-input" type="number" min="1" placeholder={isEn ? "E.g.: 50" : "Ví dụ: 50"} value={qty} onChange={e => setQty(e.target.value)} />
               </div>
               <div>
@@ -958,10 +990,10 @@ export function InventoryPage() {
                 <input className="inv-input" type="text" placeholder={isEn ? "E.g.: Received from Acecook, batch Oct 2026" : "Ví dụ: Nhập từ NCC Acecook, lô tháng 10/2026"} value={note} onChange={e => setNote(e.target.value)} />
               </div>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20, paddingTop: 16, borderTop: '1px solid #edf2f7' }}>
-              <button className="inv-cancel-btn" onClick={closeModal}>{isEn ? 'Cancel' : 'Hủy'}</button>
-              <button className="inv-action-btn inv-btn-in" onClick={handleStockIn} disabled={saving}>
-                {saving ? <RefreshCw className="spin" style={{ width: 14, height: 14 }} /> : <Check style={{ width: 14, height: 14 }} />}
+            <div className="flex justify-end gap-2.5 mt-5 pt-4 border-t border-slate-100">
+              <button type="button" className="inv-cancel-btn" onClick={closeModal}>{isEn ? 'Cancel' : 'Hủy'}</button>
+              <button type="button" className="inv-action-btn inv-btn-in" onClick={handleStockIn} disabled={saving}>
+                {saving ? <RefreshCw className="spin w-3.5 h-3.5" aria-hidden /> : <Check className="w-3.5 h-3.5" aria-hidden />}
                 {saving ? (isEn ? 'Processing...' : 'Đang xử lý...') : (isEn ? 'Confirm Stock In' : 'Xác nhận Nhập kho')}
               </button>
             </div>
@@ -971,36 +1003,49 @@ export function InventoryPage() {
 
       {/* ═══════ MODAL: XUẤT KHO ═══════ */}
       {modal === 'out' && (
-        <div className="inv-modal-overlay" onClick={e => e.target === e.currentTarget && closeModal()}>
+        <div
+          className="inv-modal-overlay"
+          data-modal-backdrop="true"
+          role="dialog"
+          aria-modal="true"
+          onClick={e => e.target === e.currentTarget && closeModal()}
+        >
           <div className="inv-modal">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18, paddingBottom: 14, borderBottom: '1px solid #edf2f7' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: '#fffbeb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <ArrowUpFromLine style={{ width: 18, height: 18, color: '#d97706' }} />
+            <div className="flex justify-between items-center mb-[18px] pb-3.5 border-b border-slate-100 gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-[10px] bg-amber-50 flex items-center justify-center shrink-0">
+                  <ArrowUpFromLine className="w-[18px] h-[18px] text-amber-600" aria-hidden />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 900, fontSize: 16, color: '#0f172a' }}>{isEn ? 'Stock Outflow Slip' : 'Phiếu Xuất Kho'}</div>
-                  <div style={{ fontSize: 12, color: '#94a3b8' }}>{isEn ? 'Manual stock dispatch from warehouse' : 'Xuất hàng thủ công khỏi kho'}</div>
+                  <div className="font-black text-base text-slate-900">{isEn ? 'Stock Outflow Slip' : 'Phiếu Xuất Kho'}</div>
+                  <div className="text-xs text-slate-400">{isEn ? 'Manual stock dispatch from warehouse' : 'Xuất hàng thủ công khỏi kho'}</div>
                 </div>
               </div>
-              <button onClick={closeModal} style={{ border: 'none', background: '#f1f5f9', borderRadius: 8, padding: 6, cursor: 'pointer', color: '#64748b' }}><X style={{ width: 16, height: 16 }} /></button>
+              <button
+                type="button"
+                onClick={closeModal}
+                aria-label={isEn ? 'Close stock outflow dialog' : 'Đóng phiếu xuất kho'}
+                className="min-w-11 min-h-11 flex items-center justify-center rounded-lg bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700 transition-colors cursor-pointer shrink-0 border-0"
+              >
+                <X className="w-4 h-4" aria-hidden />
+              </button>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div className="flex flex-col gap-3.5">
               <div>
-                <label className="inv-field-label">{isEn ? 'Product' : 'Sản phẩm'} <span style={{ color: '#ef4444' }}>*</span></label>
+                <label className="inv-field-label">{isEn ? 'Product' : 'Sản phẩm'} <span className="text-red-500">*</span></label>
                 <select className="inv-input" value={selProductId} onChange={e => setSelProductId(e.target.value)}>
                   <option value="">{isEn ? '— Select product —' : '— Chọn sản phẩm —'}</option>
                   {products.map(p => <option key={p.id} value={p.id}>{p.name} ({isEn ? 'Stock' : 'Tồn'}: {p.stock} {formatUnit(p.unit, isEn)})</option>)}
                 </select>
                 {selProduct && (
-                  <div style={{ marginTop: 6, padding: '8px 12px', background: '#fffbeb', borderRadius: 10, fontSize: 12, color: '#b45309', fontWeight: 600 }}>
+                  <div className="mt-1.5 px-3 py-2 bg-amber-50 rounded-[10px] text-xs text-amber-700 font-semibold">
                     {isEn ? 'Available stock:' : 'Tồn khả dụng:'} <strong>{selProduct.stock}</strong> {formatUnit(selProduct.unit, isEn)}
-                    {selProduct.stock === 0 && <span style={{ color: '#dc2626', marginLeft: 8 }}>{isEn ? '⚠ Out of stock!' : '⚠ Đã hết hàng!'}</span>}
+                    {selProduct.stock === 0 && <span className="text-red-600 ml-2">{isEn ? '⚠ Out of stock!' : '⚠ Đã hết hàng!'}</span>}
                   </div>
                 )}
               </div>
               <div>
-                <label className="inv-field-label">{isEn ? 'Outflow quantity' : 'Số lượng xuất'} <span style={{ color: '#ef4444' }}>*</span></label>
+                <label className="inv-field-label">{isEn ? 'Outflow quantity' : 'Số lượng xuất'} <span className="text-red-500">*</span></label>
                 <input className="inv-input" type="number" min="1" max={selProduct?.stock || undefined} placeholder={isEn ? "E.g.: 10" : "Ví dụ: 10"} value={qty} onChange={e => setQty(e.target.value)} />
               </div>
               <div>
@@ -1019,10 +1064,10 @@ export function InventoryPage() {
                 <input className="inv-input" type="text" placeholder={isEn ? "Optional note..." : "Ghi chú tùy chọn..."} value={note} onChange={e => setNote(e.target.value)} />
               </div>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20, paddingTop: 16, borderTop: '1px solid #edf2f7' }}>
-              <button className="inv-cancel-btn" onClick={closeModal}>{isEn ? 'Cancel' : 'Hủy'}</button>
-              <button className="inv-action-btn inv-btn-out" onClick={handleStockOut} disabled={saving || (selProduct && selProduct.stock === 0)}>
-                {saving ? <RefreshCw className="spin" style={{ width: 14, height: 14 }} /> : <Check style={{ width: 14, height: 14 }} />}
+            <div className="flex justify-end gap-2.5 mt-5 pt-4 border-t border-slate-100">
+              <button type="button" className="inv-cancel-btn" onClick={closeModal}>{isEn ? 'Cancel' : 'Hủy'}</button>
+              <button type="button" className="inv-action-btn inv-btn-out" onClick={handleStockOut} disabled={saving || (selProduct && selProduct.stock === 0)}>
+                {saving ? <RefreshCw className="spin w-3.5 h-3.5" aria-hidden /> : <Check className="w-3.5 h-3.5" aria-hidden />}
                 {saving ? (isEn ? 'Processing...' : 'Đang xử lý...') : (isEn ? 'Confirm Stock Out' : 'Xác nhận Xuất kho')}
               </button>
             </div>
@@ -1032,39 +1077,52 @@ export function InventoryPage() {
 
       {/* ═══════ MODAL: ĐIỀU CHỈNH TỒN ═══════ */}
       {modal === 'adj' && (
-        <div className="inv-modal-overlay" onClick={e => e.target === e.currentTarget && closeModal()}>
+        <div
+          className="inv-modal-overlay"
+          data-modal-backdrop="true"
+          role="dialog"
+          aria-modal="true"
+          onClick={e => e.target === e.currentTarget && closeModal()}
+        >
           <div className="inv-modal">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18, paddingBottom: 14, borderBottom: '1px solid #edf2f7' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <SlidersHorizontal style={{ width: 18, height: 18, color: '#2563eb' }} />
+            <div className="flex justify-between items-center mb-[18px] pb-3.5 border-b border-slate-100 gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-[10px] bg-blue-50 flex items-center justify-center shrink-0">
+                  <SlidersHorizontal className="w-[18px] h-[18px] text-blue-600" aria-hidden />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 900, fontSize: 16, color: '#0f172a' }}>{isEn ? 'Adjust Inventory' : 'Điều chỉnh Tồn kho'}</div>
-                  <div style={{ fontSize: 12, color: '#94a3b8' }}>{isEn ? 'Update physical stock count (overwrite)' : 'Cập nhật số tồn thực tế (ghi đè)'}</div>
+                  <div className="font-black text-base text-slate-900">{isEn ? 'Adjust Inventory' : 'Điều chỉnh Tồn kho'}</div>
+                  <div className="text-xs text-slate-400">{isEn ? 'Update physical stock count (overwrite)' : 'Cập nhật số tồn thực tế (ghi đè)'}</div>
                 </div>
               </div>
-              <button onClick={closeModal} style={{ border: 'none', background: '#f1f5f9', borderRadius: 8, padding: 6, cursor: 'pointer', color: '#64748b' }}><X style={{ width: 16, height: 16 }} /></button>
+              <button
+                type="button"
+                onClick={closeModal}
+                aria-label={isEn ? 'Close stock adjustment dialog' : 'Đóng điều chỉnh tồn kho'}
+                className="min-w-11 min-h-11 flex items-center justify-center rounded-lg bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700 transition-colors cursor-pointer shrink-0 border-0"
+              >
+                <X className="w-4 h-4" aria-hidden />
+              </button>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div className="flex flex-col gap-3.5">
               <div>
-                <label className="inv-field-label">{isEn ? 'Product' : 'Sản phẩm'} <span style={{ color: '#ef4444' }}>*</span></label>
+                <label className="inv-field-label">{isEn ? 'Product' : 'Sản phẩm'} <span className="text-red-500">*</span></label>
                 <select className="inv-input" value={selProductId} onChange={e => { setSelProductId(e.target.value); const p = products.find(pr => String(pr.id) === e.target.value); if (p) setQty(String(p.stock)); }}>
                   <option value="">{isEn ? '— Select product —' : '— Chọn sản phẩm —'}</option>
                   {products.map(p => <option key={p.id} value={p.id}>{p.name} ({isEn ? 'Stock' : 'Tồn'}: {p.stock} {formatUnit(p.unit, isEn)})</option>)}
                 </select>
               </div>
               {selProduct && (
-                <div style={{ padding: '10px 14px', background: '#f8fafc', borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 12, display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#64748b' }}>{isEn ? 'Current system stock:' : 'Tồn hệ thống hiện tại:'}</span>
-                  <span style={{ fontWeight: 800, color: '#0f172a' }}>{selProduct.stock} {formatUnit(selProduct.unit, isEn)}</span>
+                <div className="px-3.5 py-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs flex justify-between">
+                  <span className="text-slate-500">{isEn ? 'Current system stock:' : 'Tồn hệ thống hiện tại:'}</span>
+                  <span className="font-extrabold text-slate-900">{selProduct.stock} {formatUnit(selProduct.unit, isEn)}</span>
                 </div>
               )}
               <div>
-                <label className="inv-field-label">{isEn ? 'Actual stock count (new)' : 'Số tồn thực tế (mới)'} <span style={{ color: '#ef4444' }}>*</span></label>
+                <label className="inv-field-label">{isEn ? 'Actual stock count (new)' : 'Số tồn thực tế (mới)'} <span className="text-red-500">*</span></label>
                 <input className="inv-input" type="number" min="0" placeholder={isEn ? "Enter exact physical count" : "Nhập số tồn chính xác thực tế"} value={qty} onChange={e => setQty(e.target.value)} />
                 {selProduct && qty !== '' && (
-                  <div style={{ marginTop: 6, fontSize: 12, color: Number(qty) > selProduct.stock ? '#16a34a' : Number(qty) < selProduct.stock ? '#dc2626' : '#64748b', fontWeight: 600 }}>
+                  <div className={`mt-1.5 text-xs font-semibold ${Number(qty) > selProduct.stock ? 'text-emerald-600' : Number(qty) < selProduct.stock ? 'text-red-600' : 'text-slate-500'}`}>
                     {isEn ? 'Variance:' : 'Chênh lệch:'} {Number(qty) - selProduct.stock > 0 ? '+' : ''}{Number(qty) - selProduct.stock} {formatUnit(selProduct.unit, isEn)}
                   </div>
                 )}
@@ -1074,10 +1132,10 @@ export function InventoryPage() {
                 <input className="inv-input" type="text" placeholder={isEn ? "E.g.: Stocktake audit, damaged goods..." : "Ví dụ: Kiểm kê ngày 13/10, hao hụt do vỡ..."} value={note} onChange={e => setNote(e.target.value)} />
               </div>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20, paddingTop: 16, borderTop: '1px solid #edf2f7' }}>
-              <button className="inv-cancel-btn" onClick={closeModal}>{isEn ? 'Cancel' : 'Hủy'}</button>
-              <button className="inv-action-btn inv-btn-adj" onClick={handleAdjust} disabled={saving}>
-                {saving ? <RefreshCw className="spin" style={{ width: 14, height: 14 }} /> : <Check style={{ width: 14, height: 14 }} />}
+            <div className="flex justify-end gap-2.5 mt-5 pt-4 border-t border-slate-100">
+              <button type="button" className="inv-cancel-btn" onClick={closeModal}>{isEn ? 'Cancel' : 'Hủy'}</button>
+              <button type="button" className="inv-action-btn inv-btn-adj" onClick={handleAdjust} disabled={saving}>
+                {saving ? <RefreshCw className="spin w-3.5 h-3.5" aria-hidden /> : <Check className="w-3.5 h-3.5" aria-hidden />}
                 {saving ? (isEn ? 'Processing...' : 'Đang xử lý...') : (isEn ? 'Save Adjustment' : 'Lưu điều chỉnh')}
               </button>
             </div>

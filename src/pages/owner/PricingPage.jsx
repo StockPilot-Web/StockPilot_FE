@@ -23,15 +23,46 @@ function formatPricingReason(text, isEn) {
     .replace(/Dữ liệu lịch sử chưa đủ tin cậy \(([^)]+)\) để đưa ra đề xuất thay đổi giá an toàn/i,
       'Historical data confidence ($1) insufficient for safe price adjustment.')
     .replace(/Đề xuất tối ưu giá từ thuật toán định giá kho hàng\./i,
-      'Algorithmic pricing optimization based on inventory and velocity.');
+      'Algorithmic pricing optimization based on inventory and velocity.')
+    .replace(/Hàng ứ đọng nghiêm trọng(?:\s*\(([^)]+)\))?/gi,
+      (_, p1) => (p1 ? `Critical dead stock (${p1})` : 'Critical dead stock'))
+    .replace(/Cảnh báo hàng ứ đọng(?:\s*\(([^)]+)\))?/gi,
+      (_, p1) => (p1 ? `Dead stock warning (${p1})` : 'Dead stock warning'))
+    .replace(/Hàng chậm luân chuyển(?:\s*\(([^)]+)\))?/gi,
+      (_, p1) => (p1 ? `Slow-moving inventory (${p1})` : 'Slow-moving inventory'))
+    .replace(/Rủi ro tồn kho cao(?:\s*\(([^)]+)\))?/gi,
+      (_, p1) => (p1 ? `High overstock risk (${p1})` : 'High overstock risk'))
+    .replace(/Tồn kho dư thừa(?:\s*\(([^)]+)\))?/gi,
+      (_, p1) => (p1 ? `Overstock (${p1})` : 'Overstock'))
+    .replace(/Yếu tố bảo vệ giá sàn|Bảo vệ giá sàn/gi, 'Price floor guard')
+    .replace(/Nhu cầu giảm mạnh(?:\s*\(([^)]+)\))?/gi,
+      (_, p1) => (p1 ? `Sharp demand decline (${p1})` : 'Sharp demand decline'))
+    .replace(/Nhu cầu giảm(?:\s*\(([^)]+)\))?/gi,
+      (_, p1) => (p1 ? `Declining demand (${p1})` : 'Declining demand'))
+    .replace(/Nhu cầu cao\s*[–-]\s*Tồn kho thấp(?:\s*\(([^)]+)\))?/gi,
+      (_, p1) => (p1 ? `High demand – Low stock (${p1})` : 'High demand – Low stock'))
+    .replace(/Nhu cầu tăng(?:\s*\(([^)]+)\))?/gi,
+      (_, p1) => (p1 ? `Increasing demand (${p1})` : 'Increasing demand'))
+    .replace(/Xu hướng nhu cầu tăng(?:\s*\(([^)]+)\))?/gi,
+      (_, p1) => (p1 ? `Upward demand trend (${p1})` : 'Upward demand trend'))
+    .replace(/Xu hướng nhu cầu giảm(?:\s*\(([^)]+)\))?/gi,
+      (_, p1) => (p1 ? `Downward demand trend (${p1})` : 'Downward demand trend'));
 }
 
 function formatFactorCategory(cat, isEn) {
   if (!cat || !isEn) return cat || '';
   const map = {
+    'Tồn kho & Luân chuyển': 'Inventory & Turnover',
+    'Tồn kho & Ứ đọng': 'Inventory & Dead Stock',
+    'Tồn kho dư thừa': 'Overstock',
+    'Bảo vệ biên lợi nhuận': 'Margin Protection',
+    'Xu hướng nhu cầu': 'Demand Trend',
+    'Cung – Cầu & Tồn kho': 'Supply, Demand & Stock',
+    'Biên lợi nhuận': 'Profit Margin',
+    'Độ tin cậy dữ liệu': 'Data Reliability',
+    'Yếu tố định giá': 'Pricing Factor',
     'Vận tốc bán hàng': 'Sales Velocity',
     'Tồn kho': 'Inventory Level',
-    'Biên lợi nhuận': 'Profit Margin',
     'Thị trường & Mùa vụ': 'Market & Seasonality',
     'Biến động nhu cầu': 'Demand Fluctuation',
   };
@@ -41,12 +72,54 @@ function formatFactorCategory(cat, isEn) {
 function formatFactorName(name, isEn) {
   if (!name || !isEn) return name || '';
   const map = {
+    'Hàng chậm luân chuyển': 'Slow-Moving Inventory',
+    'Cảnh báo hàng ứ đọng': 'Dead Stock Warning',
+    'Hàng ứ đọng nghiêm trọng': 'Critical Dead Stock',
+    'Rủi ro tồn kho cao': 'High Overstock Risk',
+    'Yếu tố bảo vệ giá sàn': 'Price Floor Guard',
+    'Nhu cầu giảm mạnh': 'Sharp Demand Decline',
+    'Nhu cầu giảm': 'Declining Demand',
+    'Nhu cầu tăng': 'Increasing Demand',
+    'Nhu cầu cao – Tồn kho thấp': 'High Demand – Low Stock',
+    'Dưới biên lợi nhuận tối thiểu': 'Below Minimum Profit Margin',
+    'Chưa đủ dữ liệu lịch sử': 'Insufficient Historical Data',
+    'Độ tin cậy dữ liệu thấp': 'Low Data Reliability',
     'Tốc độ tiêu thụ hàng ngày': 'Daily Sales Velocity',
     'Mức độ tồn kho hiện tại': 'Current Stock Level',
     'Mục tiêu biên lợi nhuận tối thiểu': 'Minimum Margin Target',
     'Tỷ lệ co giãn nhu cầu': 'Demand Elasticity',
   };
   return map[name] || name;
+}
+
+function formatFactorImpact(impact, isEn) {
+  if (!impact) return '';
+  const raw = String(impact).trim();
+  const decMatch = raw.match(/^GIẢM_(\d+(?:\.\d+)?)%$/i);
+  if (decMatch) {
+    return isEn ? `Decrease ${decMatch[1]}%` : `Giảm ${decMatch[1]}%`;
+  }
+  const incMatch = raw.match(/^TĂNG_(\d+(?:\.\d+)?)%$/i);
+  if (incMatch) {
+    return isEn ? `Increase ${incMatch[1]}%` : `Tăng ${incMatch[1]}%`;
+  }
+  const codeMap = {
+    'BẢO_VỆ_GIÁ_SÀN': isEn ? 'Price Floor Guard' : 'Bảo vệ giá sàn',
+    'TĂNG_GIÁ_ĐẠT_BIÊN': isEn ? 'Raise to Min Margin' : 'Tăng giá đạt biên',
+    'GIỮ_NGUYÊN_GIÁ': isEn ? 'Keep Current Price' : 'Giữ nguyên giá',
+  };
+  if (codeMap[raw.toUpperCase()]) {
+    return codeMap[raw.toUpperCase()];
+  }
+  const discountMatch = raw.match(/^\+(\d+(?:\.\d+)?)%\s*giảm giá$/i);
+  if (discountMatch) {
+    return isEn ? `+${discountMatch[1]}% discount` : `+${discountMatch[1]}% giảm giá`;
+  }
+  const markupMatch = raw.match(/^\+(\d+(?:\.\d+)?)%\s*tăng giá$/i);
+  if (markupMatch) {
+    return isEn ? `+${markupMatch[1]}% markup` : `+${markupMatch[1]}% tăng giá`;
+  }
+  return raw;
 }
 
 export function PricingPage() {
@@ -80,6 +153,18 @@ export function PricingPage() {
   const [modifyModalItem, setModifyModalItem] = useState(null);
   const [modifyPriceInput, setModifyPriceInput] = useState('');
   const [modifyReason, setModifyReason] = useState('');
+
+  useEffect(() => {
+    if (!detailModalItem && !modifyModalItem) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (detailModalItem) setDetailModalItem(null);
+        if (modifyModalItem) setModifyModalItem(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [detailModalItem, modifyModalItem]);
 
   // Counts
   const pendingItems = useMemo(() => recommendations.filter((r) => r.status === 'pending'), [recommendations]);
@@ -702,7 +787,7 @@ export function PricingPage() {
                       <button
                         onClick={() => setDetailModalItem(item)}
                         className="h-9 px-2.5 2xl:px-3 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-blue-600 hover:border-blue-200 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
-                        title={isEn ? "View 4 core factor analysis" : "Xem phân tích 4 nhóm yếu tố"}
+                        title={isEn ? 'View price suggestion explanation' : 'Xem giải thích đề xuất giá'}
                       >
                         <Eye className="w-3.5 h-3.5 shrink-0" />
                         <span>{isEn ? 'Why?' : 'Vì sao?'}</span>
@@ -756,102 +841,156 @@ export function PricingPage() {
       )}
 
       {/* Modal 1: "Vì sao?" Detail Factors Modal */}
-      {detailModalItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in-0">
-          <div className="bg-card w-full max-w-2xl rounded-2xl border border-border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-5 border-b border-border flex items-center justify-between bg-muted/40">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
-                  <Sparkles className="w-5 h-5" />
+      {detailModalItem && (() => {
+        const factors = detailModalItem.factors || [];
+        const factorGroupCount = new Set(factors.map((f) => f.category).filter(Boolean)).size;
+        const factorSectionTitle = factorGroupCount === 4
+          ? (isEn ? '4 Core Pricing Factor Dimensions' : '4 Nhóm yếu tố định giá cốt lõi')
+          : (isEn ? 'Factors Influencing Price Suggestion' : 'Các yếu tố ảnh hưởng đến đề xuất giá');
+
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-sm animate-in fade-in-0"
+            data-modal-backdrop="true"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pricing-detail-modal-title"
+            onClick={() => setDetailModalItem(null)}
+          >
+            <div
+              className="bg-card w-full max-w-2xl rounded-2xl border border-border shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between gap-3 bg-muted/40">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+                    <Sparkles className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 id="pricing-detail-modal-title" className="text-base font-bold text-foreground break-words">
+                      {isEn ? 'Price Suggestion Explanation' : 'Giải thích đề xuất giá'}
+                    </h3>
+                    <p className="text-sm text-muted-foreground whitespace-nowrap">
+                      {isEn ? 'Confidence: ' : 'Độ tin cậy: '}<span className="font-semibold text-foreground">{detailModalItem.confidence}%</span>
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-base font-bold text-foreground">
-                    {isEn ? 'Decision Engine Price Factors' : 'Giải thích đề xuất giá (Decision Engine Factors)'}
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {detailModalItem.engineVersion} • {isEn ? 'Confidence: ' : 'Độ tin cậy: '}{detailModalItem.confidence}%
+                <button
+                  type="button"
+                  onClick={() => setDetailModalItem(null)}
+                  aria-label={isEn ? 'Close modal' : 'Đóng hộp thoại'}
+                  className="min-w-11 min-h-11 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-4 sm:p-5 overflow-y-auto space-y-5 flex-1 min-w-0">
+                {/* Product Price Summary */}
+                <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-3">
+                  <div className="min-w-0">
+                    <h4 className="text-base font-bold text-foreground break-words">{detailModalItem.productName}</h4>
+                    <p className="text-sm text-muted-foreground mt-0.5 break-words">{isEn ? 'SKU: ' : 'Mã SP: '}{detailModalItem.sku}</p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border/60">
+                    <div className="space-y-1 min-w-0">
+                      <div className="text-sm text-muted-foreground flex items-center justify-between sm:justify-start sm:gap-2">
+                        <span>{isEn ? 'Current price:' : 'Giá hiện tại:'}</span>
+                        <span className="font-semibold text-foreground tabular-nums">{formatVND(detailModalItem.currentPrice)}</span>
+                      </div>
+                      <div className="text-sm text-muted-foreground flex items-center justify-between sm:justify-start sm:gap-2">
+                        <span>{isEn ? 'Cost price:' : 'Giá vốn:'}</span>
+                        <span className="font-semibold text-foreground tabular-nums">{formatVND(detailModalItem.costPrice)}</span>
+                      </div>
+                    </div>
+                    <div className="sm:text-right space-y-1 min-w-0">
+                      <span className="text-sm text-muted-foreground block">{isEn ? 'Proposed New Price' : 'Giá đề xuất mới'}</span>
+                      <span className="text-xl font-bold text-blue-600 tabular-nums block">{formatVND(detailModalItem.suggestedPrice)}</span>
+                      <span className="text-sm text-emerald-600 font-semibold block tabular-nums">
+                        {isEn ? 'Margin: ' : 'Biên lãi trước → sau: '}{detailModalItem.marginBefore}% → {detailModalItem.marginAfter}%
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Pricing Factors */}
+                <div className="min-w-0">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2.5">
+                    {factorSectionTitle}
+                  </h4>
+                  {factors.length === 0 ? (
+                    <div className="p-4 rounded-xl border border-dashed border-border bg-muted/20 text-sm text-muted-foreground text-center">
+                      {isEn ? 'No factor breakdown provided by the engine.' : 'Chưa có chi tiết yếu tố từ hệ thống.'}
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {factors.map((f, idx) => (
+                        <div
+                          key={f.code || idx}
+                          className="p-3.5 rounded-xl border border-border bg-card flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3"
+                        >
+                          <div className="min-w-0 flex-1">
+                            {f.category && (
+                              <span className="text-xs font-bold text-blue-600 block break-words">
+                                {formatFactorCategory(f.category, isEn)}
+                              </span>
+                            )}
+                            <h5 className="text-sm font-semibold text-foreground mt-0.5 break-words">
+                              {formatFactorName(f.name, isEn)}
+                            </h5>
+                            {(f.detail || f.label) && (
+                              <p className="text-sm text-muted-foreground mt-1 break-words">
+                                {formatPricingReason(f.detail || f.label, isEn)}
+                              </p>
+                            )}
+                          </div>
+                          {f.impact && (
+                            <span className="text-xs sm:text-sm font-bold px-2.5 py-1 rounded-lg bg-muted text-foreground self-start shrink-0 break-words max-w-full">
+                              {formatFactorImpact(f.impact, isEn)}
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-3.5 rounded-xl border border-blue-200 bg-blue-50 text-sm text-blue-900 space-y-1">
+                  <span className="font-bold flex items-center gap-1.5">
+                    <ShieldAlert className="w-4 h-4 text-blue-600 shrink-0" />
+                    {isEn ? 'Merchant Control Guarantee:' : 'Quyền tự quyết của người dùng:'}
+                  </span>
+                  <p className="break-words">
+                    {isEn
+                      ? 'The system never forces automated price changes. You always maintain full authority to Accept, Reject, or Customize pricing.'
+                      : 'Hệ thống không bao giờ tự động áp đặt giá lên gian hàng. Bạn luôn có quyền Chấp nhận, Từ chối hoặc Tự chỉnh mức giá phù hợp.'}
                   </p>
                 </div>
               </div>
-              <button
-                onClick={() => setDetailModalItem(null)}
-                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
 
-            <div className="p-5 overflow-y-auto space-y-5 flex-1">
-              {/* Product Price Summary */}
-              <div className="p-4 rounded-xl border border-border bg-muted/20 flex flex-col sm:flex-row justify-between gap-4">
-                <div>
-                  <h4 className="text-base font-bold text-foreground">{detailModalItem.productName}</h4>
-                  <p className="text-xs text-muted-foreground mt-0.5">{isEn ? 'SKU: ' : 'Mã SP: '}{detailModalItem.sku}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{isEn ? 'Cost price: ' : 'Giá vốn: '}<span className="font-semibold text-foreground">{formatVND(detailModalItem.costPrice)}</span></p>
-                </div>
-                <div className="text-right">
-                  <span className="text-xs text-muted-foreground block">{isEn ? 'Proposed New Price' : 'Đề xuất giá mới'}</span>
-                  <span className="text-xl font-bold text-blue-600">{formatVND(detailModalItem.suggestedPrice)}</span>
-                  <span className="text-xs text-emerald-600 font-semibold block mt-0.5">
-                    {isEn ? 'Profit Margin: ' : 'Biên lãi: '}{detailModalItem.marginBefore}% → {detailModalItem.marginAfter}%
-                  </span>
-                </div>
+              <div className="p-4 border-t border-border bg-muted/30 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setDetailModalItem(null)}
+                  className="min-h-11 w-full sm:w-auto px-4 py-2 rounded-lg text-sm font-semibold border border-border text-foreground hover:bg-muted cursor-pointer"
+                >
+                  {isEn ? 'Close' : 'Đóng'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleAccept(detailModalItem);
+                    setDetailModalItem(null);
+                  }}
+                  className="min-h-11 w-full sm:w-auto px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
+                >
+                  {isEn ? 'Accept this suggestion' : 'Chấp nhận đề xuất này'}
+                </button>
               </div>
-
-              {/* 4 Groups of Factors */}
-              <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2.5">
-                  {isEn ? '4 Core Pricing Factor Dimensions' : '4 Nhóm yếu tố định giá cốt lõi'}
-                </h4>
-                <div className="space-y-2">
-                  {detailModalItem.factors.map((f, idx) => (
-                    <div key={idx} className="p-3.5 rounded-xl border border-border bg-card flex items-start justify-between gap-3">
-                      <div>
-                        <span className="text-xs font-bold text-blue-600 block">{formatFactorCategory(f.category, isEn)}</span>
-                        <h5 className="text-sm font-semibold text-foreground mt-0.5">{formatFactorName(f.name, isEn)}</h5>
-                        <p className="text-xs text-muted-foreground mt-1">{formatPricingReason(f.detail || f.label, isEn)}</p>
-                      </div>
-                      <span className="text-xs font-bold px-2 py-1 rounded bg-muted text-foreground shrink-0">
-                        {f.impact}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-xl border border-blue-200 bg-blue-50 text-xs text-blue-900 space-y-1">
-                <span className="font-bold flex items-center gap-1">
-                  <ShieldAlert className="w-4 h-4 text-blue-600" />
-                  {isEn ? 'Merchant Control Guarantee:' : 'Quyền tự quyết của người dùng:'}
-                </span>
-                <p>
-                  {isEn
-                    ? 'The system never forces automated price changes. You always maintain full authority to Accept, Reject, or Customize pricing.'
-                    : 'Hệ thống không bao giờ tự động áp đặt giá lên gian hàng. Bạn luôn có quyền Chấp nhận, Từ chối hoặc Tự chỉnh mức giá phù hợp.'}
-                </p>
-              </div>
-            </div>
-
-            <div className="p-4 border-t border-border bg-muted/30 flex justify-end gap-2">
-              <button
-                onClick={() => setDetailModalItem(null)}
-                className="px-4 py-2 rounded-lg text-xs font-semibold border border-border text-foreground hover:bg-muted"
-              >
-                {isEn ? 'Close' : 'Đóng'}
-              </button>
-              <button
-                onClick={() => {
-                  handleAccept(detailModalItem);
-                  setDetailModalItem(null);
-                }}
-                className="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700"
-              >
-                {isEn ? 'Accept this suggestion' : 'Chấp nhận đề xuất này'}
-              </button>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Modal 2: Modify Price Modal */}
       {modifyModalItem && (

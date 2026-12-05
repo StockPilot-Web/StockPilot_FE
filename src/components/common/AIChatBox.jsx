@@ -174,6 +174,7 @@ export function AIChatBox() {
   const isEn = language === 'en';
 
   const [isOpen, setIsOpen] = useState(false);
+  const [hasOpenModal, setHasOpenModal] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
 
@@ -350,19 +351,71 @@ export function AIChatBox() {
     ]);
   };
 
+  useEffect(() => {
+    const MODAL_SELECTOR =
+      '.fixed.inset-0, .inv-modal-overlay, .pp-modal-overlay, [data-modal-backdrop="true"], [role="dialog"][aria-modal="true"], [style*="fixed"]';
+
+    const checkOpenModal = () => {
+      const candidates = document.querySelectorAll(MODAL_SELECTOR);
+      let next = false;
+
+      for (const el of candidates) {
+        if (el.closest('.ai-fab-dock') || el.closest('[data-ai-chatbox="true"]')) {
+          continue;
+        }
+        const computed = window.getComputedStyle(el);
+        if (computed.display === 'none' || computed.visibility === 'hidden') {
+          continue;
+        }
+        const hasModalAttr =
+          el.getAttribute('data-modal-backdrop') === 'true' ||
+          el.getAttribute('aria-modal') === 'true';
+        const zIndexNum = Number(computed.zIndex);
+        const isHighFixed =
+          computed.position === 'fixed' && !Number.isNaN(zIndexNum) && zIndexNum >= 50;
+
+        if (hasModalAttr || isHighFixed) {
+          next = true;
+          break;
+        }
+      }
+
+      setHasOpenModal((prev) => (prev === next ? prev : next));
+    };
+
+    checkOpenModal();
+
+    const observer = new MutationObserver(checkOpenModal);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'style', 'data-modal-backdrop', 'aria-modal'],
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  if (hasOpenModal) {
+    return null;
+  }
+
   return (
     <>
       {/* ========================================================================= */}
       {/* FLOATING CHAT BOX POPUP */}
       {/* ========================================================================= */}
       {isOpen && (
-        <div className="fixed bottom-20 right-4 sm:right-6 w-[calc(100vw-2rem)] max-w-102.5 h-137.5 max-h-[82vh] bg-white rounded-3xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.3),0_0_0_1px_rgba(0,0,0,0.06)] border border-slate-200/80 flex flex-col overflow-hidden z-50 animate-in fade-in slide-in-from-bottom-6 zoom-in-95 duration-200">
+        <div
+          data-ai-chatbox="true"
+          className="fixed bottom-[calc(8.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-20 right-4 sm:right-6 w-[calc(100vw-2rem)] max-w-102.5 h-137.5 max-h-[75vh] lg:max-h-[82vh] bg-white rounded-3xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.3),0_0_0_1px_rgba(0,0,0,0.06)] border border-slate-200/80 flex flex-col overflow-hidden z-50 animate-in fade-in slide-in-from-bottom-6 zoom-in-95 duration-200"
+        >
 
           {/* Header */}
           <div className="p-3.5 bg-linear-to-r from-blue-600 via-blue-700 to-indigo-700 text-white flex items-center justify-between shadow-xs">
             <div className="flex items-center gap-2.5">
               <div className="relative">
-                <StockPilotAILogo size="w-9 h-9 rounded-2xl" className="border border-white/20 shadow-md" />
+                <StockPilotAILogo variant="badge" size="w-9 h-9" className="rounded-2xl p-1 shadow-md" />
                 <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 border-2 border-blue-700 rounded-full animate-pulse" />
               </div>
 
@@ -567,7 +620,7 @@ export function AIChatBox() {
       {/* ========================================================================= */}
       {/* FLOATING PILL BUTTON (Matching user screenshot: [ 🤖 Hỏi Trợ lý AI 🟢 ]) */}
       {/* ========================================================================= */}
-      <div className="ai-fab-dock fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] right-3 sm:bottom-5 sm:right-5 z-40">
+      <div className="ai-fab-dock fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-5 right-3 sm:right-5 z-40">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
@@ -580,6 +633,11 @@ export function AIChatBox() {
               ? (isEn ? 'Close AI Assistant' : 'Đóng Trợ lý AI')
               : (isEn ? 'Open StockPilot AI Assistant' : 'Mở Trợ lý AI StockPilot')
           }
+          aria-label={
+            isOpen
+              ? (isEn ? 'Close AI Assistant' : 'Đóng Trợ lý AI')
+              : (isEn ? 'Open StockPilot AI Assistant' : 'Mở Trợ lý AI StockPilot')
+          }
         >
           {isOpen ? (
             <>
@@ -588,7 +646,7 @@ export function AIChatBox() {
             </>
           ) : (
             <>
-              <StockPilotAILogo size="w-5 h-5 sm:w-4 sm:h-4 rounded-sm" />
+              <StockPilotAILogo variant="badge" size="w-6 h-6 sm:w-5 sm:h-5" />
               <span className="hidden sm:inline text-xs font-bold">{isEn ? 'Ask AI Assistant' : 'Hỏi Trợ lý AI'}</span>
               <span className="hidden sm:inline-block w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-blue-600 shadow-xs" />
             </>

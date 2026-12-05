@@ -121,7 +121,10 @@ export function Topbar() {
   };
   const [helpModalOpen, setHelpModalOpen] = useState(false);
 
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const [serverUnreadCount, setServerUnreadCount] = useState(null);
+  const unreadCount = serverUnreadCount !== null
+    ? serverUnreadCount
+    : notifications.filter((n) => !n.isRead).length;
   const notifRef = useRef(null);
   const userRef = useRef(null);
   const notificationRequestRef = useRef(false);
@@ -164,9 +167,11 @@ export function Topbar() {
         type: n.type || 'system',
         entityType: n.entityType,
         entityId: n.entityId,
-        isRead: Boolean(n.isRead),
+        isRead: Boolean(n.isRead || n.readAt),
       }));
       setNotifications(mapped);
+      const apiUnread = data?.unreadCount ?? data?.meta?.unreadCount;
+      setServerUnreadCount(typeof apiUnread === 'number' ? apiUnread : null);
     } catch (err) {
       console.error('Failed to load notifications:', err);
     } finally {
@@ -207,6 +212,7 @@ export function Topbar() {
 
   const markAllRead = async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    setServerUnreadCount(0);
     try {
       await apiMarkAllNotificationsRead();
     } catch  {}
@@ -220,6 +226,7 @@ export function Topbar() {
   const handleNotificationClick = async (n) => {
     if (!n.isRead) {
       setNotifications((prev) => prev.map((item) => item.id === n.id ? { ...item, isRead: true } : item));
+      setServerUnreadCount((prev) => (typeof prev === 'number' ? Math.max(0, prev - 1) : null));
       try {
         await apiMarkNotificationRead(n.id);
       } catch  {}
@@ -244,7 +251,7 @@ export function Topbar() {
   return (
     <header
       className={cn(
-        'h-16 sticky top-0 z-40 flex items-center justify-between px-4 lg:px-6 transition-colors',
+        'h-14 sm:h-16 relative lg:sticky lg:top-0 z-30 lg:z-40 flex items-center justify-between px-4 lg:px-6 transition-colors',
         isAdmin
           ? 'bg-white border-b border-[#E5E7EB] text-[#475569]'
           : 'bg-white/95 backdrop-blur-md border-b border-blue-100/70 text-slate-900'
@@ -300,7 +307,7 @@ export function Topbar() {
         <button
           onClick={toggleLanguage}
           className={cn(
-            'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all cursor-pointer',
+            'flex items-center justify-center gap-1.5 min-h-11 min-w-11 px-2.5 py-2 rounded-lg border text-xs font-bold transition-all cursor-pointer',
             language === 'en'
               ? 'border-blue-500 bg-blue-50/70 text-blue-700 shadow-xs ring-1 ring-blue-400/30'
               : 'border-slate-200 hover:border-slate-300 text-slate-700 hover:bg-slate-50'
@@ -323,16 +330,22 @@ export function Topbar() {
         <div className="relative" ref={notifRef}>
           <button
             onClick={() => setNotificationsOpen(!notificationsOpen)}
-            className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors relative"
+            className="min-w-11 min-h-11 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors relative cursor-pointer"
+            aria-label={t('notifications', 'Thông báo')}
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500 animate-pulse ring-2 ring-card" />
+              <span
+                className="absolute top-1 right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white tabular-nums leading-none"
+                aria-label={isEn ? `${unreadCount} unread notifications` : `${unreadCount} thông báo chưa đọc`}
+              >
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
             )}
           </button>
 
           {notificationsOpen && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95">
+            <div className="fixed inset-x-3 top-15 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95">
               <div className="flex items-center justify-between p-3.5 border-b border-slate-100 bg-slate-50/50">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-sm text-foreground">{t('notifications', 'Thông báo')}</span>
@@ -617,7 +630,12 @@ export function Topbar() {
       {/* MODAL 1: THÔNG TIN TÀI KHOẢN (Xếp thứ 1)                       */}
       {/* ============================================================== */}
       {accountModalOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in">
+        <div
+          data-modal-backdrop="true"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in"
+        >
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -629,7 +647,12 @@ export function Topbar() {
                   <p className="text-xs text-slate-400">{isEn ? 'Manage personal profile & security' : 'Quản lý hồ sơ cá nhân & bảo mật'}</p>
                 </div>
               </div>
-              <button onClick={() => setAccountModalOpen(false)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+              <button
+                type="button"
+                onClick={() => setAccountModalOpen(false)}
+                className="min-w-11 min-h-11 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
+                aria-label={isEn ? 'Close account info' : 'Đóng thông tin tài khoản'}
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -667,13 +690,13 @@ export function Topbar() {
             </div>
 
             <div className="flex gap-2 pt-2 border-t border-slate-100">
-              <button onClick={() => setAccountModalOpen(false)} className="flex-1 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">
+              <button onClick={() => setAccountModalOpen(false)} className="flex-1 min-h-11 py-2.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer">
                 {isEn ? 'Close' : 'Đóng'}
               </button>
               <button
                 onClick={saveProfile}
                 disabled={savingProfile}
-                className="flex-1 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-xl shadow-sm"
+                className="flex-1 min-h-11 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-xl shadow-sm cursor-pointer"
               >
                 {savingProfile ? (isEn ? 'Saving...' : 'Đang lưu...') : (isEn ? 'Save changes' : 'Lưu thay đổi')}
               </button>
@@ -690,7 +713,12 @@ export function Topbar() {
       {/* MODAL 6: TRỢ GIÚP & HƯỚNG DẪN                                  */}
       {/* ============================================================== */}
       {helpModalOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]">
+        <div
+          data-modal-backdrop="true"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
+        >
           <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
               <div className="flex items-center gap-2.5">
@@ -702,7 +730,12 @@ export function Topbar() {
                   <p className="text-xs text-slate-500">{isEn ? 'Operational guidance for your role' : 'Hướng dẫn nghiệp vụ theo vai trò của bạn'}</p>
                 </div>
               </div>
-              <button type="button" onClick={() => setHelpModalOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" aria-label={isEn ? 'Close help center' : 'Đóng trung tâm trợ giúp'}>
+              <button
+                type="button"
+                onClick={() => setHelpModalOpen(false)}
+                className="min-w-11 min-h-11 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shrink-0"
+                aria-label={isEn ? 'Close help center' : 'Đóng trung tâm trợ giúp'}
+              >
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -726,11 +759,11 @@ export function Topbar() {
             </div>
 
             <div className="flex flex-col gap-2 border-t border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <button type="button" onClick={() => { setHelpModalOpen(false); window.dispatchEvent(new CustomEvent(ONBOARDING_OPEN_EVENT)); }} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <button type="button" onClick={() => { setHelpModalOpen(false); window.dispatchEvent(new CustomEvent(ONBOARDING_OPEN_EVENT)); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <HelpCircle className="h-4 w-4" />
                 {isEn ? 'Start guided tour again' : 'Mở lại hướng dẫn từng bước'}
               </button>
-              <button type="button" onClick={() => setHelpModalOpen(false)} className="inline-flex min-h-10 items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <button type="button" onClick={() => setHelpModalOpen(false)} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
                 {isEn ? 'Close' : 'Đóng'}
               </button>
             </div>

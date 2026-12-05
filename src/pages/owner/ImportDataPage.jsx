@@ -241,26 +241,26 @@ function StockChangeSummary({ changes, isEn }) {
         {isEn ? 'SKUs match count.' : 'mã khớp số đếm.'}
       </p>
       {changes.changed.length > 0 && (
-        <div className="max-h-56 overflow-y-auto">
-          <table className="w-full">
+        <div className="max-h-56 overflow-y-auto overflow-x-auto">
+          <table className="w-full min-w-[440px]">
             <thead className="sticky top-0 bg-[#F8FAFC] text-[12px] text-[#64748B]">
               <tr>
                 <th className="text-left font-medium px-3 py-1.5">{isEn ? 'Product' : 'Mặt hàng'}</th>
-                <th className="text-right font-medium px-3 py-1.5">{isEn ? 'Current' : 'Hiện tại'}</th>
-                <th className="text-right font-medium px-3 py-1.5">{isEn ? 'Counted' : 'Số đếm'}</th>
-                <th className="text-right font-medium px-3 py-1.5">{isEn ? 'Difference' : 'Chênh lệch'}</th>
+                <th className="text-right font-medium px-3 py-1.5 whitespace-nowrap">{isEn ? 'Current' : 'Hiện tại'}</th>
+                <th className="text-right font-medium px-3 py-1.5 whitespace-nowrap">{isEn ? 'Counted' : 'Số đếm'}</th>
+                <th className="text-right font-medium px-3 py-1.5 whitespace-nowrap">{isEn ? 'Difference' : 'Chênh lệch'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5E7EB]">
               {changes.changed.slice(0, 200).map((c) => (
                 <tr key={c.row}>
                   <td className="px-3 py-1.5">
-                    <span className="block text-[#334155] truncate max-w-[280px]" title={c.name}>{c.name}</span>
+                    <span className="block text-[#334155] truncate max-w-[200px] sm:max-w-[280px]" title={c.name}>{c.name}</span>
                     <span className="block text-[11px] text-[#94A3B8]">{isEn ? 'Row ' : 'Dòng '}{c.row} · {c.sku}</span>
                   </td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{c.before.toLocaleString(isEn ? 'en-US' : 'vi-VN')}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{c.after.toLocaleString(isEn ? 'en-US' : 'vi-VN')}</td>
-                  <td className={`px-3 py-1.5 text-right tabular-nums font-medium ${c.delta > 0 ? 'text-emerald-700' : 'text-[#DC2626]'}`}>
+                  <td className="px-3 py-1.5 text-right tabular-nums whitespace-nowrap">{c.before.toLocaleString(isEn ? 'en-US' : 'vi-VN')}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums whitespace-nowrap">{c.after.toLocaleString(isEn ? 'en-US' : 'vi-VN')}</td>
+                  <td className={`px-3 py-1.5 text-right tabular-nums whitespace-nowrap font-medium ${c.delta > 0 ? 'text-emerald-700' : 'text-[#DC2626]'}`}>
                     {fmtSigned(c.delta)}
                   </td>
                 </tr>

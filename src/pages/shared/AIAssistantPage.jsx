@@ -289,7 +289,7 @@ export function AIAssistantPage() {
   const { language } = useTranslation();
   const isEn = language === 'en';
 
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
   const { draft: searchDraft, query: searchQuery, setDraft: setSearchDraft, apply: applySearch } = useEnterSearch();
   const [inputMessage, setInputMessage] = useState('');
   const [copiedId, setCopiedId] = useState(null);
@@ -607,16 +607,30 @@ export function AIAssistantPage() {
         }
       `}</style>
 
-      {/* 1. LEFT SIDEBAR */}
+      {/* 1. LEFT SIDEBAR (Mobile slide-over drawer, Desktop inline panel) */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
       <div
-        className={`${sidebarOpen ? 'w-72 sm:w-80' : 'w-0'} transition-all duration-300 ease-in-out bg-white border-r border-slate-200 flex flex-col shrink-0 h-full min-h-0 overflow-hidden z-20 shadow-sm`}
+        className={`${
+          sidebarOpen
+            ? 'fixed inset-y-0 left-0 z-50 w-72 sm:w-80 lg:static lg:z-20'
+            : 'hidden lg:flex lg:w-0'
+        } transition-all duration-300 ease-in-out bg-white border-r border-slate-200 flex flex-col shrink-0 h-full min-h-0 overflow-hidden shadow-lg lg:shadow-sm`}
       >
         {/* Sidebar Header */}
         <div className="p-3 border-b border-slate-100 flex items-center gap-2">
           <button
             type="button"
-            onClick={handleNewChat}
-            className="flex-1 py-2.5 px-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+            onClick={() => {
+              handleNewChat();
+              if (typeof window !== 'undefined' && window.innerWidth < 1024) setSidebarOpen(false);
+            }}
+            className="flex-1 min-h-11 py-2.5 px-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>{isEn ? 'New Chat' : 'Đoạn chat mới'}</span>
@@ -625,7 +639,8 @@ export function AIAssistantPage() {
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="min-w-11 min-h-11 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+            aria-label={isEn ? "Collapse sidebar" : "Đóng thanh lịch sử"}
             title={isEn ? "Collapse sidebar" : "Thu nhỏ thanh lịch sử"}
           >
             <PanelLeftClose className="w-4 h-4" />
@@ -662,8 +677,17 @@ export function AIAssistantPage() {
                 role="button"
                 tabIndex={0}
                 aria-current={isActive ? 'true' : undefined}
-                onClick={() => setActiveId(chat.id)}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveId(chat.id); } }}
+                onClick={() => {
+                  setActiveId(chat.id);
+                  if (typeof window !== 'undefined' && window.innerWidth < 1024) setSidebarOpen(false);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setActiveId(chat.id);
+                    if (typeof window !== 'undefined' && window.innerWidth < 1024) setSidebarOpen(false);
+                  }
+                }}
                 className={`group relative flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition-all ${
                   isActive
                     ? 'bg-blue-50 text-blue-700 font-bold border border-blue-200/90 shadow-2xs'
@@ -713,7 +737,8 @@ export function AIAssistantPage() {
               <button
                 type="button"
                 onClick={() => setSidebarOpen(true)}
-                className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+                className="min-w-11 min-h-11 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+                aria-label={isEn ? "Open history" : "Mở thanh lịch sử"}
                 title={isEn ? "Open history" : "Mở thanh lịch sử"}
               >
                 <PanelLeft className="w-4 h-4" />
