@@ -263,10 +263,10 @@ export function Sidebar() {
                     <span
                       className={cn(
                         'ml-auto text-[10px] font-black px-1.5 py-0.5 rounded-full shrink-0 min-w-4.5 text-center',
-                        isActive
-                          ? 'bg-blue-600 text-white'
-                          : item.badgeVariant === 'error'
+                        item.badgeVariant === 'error'
                           ? 'bg-red-500 text-white'
+                          : isActive
+                          ? 'bg-blue-600 text-white'
                           : 'bg-blue-500 text-white'
                       )}
                     >
@@ -276,7 +276,10 @@ export function Sidebar() {
 
                   {sidebarCollapsed && item.badge !== undefined && (
                     <span
-                      className="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500"
+                      className={cn(
+                        'absolute top-1 right-1 w-2 h-2 rounded-full',
+                        item.badgeVariant === 'error' ? 'bg-red-500' : 'bg-blue-500'
+                      )}
                       style={{ boxShadow: '0 0 0 2px #fff' }}
                     />
                   )}
@@ -294,8 +297,17 @@ export function Sidebar() {
               sidebarCollapsed && 'justify-center p-1.5'
             )}
           >
-            <div className="w-7 h-7 rounded-full flex items-center justify-center bg-[#3B82F6] text-white font-medium text-xs shrink-0">
-              {user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'A'}
+            <div className="w-7 h-7 rounded-full flex items-center justify-center bg-[#3B82F6] text-white font-medium text-xs shrink-0 overflow-hidden">
+              {user?.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user?.fullName || 'Avatar'}
+                  className="w-full h-full object-cover"
+                  onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                />
+              ) : (
+                user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'A'
+              )}
             </div>
 
             {!sidebarCollapsed && (

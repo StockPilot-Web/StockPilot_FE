@@ -12,7 +12,6 @@ import {
   TriangleAlert,
   Lock,
   Check,
-  Sparkles,
   Search,
 } from 'lucide-react';
 import './featureShowcase.css';
@@ -769,7 +768,7 @@ function AssistantDemo({ active, tx }) {
       <div className="flex items-center justify-between rounded-t-xl border border-slate-200 bg-white px-3 py-2.5">
         <span className="flex items-center gap-2 text-[12px] font-bold text-slate-900">
           <span className="flex size-6 items-center justify-center rounded-lg bg-blue-50 text-[#006FFF]">
-            <Sparkles className="size-3.5" aria-hidden />
+            <MessageSquareText className="size-3.5" aria-hidden />
           </span>
           {tx('Trợ lý StockPilot', 'StockPilot Assistant')}
         </span>

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  Plus, Trash2, MessageSquare, Sparkles,
+  Plus, Trash2, MessageSquare,
   Mic,
   Copy, Check, ArrowRight, RefreshCw,
   Search, PanelLeftClose, PanelLeft, TrendingUp, AlertTriangle, Package, DollarSign, ShoppingCart, ArrowUpRight, Lightbulb, CheckCircle2,
@@ -508,7 +508,7 @@ export function AIAssistantPage() {
       prompt: isEn ? 'How to search items and process VietQR on POS screen?' : 'Hướng dẫn cách quét mã VietQR và in hóa đơn tại quầy thu ngân',
     },
     {
-      icon: Sparkles,
+      icon: RotateCcw,
       color: 'text-purple-600 bg-purple-50 group-hover:bg-purple-600 group-hover:text-white',
       title: isEn ? 'Stock-In / Stock-Out Rules' : 'Quy trình nhập xuất kho',
       desc: isEn ? 'Record goods received from suppliers and damaged inventory' : 'Cách ghi nhận nhập hàng từ nhà cung cấp và xuất hàng',
@@ -544,7 +544,7 @@ export function AIAssistantPage() {
       prompt: isEn ? 'Propose an inventory replenishment plan and estimated purchase budget' : 'Đề xuất kế hoạch nhập hàng và dự toán chi phí cần chuẩn bị',
     },
     {
-      icon: Sparkles,
+      icon: Lightbulb,
       color: 'text-blue-600 bg-blue-50 group-hover:bg-blue-600 group-hover:text-white',
       title: isEn ? 'Smart Price Optimization' : 'Gợi ý tối ưu giá bán',
       desc: isEn ? 'Strategies to increase margin or discount slow-movers' : 'Chiến lược tăng giá bảo toàn vốn hoặc giảm giá kích cầu xả kho',
@@ -954,8 +954,17 @@ export function AIAssistantPage() {
 
                   {/* User Avatar */}
                   {isUser && (
-                    <div className="w-8 h-8 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs mt-0.5">
-                      U
+                    <div className="w-8 h-8 rounded-xl bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs mt-0.5 overflow-hidden">
+                      {user?.avatarUrl ? (
+                        <img
+                          src={user.avatarUrl}
+                          alt={user?.fullName || user?.name || 'Avatar'}
+                          className="w-full h-full object-cover"
+                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                        />
+                      ) : (
+                        (user?.fullName || user?.name || user?.email || 'U').trim().charAt(0).toUpperCase()
+                      )}
                     </div>
                   )}
                 </div>

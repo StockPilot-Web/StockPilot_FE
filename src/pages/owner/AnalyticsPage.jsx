@@ -2,8 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   TrendingUp, DollarSign, ShoppingBag, ShoppingCart,
   Download, BarChart3,
-  Package, CheckCircle2, AlertTriangle, Sparkles, Loader2, RefreshCw,
-  Box
+  Package, CheckCircle2, AlertTriangle, Loader2, RefreshCw,
+  Box, Calendar, ChevronDown, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { useToast } from '../../components/common/Toast';
 import { apiGetAnalyticsSummary } from '../../services/analyticsService';
@@ -73,10 +73,12 @@ export function AnalyticsPage() {
   const isEn = language === 'en';
 
   const storeId = useAuthStore((s) => s.user?.storeId);
-  const [timeRange, setTimeRange] = useState('30d');
-  const [data, setData] = useState(() => analyticsCache.get(`${storeId}|30d`) ?? null);
+  const [timeRange, setTimeRange] = useState('today');
+  const [data, setData] = useState(() => analyticsCache.get(`${storeId}|today`) ?? null);
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState(null);
+  const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
+  const [pickerYear, setPickerYear] = useState(() => new Date(Date.now() + 7 * 3600 * 1000).getUTCFullYear());
   const requestRef = useRef(0);
 
   const fetchAnalytics = async (selectedRange = timeRange) => {
@@ -228,6 +230,9 @@ export function AnalyticsPage() {
   const currentRangeLabel = rangeLabelOf(timeRange, isEn);
   const nowVn = new Date(Date.now() + 7 * 3600000);
   const currentYear = nowVn.getUTCFullYear();
+  const currentMonthNum = nowVn.getUTCMonth() + 1;
+  const currentMonthKey = `${currentYear}-${String(currentMonthNum).padStart(2, '0')}`;
+  const selectedCustomMonth = timeRange.startsWith('m:') ? timeRange.slice(2) : '';
   const yearlyRevenue = data?.yearlyRevenue || [];
   // Years with data first; always offer the last 5 years so an empty year can still be checked.
   const yearOptions = Array.from(
@@ -449,17 +454,117 @@ export function AnalyticsPage() {
               <option key={y} value={y}>{isEn ? `Year ${y}` : `Năm ${y}`}</option>
             ))}
           </select>
-          <label className="sr-only" htmlFor="analytics-month">{isEn ? 'Pick a month' : 'Chọn tháng'}</label>
-          <input
-            id="analytics-month"
-            type="month"
-            max={`${currentYear}-${String(nowVn.getUTCMonth() + 1).padStart(2, '0')}`}
-            value={timeRange.startsWith('m:') ? timeRange.slice(2) : ''}
-            onChange={(e) => e.target.value && handleRangeChange(`m:${e.target.value}`)}
-            className={`h-9 px-2.5 text-xs font-semibold rounded-xl border bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/30 ${
-              timeRange.startsWith('m:') ? 'border-blue-600 text-blue-700' : 'border-slate-200 text-slate-600'
-            }`}
-          />
+          {/* Custom Vietnamese Month Picker */}
+          <div className="relative">
+            <button
+              type="button"
+              id="analytics-month"
+              onClick={() => {
+                const y = selectedCustomMonth ? Number(selectedCustomMonth.split('-')[0]) : currentYear;
+                setPickerYear(y);
+                setIsMonthPickerOpen((prev) => !prev);
+              }}
+              className={`h-9 px-3 text-xs font-semibold rounded-xl border inline-flex items-center gap-2 transition-all cursor-pointer ${
+                selectedCustomMonth
+                  ? 'border-blue-600 text-blue-700 bg-blue-50/40'
+                  : 'border-slate-200 text-slate-600 bg-white hover:bg-slate-50'
+              }`}
+            >
+              <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <span>
+                {selectedCustomMonth
+                  ? (isEn
+                      ? `Month ${Number(selectedCustomMonth.split('-')[1])}/${selectedCustomMonth.split('-')[0]}`
+                      : `Tháng ${Number(selectedCustomMonth.split('-')[1])}/${selectedCustomMonth.split('-')[0]}`)
+                  : (isEn ? 'Pick a month' : 'Chọn tháng')}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            </button>
+
+            {isMonthPickerOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setIsMonthPickerOpen(false)} />
+                <div className="absolute right-0 top-full mt-2 z-50 bg-white rounded-2xl border border-slate-200/90 shadow-2xl p-4 w-[min(310px,calc(100vw-2rem))] animate-in fade-in-0 zoom-in-95 duration-150">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setPickerYear((y) => y - 1)}
+                      className="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-all cursor-pointer"
+                      title={isEn ? 'Previous year' : 'Năm trước'}
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+
+                    <span className="font-extrabold text-xs sm:text-sm text-slate-900">
+                      {isEn ? `Year ${pickerYear}` : `Năm ${pickerYear}`}
+                    </span>
+
+                    <button
+                      type="button"
+                      disabled={pickerYear >= currentYear}
+                      onClick={() => setPickerYear((y) => Math.min(currentYear, y + 1))}
+                      className="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                      title={isEn ? 'Next year' : 'Năm sau'}
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-3 pb-1">
+                    {Array.from({ length: 12 }).map((_, i) => {
+                      const m = i + 1;
+                      const monthStr = `${pickerYear}-${String(m).padStart(2, '0')}`;
+                      const isSelected = selectedCustomMonth === monthStr;
+                      const isFuture = monthStr > currentMonthKey;
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          disabled={isFuture}
+                          onClick={() => {
+                            handleRangeChange(`m:${monthStr}`);
+                            setIsMonthPickerOpen(false);
+                          }}
+                          className={`py-2 px-2.5 rounded-xl font-bold text-xs flex items-center justify-center transition-all ${
+                            isFuture
+                              ? 'bg-slate-50 text-slate-300 cursor-not-allowed'
+                              : isSelected
+                              ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30 cursor-pointer'
+                              : 'bg-slate-50 text-slate-700 hover:bg-blue-50 hover:text-blue-600 cursor-pointer'
+                          }`}
+                        >
+                          {isEn ? `Month ${m}` : `Tháng ${m}`}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleRangeChange(`m:${currentMonthKey}`);
+                        setPickerYear(currentYear);
+                        setIsMonthPickerOpen(false);
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold cursor-pointer"
+                    >
+                      {isEn
+                        ? `${currentMonthNum}/${currentYear} (Current)`
+                        : `Tháng ${currentMonthNum}/${currentYear} (Hiện tại)`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsMonthPickerOpen(false)}
+                      className="text-slate-400 hover:text-slate-600 font-semibold px-2 py-1 cursor-pointer"
+                    >
+                      {isEn ? 'Close' : 'Đóng'}
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Nút Xuất Excel/CSV */}
@@ -496,7 +601,6 @@ export function AnalyticsPage() {
         <>
           {/* Executive Strategic Summary Callout */}
           <div className="analytics-blockquote flex items-start gap-3 shadow-2xs">
-            <Sparkles className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
             <div className="text-xs sm:text-sm text-slate-800 space-y-1">
               <span className="font-bold text-blue-950">
                 {isEn ? `Strategic Analysis Insight (${currentRangeLabel}): ` : `Gợi ý phân tích chiến lược (${currentRangeLabel}): `}

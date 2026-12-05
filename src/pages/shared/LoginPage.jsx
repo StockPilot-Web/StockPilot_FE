@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   User, Lock, Eye, EyeOff, ArrowRight,
-  Package, DollarSign, AlertTriangle, Sparkles,
+  Package, DollarSign, AlertTriangle, Bot,
   Store, Warehouse, ShieldCheck
 } from 'lucide-react';
 import { useAuthStore } from '../../components/store/authStore';
@@ -130,7 +130,7 @@ export function LoginPage() {
               text: isEn ? 'Automated overstock & dead inventory alerts' : 'Cảnh báo tự động về rủi ro tồn dư & đọng vốn',
             },
             {
-              icon: Sparkles,
+              icon: Bot,
               text: isEn ? 'Pilot AI assistant for retail intelligence' : 'Trợ lý Pilot AI phân tích số liệu kinh doanh',
             },
           ].map((item, idx) => {

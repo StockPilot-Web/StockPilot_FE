@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { X, Send, Sparkles, RefreshCw, ArrowUpRight, Mic } from 'lucide-react';
+import { X, Send, RefreshCw, ArrowUpRight, Mic } from 'lucide-react';
 import { StockPilotAILogo } from './StockPilotAILogo';
 import { useVoiceAssistant } from '../../hooks/useVoiceAssistant';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -512,7 +512,6 @@ export function AIChatBox() {
                         onClick={() => handleSendMessage(sug)}
                         className="text-[11px] font-semibold bg-white hover:bg-blue-50 text-blue-700 hover:text-blue-800 border border-blue-200 hover:border-blue-300 rounded-full px-2.5 py-1 transition-all shadow-2xs flex items-center gap-1 cursor-pointer"
                       >
-                        <Sparkles className="w-3 h-3 text-amber-500" />
                         <span>{sug}</span>
                       </button>
                     ))}

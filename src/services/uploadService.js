@@ -4,26 +4,12 @@
  * Luồng: Frontend → Backend (POST /api/v1/upload/image) → Cloudinary → URL trả về
  */
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+import { apiClient } from '../lib/apiClient';
 
 /**
- * Lấy access token từ localStorage (cùng cách apiClient dùng)
- */
-function getAuthToken() {
-  try {
-    const stored = localStorage.getItem('stockpilot-auth');
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      return parsed?.state?.token || null;
-    }
-  } catch  {}
-  return null;
-}
-
-/**
- * Upload một file ảnh qua Backend lên Cloudinary
+ * Upload một file ảnh qua Backend lên Cloudinary (hoặc kho lưu trữ cục bộ)
  * @param {File} file - File ảnh từ input hoặc drag & drop
- * @returns {Promise<string>} URL ảnh trên Cloudinary (https://...)
+ * @returns {Promise<string>} URL ảnh trả về
  */
 export async function uploadImageToCloudinary(file, _options = {}) {
   if (!file || !file.type.startsWith('image/')) {
@@ -34,39 +20,25 @@ export async function uploadImageToCloudinary(file, _options = {}) {
     throw new Error('Ảnh quá lớn. Kích thước tối đa là 10MB');
   }
 
-  const token = getAuthToken();
-  if (!token) {
-    throw new Error('Bạn chưa đăng nhập. Vui lòng đăng nhập để tải ảnh lên.');
-  }
-
   const formData = new FormData();
   formData.append('image', file);
 
-  const response = await fetch(`${API_URL}/upload/image`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      // KHÔNG đặt Content-Type — để browser tự thêm boundary cho multipart/form-data
-    },
-    body: formData,
-  });
+  try {
+    const { data } = await apiClient.post('/upload/image', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
 
-  if (!response.ok) {
-    let errMsg = `Upload thất bại (HTTP ${response.status})`;
-    try {
-      const err = await response.json();
-      errMsg = err?.error?.message || errMsg;
-    } catch  {}
-    throw new Error(errMsg);
+    if (!data?.success || !data?.data?.url) {
+      throw new Error('Backend không trả về URL ảnh hợp lệ');
+    }
+
+    return data.data.url;
+  } catch (err) {
+    const msg = err?.response?.data?.error?.message || err?.message || 'Upload ảnh thất bại';
+    throw new Error(msg);
   }
-
-  const data = await response.json();
-
-  if (!data.success || !data.data?.url) {
-    throw new Error('Backend không trả về URL ảnh hợp lệ');
-  }
-
-  return data.data.url;
 }
 
 /**

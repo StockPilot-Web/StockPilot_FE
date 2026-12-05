@@ -18,6 +18,7 @@ export function normalizeUser(user) {
     ...user,
     role: ROLE_MAP[user.role] || user.role,
     name: user.fullName,
+    avatarUrl: user.avatarUrl || null,
     storeName: user.store?.name || '',
     storeCode: user.store?.code || '',
   };
@@ -67,10 +68,12 @@ export async function apiGetMe() {
   return normalizeUser(data.data);
 }
 
-// PATCH /auth/me — cập nhật họ tên và số điện thoại cửa hàng trong một request.
-export async function apiUpdateMe({ fullName, phone }) {
-  const payload = { fullName };
+// PATCH /auth/me — cập nhật họ tên, ảnh đại diện và số điện thoại cửa hàng.
+export async function apiUpdateMe({ fullName, phone, avatarUrl }) {
+  const payload = {};
+  if (fullName !== undefined) payload.fullName = fullName;
   if (phone !== undefined) payload.phone = phone;
+  if (avatarUrl !== undefined) payload.avatarUrl = avatarUrl;
   const { data } = await apiClient.patch('/auth/me', payload);
   return data.data;
 }

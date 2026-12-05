@@ -4,15 +4,16 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Settings, Store, Bell, Shield, Save, RefreshCw,
-  Sparkles, CreditCard, Eye, EyeOff,
+  CreditCard, Eye, EyeOff,
   Lock, Mail, X,
   Building2, Package, TrendingUp, Percent,
   AlertTriangle, Loader2, User,
-  Users, UserPlus, Plus,
+  Users, UserPlus, Plus, Upload, Trash2,
 } from 'lucide-react';
 import { useToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../components/store/authStore';
 import { useTranslation } from '../../i18n/useTranslation';
+import { uploadImageToCloudinary } from '../../services/uploadService';
 import { StockPilotAILogo } from '../../components/common/StockPilotAILogo';
 import { formatDateVN } from '../../utils/formatters';
 import {
@@ -348,6 +349,8 @@ export function SettingsPage() {
   const [storeAddress, setStoreAddress] = useState('');
   const [storeCode, setStoreCode] = useState('');
   const [fullName, setFullName] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const [salesWindow, setSalesWindow] = useState(7);
   const [minDOI, setMinDOI] = useState(3);
@@ -386,6 +389,7 @@ export function SettingsPage() {
       setStorePhone(user.store?.phone || '');
       setStoreAddress(user.store?.address || '');
       setFullName(user.fullName || user.name || '');
+      setAvatarUrl(user.avatarUrl || '');
     }
   }, [user]);
 
@@ -502,6 +506,21 @@ export function SettingsPage() {
     }
   };
 
+  const handleSettingsAvatarUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingAvatar(true);
+    try {
+      const url = await uploadImageToCloudinary(file);
+      setAvatarUrl(url);
+    } catch (err) {
+      toast({ title: isEn ? 'Upload Failed' : 'Tải ảnh thất bại', description: err?.message, type: 'error' });
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
     if (!fullName.trim()) {
@@ -510,7 +529,20 @@ export function SettingsPage() {
     }
     setSavingProfile(true);
     try {
-      await apiUpdateMe({ fullName: fullName.trim(), phone: storePhone.trim() || undefined });
+      const updated = await apiUpdateMe({
+        fullName: fullName.trim(),
+        avatarUrl: avatarUrl.trim() || null,
+        phone: storePhone.trim() || undefined,
+      });
+      useAuthStore.setState((state) => ({
+        user: {
+          ...state.user,
+          fullName: updated.fullName,
+          name: updated.fullName,
+          avatarUrl: updated.avatarUrl ?? null,
+        },
+      }));
+      window.dispatchEvent(new Event('stockpilot_profile_updated'));
       toast({ title: isEn ? 'Profile Updated' : 'Cập nhật thành công', description: isEn ? 'Your profile has been saved.' : 'Hồ sơ của bạn đã được cập nhật.', type: 'success' });
       if (fetchMe) fetchMe();
     } catch (err) {
@@ -617,7 +649,7 @@ export function SettingsPage() {
 
   const TABS = [
     { id: 'store', label: isEn ? 'Store Profile' : 'Thông tin cửa hàng', icon: <Store size={14} /> },
-    { id: 'engine', label: isEn ? 'Decision Engine' : 'Decision Engine', icon: <Sparkles size={14} /> },
+    { id: 'engine', label: isEn ? 'Decision Engine' : 'Decision Engine', icon: <Settings size={14} /> },
     { id: 'payment', label: isEn ? 'Payment Gateway' : 'Thanh toán', icon: <CreditCard size={14} /> },
     { id: 'notifications', label: isEn ? 'Notifications' : 'Thông báo', icon: <Bell size={14} /> },
     { id: 'account', label: isEn ? 'Account & Security' : 'Tài khoản & Bảo mật', icon: <Shield size={14} /> },
@@ -652,13 +684,17 @@ export function SettingsPage() {
           </div>
 
           <div className="st-user-card">
-            <div className="st-user-avatar">
-              {(user?.name || user?.email || 'U')
-                .trim()
-                .split(/\s+/)
-                .slice(-2)
-                .map(w => w[0].toUpperCase())
-                .join('') || 'U'}
+            <div className="st-user-avatar" style={{ overflow: 'hidden' }}>
+              {user?.avatarUrl ? (
+                <img src={user.avatarUrl} alt={user?.name || 'Avatar'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
+                (user?.name || user?.email || 'U')
+                  .trim()
+                  .split(/\s+/)
+                  .slice(-2)
+                  .map(w => w[0].toUpperCase())
+                  .join('') || 'U'
+              )}
             </div>
             <div className="st-user-meta">
               <div className="st-user-name-row">
@@ -932,8 +968,12 @@ export function SettingsPage() {
           <div className="st-fade" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <div className="st-card" style={{ padding: 22 }}>
               <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-                <div style={{ width: 56, height: 56, borderRadius: 16, background: 'linear-gradient(135deg,#0284c7,#0369a1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, fontWeight: 900, color: '#fff', flexShrink: 0 }}>
-                  {(user?.name || user?.email || 'U')[0].toUpperCase()}
+                <div style={{ width: 56, height: 56, borderRadius: 16, background: 'linear-gradient(135deg,#0284c7,#0369a1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, fontWeight: 900, color: '#fff', flexShrink: 0, overflow: 'hidden' }}>
+                  {(avatarUrl || user?.avatarUrl) ? (
+                    <img src={avatarUrl || user?.avatarUrl} alt={user?.name || 'Avatar'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  ) : (
+                    (user?.name || user?.email || 'U')[0].toUpperCase()
+                  )}
                 </div>
                 <div style={{ flex: 1, minWidth: 200 }}>
                   <div style={{ fontSize: 17, fontWeight: 900, color: '#0f172a' }}>{user?.name || user?.fullName || '—'}</div>
@@ -959,6 +999,33 @@ export function SettingsPage() {
                 <div className="st-section-desc">{isEn ? 'Update full name displayed across system.' : 'Cập nhật họ tên hiển thị trong toàn bộ hoạt động của hệ thống.'}</div>
               </div>
               <form onSubmit={handleUpdateProfile}>
+                <div style={{ marginBottom: 16, maxWidth: 600 }}>
+                  <label className="st-label">{isEn ? 'Profile Photo' : 'Ảnh đại diện'}</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderRadius: 14, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                    <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', fontWeight: 800, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
+                      {avatarUrl ? (
+                        <img src={avatarUrl} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      ) : (
+                        (fullName || user?.email || 'U')[0].toUpperCase()
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 10, background: '#fff', border: '1px solid #cbd5e1', fontSize: 12, fontWeight: 700, color: '#334155', cursor: uploadingAvatar ? 'not-allowed' : 'pointer' }}>
+                          {uploadingAvatar ? <Loader2 size={13} className="st-spinning" /> : <Upload size={13} color="#2563eb" />}
+                          <span>{uploadingAvatar ? (isEn ? 'Uploading...' : 'Đang tải...') : (isEn ? 'Upload Photo' : 'Tải ảnh lên')}</span>
+                          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={handleSettingsAvatarUpload} disabled={uploadingAvatar} style={{ display: 'none' }} />
+                        </label>
+                        {avatarUrl && (
+                          <button type="button" onClick={() => setAvatarUrl('')} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 10px', borderRadius: 10, background: '#fff', border: '1px solid #fecdd3', fontSize: 12, fontWeight: 700, color: '#e11d48', cursor: 'pointer' }}>
+                            <Trash2 size={13} /> {isEn ? 'Remove' : 'Xóa ảnh'}
+                          </button>
+                        )}
+                      </div>
+                      <span style={{ fontSize: 11, color: '#94a3b8' }}>{isEn ? 'JPG, PNG or WEBP up to 10MB.' : 'Hỗ trợ JPG, PNG, WEBP tối đa 10MB.'}</span>
+                    </div>
+                  </div>
+                </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 16, maxWidth: 600 }}>
                   <div>
                     <label className="st-label" htmlFor="settings-full-name">{isEn ? 'Full Name' : 'Họ và tên'}</label>
@@ -1058,9 +1125,13 @@ export function SettingsPage() {
                                     background: member.role === 'WAREHOUSE_STAFF' ? '#ecfdf5' : '#eff6ff',
                                     border: member.role === 'WAREHOUSE_STAFF' ? '1px solid #a7f3d0' : '1px solid #bfdbfe',
                                     color: member.role === 'WAREHOUSE_STAFF' ? '#059669' : '#0284c7',
-                                    fontWeight: 800, fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                    fontWeight: 800, fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden'
                                   }}>
-                                    {(member.fullName || member.email || 'U')[0].toUpperCase()}
+                                    {member.avatarUrl ? (
+                                      <img src={member.avatarUrl} alt={member.fullName || 'Avatar'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                    ) : (
+                                      (member.fullName || member.email || 'U')[0].toUpperCase()
+                                    )}
                                   </div>
                                   <div>
                                     <div style={{ fontWeight: 700, color: '#0f172a' }}>{member.fullName || (isEn ? 'Staff' : 'Nhân viên')}</div>

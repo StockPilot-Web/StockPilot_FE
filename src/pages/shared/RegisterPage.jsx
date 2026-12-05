@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   User, Mail, Lock, Eye, EyeOff, ArrowRight, Phone, Globe2, MapPin, CheckCircle2, Circle, Shield,
-  Sparkles, Package, DollarSign, AlertTriangle, Check,
+  Bot, Package, DollarSign, AlertTriangle, Check,
   ChevronRight, Building2, Tag, KeyRound, RefreshCw, X
 } from 'lucide-react';
 import { useAuthStore } from '../../components/store/authStore';
@@ -791,7 +791,7 @@ export function RegisterPage() {
                 text: isEn ? 'AI price suggestions with transparent rationale' : 'AI gợi ý giá tối ưu với giải thích rõ ràng',
               },
               {
-                icon: Sparkles,
+                icon: Bot,
                 text: isEn ? 'Pilot AI assistant for 24/7 business analytics' : 'Trợ lý Pilot AI phân tích kinh doanh 24/7',
               },
             ].map((item, idx) => {
