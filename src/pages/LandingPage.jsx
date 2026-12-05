@@ -618,15 +618,14 @@ export function LandingPage() {
           <div className="hidden sm:flex items-center gap-3.5">
             
             {/* Smooth Sliding Segmented Language Switcher VI / EN */}
-            <div
+            <button
+              type="button"
               onClick={handleSmoothToggleLang}
-              className="relative flex items-center p-0.5 rounded-full bg-slate-100 border border-slate-200 hover:border-slate-300 cursor-pointer select-none transition-colors shadow-2xs"
+              className="relative flex h-11 w-18 shrink-0 items-center justify-center p-0.5 rounded-full bg-slate-100 border border-slate-200 hover:border-slate-300 cursor-pointer select-none transition-colors shadow-2xs"
               title={language === 'vi' ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
-              role="button"
-              tabIndex={0}
             >
               <div
-                className={`absolute top-0.5 bottom-0.5 w-8.5 rounded-full bg-white shadow-xs border border-slate-200/80 transition-transform duration-300 ease-out ${
+                className={`absolute left-0.5 top-0.5 bottom-0.5 w-8.5 rounded-full bg-white shadow-xs border border-slate-200/80 transition-transform duration-300 ease-out ${
                   language === 'en' ? 'translate-x-8.5' : 'translate-x-0'
                 }`}
               />
@@ -644,7 +643,7 @@ export function LandingPage() {
               >
                 EN
               </span>
-            </div>
+            </button>
 
             {token && user ? (
               <Link
@@ -673,15 +672,14 @@ export function LandingPage() {
 
           {/* Mobile Menu & Language Toggle */}
           <div className="lg:hidden flex items-center gap-2">
-            <div
+            <button
+              type="button"
               onClick={handleSmoothToggleLang}
-              className="relative flex items-center p-0.5 rounded-full bg-slate-100 border border-slate-200 cursor-pointer select-none"
+              className="relative flex h-11 w-15 sm:w-18 shrink-0 items-center justify-center p-0.5 rounded-full bg-slate-100 border border-slate-200 cursor-pointer select-none"
               title={language === 'vi' ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
-              role="button"
-              tabIndex={0}
             >
               <div
-                className={`absolute top-0.5 bottom-0.5 w-7 rounded-full bg-white shadow-xs border border-slate-200/80 transition-transform duration-300 ease-out ${
+                className={`absolute left-0.5 top-0.5 bottom-0.5 w-7 rounded-full bg-white shadow-xs border border-slate-200/80 transition-transform duration-300 ease-out ${
                   language === 'en' ? 'translate-x-7' : 'translate-x-0'
                 }`}
               />
@@ -699,11 +697,11 @@ export function LandingPage() {
               >
                 EN
               </span>
-            </div>
+            </button>
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-slate-700 hover:text-[#006FFF] focus:outline-hidden border border-slate-200 cursor-pointer"
+              className="min-h-11 min-w-11 rounded-xl bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-slate-700 hover:text-[#006FFF] focus:outline-hidden border border-slate-200 cursor-pointer"
               aria-label="Toggle menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -717,35 +715,35 @@ export function LandingPage() {
             <div className="flex flex-col space-y-2 text-[15px] font-semibold text-[#0F172A]">
               <button
                 onClick={() => scrollToSection('capabilities')}
-                className="text-left py-2.5 border-b border-slate-100 flex items-center justify-between"
+                className="min-h-11 text-left py-2.5 border-b border-slate-100 flex items-center justify-between"
               >
                 <span>{t.nav.showcase}</span>
                 <ChevronDown className="w-4 h-4 text-slate-400" />
               </button>
               <button
                 onClick={() => scrollToSection('industries')}
-                className="text-left py-2.5 border-b border-slate-100 flex items-center justify-between"
+                className="min-h-11 text-left py-2.5 border-b border-slate-100 flex items-center justify-between"
               >
                 <span>{t.nav.industries}</span>
                 <ChevronDown className="w-4 h-4 text-slate-400" />
               </button>
               <button
                 onClick={() => scrollToSection('hardware')}
-                className="text-left py-2.5 border-b border-slate-100 flex items-center justify-between"
+                className="min-h-11 text-left py-2.5 border-b border-slate-100 flex items-center justify-between"
               >
                 <span>{t.nav.hardware}</span>
                 <ChevronDown className="w-4 h-4 text-slate-400" />
               </button>
               <button
                 onClick={() => scrollToSection('faq')}
-                className="text-left py-2.5 border-b border-slate-100 flex items-center justify-between"
+                className="min-h-11 text-left py-2.5 border-b border-slate-100 flex items-center justify-between"
               >
                 <span>{t.nav.faq}</span>
                 <ChevronDown className="w-4 h-4 text-slate-400" />
               </button>
               <button
                 onClick={() => scrollToSection('consultation')}
-                className="text-left py-2.5 border-b border-slate-100 flex items-center justify-between"
+                className="min-h-11 text-left py-2.5 border-b border-slate-100 flex items-center justify-between"
               >
                 <span>{t.nav.contact}</span>
                 <ArrowRight className="w-4 h-4 text-[#006FFF]" />
