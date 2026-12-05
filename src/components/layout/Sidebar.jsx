@@ -195,7 +195,7 @@ export function Sidebar() {
           <button
             onClick={() => setSidebarMobileOpen(false)}
             className={cn(
-              'p-1.5 rounded-lg lg:hidden transition-all',
+              'min-h-11 min-w-11 flex items-center justify-center rounded-lg lg:hidden transition-all',
               'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
             )}
             aria-label={language === 'en' ? "Close menu" : "Đóng menu"}
@@ -229,7 +229,7 @@ export function Sidebar() {
                   onClick={() => setSidebarMobileOpen(false)}
                   title={sidebarCollapsed ? item.name : undefined}
                   className={cn(
-                    'group flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-colors relative select-none',
+                    'group flex min-h-11 items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-colors relative select-none',
                     isActive
                       ? 'bg-[#EFF6FF] text-[#2563EB] font-medium'
                       : 'text-[#64748B] hover:text-[#334155] hover:bg-[#F8FAFC] font-normal',

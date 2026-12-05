@@ -73,6 +73,12 @@
     text-rendering: optimizeLegibility;
   }
 
+  #root {
+    min-width: 0;
+    width: 100%;
+    overflow-x: clip;
+  }
+
   button, input, select, textarea {
     font-family: inherit;
     -webkit-font-smoothing: antialiased;
@@ -148,6 +154,19 @@
     transition-property: color, background-color, border-color, box-shadow, opacity, transform;
     transition-duration: 0.15s;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+/* Keep narrow screens readable and prevent fixed-width panels from widening
+   the document. Tables and carousels opt into their own scroll containers. */
+@media (max-width: 767px) {
+  html {
+    font-size: 16px;
+  }
+
+  body {
+    min-width: 0;
+    overflow-x: clip;
   }
 }
 
