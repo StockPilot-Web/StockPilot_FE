@@ -731,7 +731,7 @@ export function Topbar() {
                     type="button"
                     onClick={() => avatarFileInputRef.current?.click()}
                     disabled={uploadingAvatar}
-                    className="relative w-15 h-15 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-bold text-lg flex items-center justify-center shrink-0 overflow-hidden ring-2 ring-white shadow-sm group cursor-pointer"
+                    className="relative w-15 h-15 rounded-full bg-linear-to-br from-blue-600 to-indigo-600 text-white font-bold text-lg flex items-center justify-center shrink-0 overflow-hidden ring-2 ring-white shadow-sm group cursor-pointer"
                     title={isEn ? 'Click to choose photo' : 'Bấm để chọn ảnh đại diện'}
                   >
                     {profileAvatar ? (
