@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import {
-  Tag, TrendingUp, TrendingDown, ArrowRight, Check, X,
+  Tag, TrendingUp, TrendingDown, Check, X,
   Edit3, Sparkles, RefreshCw, AlertCircle, ShieldAlert,
   DollarSign, Eye, History,
   Search, CheckCircle2
@@ -8,7 +8,6 @@ import {
 import { usePricingStore } from '../../components/store/pricingStore';
 import { useToast } from '../../components/common/Toast';
 import { useTranslation } from '../../i18n/useTranslation';
-import { formatCategoryName } from '../../components/store/productStore';
 import { useEnterSearch } from '../../hooks/useEnterSearch';
 import { StockPilotAILogo } from '../../components/common/StockPilotAILogo';
 import { formatVND, formatDateTimeVN } from '../../utils/formatters';
@@ -622,126 +621,128 @@ export function PricingPage() {
             filteredRecommendations.map((item) => {
               const isIncrease = item.action === 'INCREASE';
               const isDecrease = item.action === 'DECREASE';
+              const accentClass = isIncrease
+                ? 'border-l-emerald-500'
+                : isDecrease
+                ? 'border-l-amber-500'
+                : 'border-l-slate-400';
 
               return (
                 <div
                   key={item.id}
-                  className="bg-card rounded-xl border border-border p-5 hover:shadow-md transition-all space-y-4"
+                  className={`bg-white rounded-2xl border border-slate-200/90 border-l-4 ${accentClass} p-4 sm:px-5 sm:py-4 shadow-2xs hover:shadow-md hover:border-slate-300 transition-all`}
                 >
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_396px_348px] 2xl:grid-cols-[minmax(0,1fr)_420px_368px] xl:items-center gap-3.5 2xl:gap-4">
                     {/* Left: Product & Action Info */}
-                    <div className="space-y-1.5 flex-1">
+                    <div className="space-y-1.5 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span
-                          className={`text-xs font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${
+                          className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 border ${
                             isIncrease
-                              ? 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                               : isDecrease
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-slate-100 text-slate-700'
+                              ? 'bg-amber-50 text-amber-700 border-amber-200'
+                              : 'bg-slate-100 text-slate-700 border-slate-200'
                           }`}
                         >
-                          {isIncrease ? <TrendingUp className="w-3.5 h-3.5" /> : isDecrease ? <TrendingDown className="w-3.5 h-3.5" /> : null}
+                          {isIncrease ? <TrendingUp className="w-3 h-3" /> : isDecrease ? <TrendingDown className="w-3 h-3" /> : null}
                           {isIncrease
-                            ? (isEn ? 'INCREASE PRICE' : 'Đề xuất TĂNG GIÁ')
+                            ? (isEn ? 'Increase price' : 'Đề xuất tăng giá')
                             : isDecrease
-                            ? (isEn ? 'DECREASE PRICE' : 'Đề xuất GIẢM GIÁ')
-                            : (isEn ? 'MAINTAIN PRICE' : 'GIỮ NGUYÊN GIÁ')}
+                            ? (isEn ? 'Decrease price' : 'Đề xuất giảm giá')
+                            : (isEn ? 'Maintain price' : 'Giữ nguyên giá')}
                         </span>
-                        <span className="text-xs text-muted-foreground">{isEn ? 'SKU: ' : 'Mã: '}{item.sku}</span>
-                        <span className="text-xs text-muted-foreground">• {isEn ? (item.category === 'Chung' ? 'General' : formatCategoryName(item.category, isEn)) : item.category}</span>
-                        <span className="text-xs text-blue-600 font-semibold bg-blue-50 px-2 py-0.5 rounded">
-                          {isEn ? 'Confidence: ' : 'Tin cậy: '}{item.confidence}%
+                        <span className="text-[11px] font-mono font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/70">
+                          {item.sku}
                         </span>
                       </div>
 
-                      <h3 className="text-base font-bold text-foreground">{item.productName}</h3>
+                      <h3 className="text-[15px] font-bold text-slate-900 leading-snug truncate" title={item.productName}>
+                        {item.productName}
+                      </h3>
 
-                      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                        <StockPilotAILogo size="xs" />
-                        <span>{formatPricingReason(item.reasonSummary, isEn)}</span>
-                      </p>
+                      <div className="text-xs text-slate-600 flex items-start gap-1.5 leading-relaxed">
+                        <span className="mt-0.5 shrink-0"><StockPilotAILogo size="xs" /></span>
+                        <span className="line-clamp-2">{formatPricingReason(item.reasonSummary, isEn)}</span>
+                      </div>
                     </div>
 
-                    {/* Middle: Price Comparison */}
-                    <div className="flex items-center gap-5 shrink-0 bg-muted/20 p-3 rounded-xl border border-border/60">
-                      <div>
-                        <span className="text-[11px] text-muted-foreground block">{isEn ? 'Current Price' : 'Giá hiện tại'}</span>
-                        <span className="font-bold text-sm text-foreground line-through decoration-muted-foreground/60">
-                          {formatVND(item.currentPrice)}
+                    {/* Middle: Aligned single-line Price Metrics Box */}
+                    <div className="grid grid-cols-1 sm:grid-cols-[1.22fr_1.08fr_0.9fr] items-center bg-slate-50/80 px-3.5 2xl:px-4 py-2.5 rounded-xl border border-slate-200/80 w-full">
+                      <div className="sm:pr-3 whitespace-nowrap min-w-0">
+                        <span className="text-[11px] text-slate-500 block mb-0.5">{isEn ? 'Price change' : 'Giá điều chỉnh'}</span>
+                        <div className="flex items-baseline gap-1.5 tabular-nums whitespace-nowrap">
+                          <span className="text-xs text-slate-400 line-through whitespace-nowrap">
+                            {formatVND(item.currentPrice)}
+                          </span>
+                          <span className="font-bold text-[15px] text-blue-600 whitespace-nowrap">
+                            {formatVND(item.suggestedPrice)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="border-t sm:border-t-0 sm:border-l border-slate-200/80 pt-2 mt-2 sm:pt-0 sm:mt-0 sm:px-3 whitespace-nowrap min-w-0">
+                        <span className="text-[11px] text-slate-500 block mb-0.5">{isEn ? 'Difference' : 'Chênh lệch'}</span>
+                        <span className={`font-bold text-xs tabular-nums whitespace-nowrap ${item.priceDiff > 0 ? 'text-emerald-600' : item.priceDiff < 0 ? 'text-amber-600' : 'text-slate-700'}`}>
+                          {item.priceDiff > 0 ? '+' : ''}{formatVND(item.priceDiff)}{' '}
+                          <span className="font-medium">({item.pctDiff > 0 ? '+' : ''}{item.pctDiff}%)</span>
                         </span>
                       </div>
 
-                      <ArrowRight className="w-4 h-4 text-muted-foreground" />
-
-                      <div>
-                        <span className="text-[11px] text-muted-foreground block">{isEn ? 'AI Suggested' : 'Giá AI đề xuất'}</span>
-                        <span className="font-bold text-base text-blue-600">
-                          {formatVND(item.suggestedPrice)}
-                        </span>
-                      </div>
-
-                      <div className="border-l border-border pl-4">
-                        <span className="text-[11px] text-muted-foreground block">{isEn ? 'Difference' : 'Chênh lệch'}</span>
-                        <span className={`font-bold text-xs ${item.priceDiff > 0 ? 'text-emerald-600' : item.priceDiff < 0 ? 'text-amber-600' : 'text-foreground'}`}>
-                          {item.priceDiff > 0 ? '+' : ''}{formatVND(item.priceDiff)} ({item.pctDiff > 0 ? '+' : ''}{item.pctDiff}%)
-                        </span>
-                      </div>
-
-                      <div className="border-l border-border pl-4">
-                        <span className="text-[11px] text-muted-foreground block">{isEn ? 'Gross Margin' : 'Biên lợi nhuận'}</span>
-                        <span className="text-xs font-semibold text-foreground">
-                          {item.marginBefore}% → <span className="font-bold text-emerald-600">{item.marginAfter}%</span>
+                      <div className="border-t sm:border-t-0 sm:border-l border-slate-200/80 pt-2 mt-2 sm:pt-0 sm:mt-0 sm:pl-3 whitespace-nowrap min-w-0">
+                        <span className="text-[11px] text-slate-500 block mb-0.5">{isEn ? 'Gross margin' : 'Biên lợi nhuận'}</span>
+                        <span className="text-xs font-semibold text-slate-600 tabular-nums whitespace-nowrap">
+                          {item.marginBefore}% → <strong className="font-bold text-emerald-600">{item.marginAfter}%</strong>
                         </span>
                       </div>
                     </div>
 
-                    {/* Right: Actions */}
-                    <div className="flex items-center gap-2 shrink-0">
+                    {/* Right: Unified Action Bar */}
+                    <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-1.5 2xl:gap-2 shrink-0">
                       <button
                         onClick={() => setDetailModalItem(item)}
-                        className="p-2 text-xs font-semibold rounded-lg bg-muted text-foreground hover:bg-muted/80 transition-colors flex items-center gap-1"
+                        className="h-9 px-2.5 2xl:px-3 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-blue-600 hover:border-blue-200 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                         title={isEn ? "View 4 core factor analysis" : "Xem phân tích 4 nhóm yếu tố"}
                       >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">{isEn ? 'Why this price?' : 'Xem vì sao?'}</span>
+                        <Eye className="w-3.5 h-3.5 shrink-0" />
+                        <span>{isEn ? 'Why?' : 'Vì sao?'}</span>
                       </button>
 
                       {item.status === 'pending' && (
                         <>
                           <button
                             onClick={() => openModifyModal(item)}
-                            className="min-h-11 sm:min-h-0 px-3 py-2 text-xs font-semibold rounded-lg border border-border text-foreground hover:bg-muted transition-colors flex items-center gap-1"
+                            className="h-9 px-2.5 2xl:px-3 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                           >
-                            <Edit3 className="w-3.5 h-3.5" />
-                            {isEn ? 'Edit price' : 'Sửa giá'}
+                            <Edit3 className="w-3.5 h-3.5 shrink-0" />
+                            <span>{isEn ? 'Edit' : 'Sửa giá'}</span>
                           </button>
 
                           <button
                             onClick={() => handleReject(item)}
-                            className="min-h-11 sm:min-h-0 px-3 py-2 text-xs font-semibold rounded-lg text-red-600 hover:bg-red-50 transition-colors"
+                            className="h-9 px-2.5 2xl:px-3 text-xs font-semibold rounded-lg border border-rose-200 bg-rose-50/60 text-rose-600 hover:bg-rose-100 transition-colors inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
                           >
                             {isEn ? 'Reject' : 'Từ chối'}
                           </button>
 
                           <button
                             onClick={() => handleAccept(item)}
-                            className="min-h-11 sm:min-h-0 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm flex items-center gap-1"
+                            className="h-9 px-3 2xl:px-3.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-xs inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                           >
-                            <Check className="w-3.5 h-3.5" />
-                            {isEn ? 'Accept' : 'Chấp nhận'}
+                            <Check className="w-3.5 h-3.5 shrink-0" />
+                            <span>{isEn ? 'Accept' : 'Chấp nhận'}</span>
                           </button>
                         </>
                       )}
 
                       {item.status === 'accepted' && (
-                        <span className="px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-100 text-emerald-800 flex items-center gap-1">
+                        <span className="h-9 px-3 text-xs font-bold rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1.5">
                           <CheckCircle2 className="w-3.5 h-3.5" /> {isEn ? 'Applied' : 'Đã áp dụng'}
                         </span>
                       )}
 
                       {item.status === 'modified' && (
-                        <span className="px-3 py-1.5 text-xs font-bold rounded-lg bg-blue-100 text-blue-800 flex items-center gap-1">
+                        <span className="h-9 px-3 text-xs font-bold rounded-lg bg-blue-50 text-blue-700 border border-blue-200 inline-flex items-center gap-1.5">
                           <CheckCircle2 className="w-3.5 h-3.5" /> {isEn ? `Modified (${formatVND(item.finalPrice)})` : `Đã sửa (${formatVND(item.finalPrice)})`}
                         </span>
                       )}

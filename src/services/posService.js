@@ -9,6 +9,16 @@ import { apiClient } from '../lib/apiClient';
 // drop) and the cashier presses Pay again, the same key returns the already-recorded sale instead of
 // creating a second order. Any server answer (success or error) ends that key.
 const pendingSaleKeys = new Map();
+const pendingPaymentKeys = new Map();
+
+function paymentKey(operation, payload) {
+  const fingerprint = `${operation}:${JSON.stringify(payload)}`;
+  return pendingPaymentKeys.get(fingerprint) || (() => {
+    const key = `${operation.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+    pendingPaymentKeys.set(fingerprint, key);
+    return key;
+  })();
+}
 
 export async function apiCreatePosSale(payload) {
   const cartKey = JSON.stringify(payload);
@@ -42,8 +52,15 @@ export async function apiGetPosProducts({ search = '', categoryId = '' } = {}) {
  * POST /api/v1/pos/payos/create-link
  */
 export async function apiCreatePayosLink(payload) {
-  const { data } = await apiClient.post('/pos/payos/create-link', payload);
-  return data.data;
+  const key = paymentKey('POS_PAYOS_CREATE', payload);
+  try {
+    const { data } = await apiClient.post('/pos/payos/create-link', payload, { headers: { 'Idempotency-Key': key } });
+    pendingPaymentKeys.delete(`POS_PAYOS_CREATE:${JSON.stringify(payload)}`);
+    return data.data;
+  } catch (error) {
+    if (error?.response) pendingPaymentKeys.delete(`POS_PAYOS_CREATE:${JSON.stringify(payload)}`);
+    throw error;
+  }
 }
 
 /**
@@ -60,8 +77,15 @@ export async function apiCheckPayosStatus(orderCode) {
  * POST /api/v1/pos/momo/create-payment
  */
 export async function apiCreateMomoPayment(payload) {
-  const { data } = await apiClient.post('/pos/momo/create-payment', payload);
-  return data.data;
+  const key = paymentKey('POS_MOMO_CREATE', payload);
+  try {
+    const { data } = await apiClient.post('/pos/momo/create-payment', payload, { headers: { 'Idempotency-Key': key } });
+    pendingPaymentKeys.delete(`POS_MOMO_CREATE:${JSON.stringify(payload)}`);
+    return data.data;
+  } catch (error) {
+    if (error?.response) pendingPaymentKeys.delete(`POS_MOMO_CREATE:${JSON.stringify(payload)}`);
+    throw error;
+  }
 }
 
 /**

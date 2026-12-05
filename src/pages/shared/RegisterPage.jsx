@@ -16,6 +16,7 @@ import { MobileAuthFooter } from '../../components/layout/AuthLayout';
 
 function slugify(str) {
   return str
+    .replace(/[đĐ]/g, 'd')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()

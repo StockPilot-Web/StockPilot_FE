@@ -73,6 +73,12 @@
     text-rendering: optimizeLegibility;
   }
 
+  #root {
+    min-width: 0;
+    width: 100%;
+    overflow-x: clip;
+  }
+
   button, input, select, textarea {
     font-family: inherit;
     -webkit-font-smoothing: antialiased;
@@ -148,6 +154,19 @@
     transition-property: color, background-color, border-color, box-shadow, opacity, transform;
     transition-duration: 0.15s;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+/* Keep narrow screens readable and prevent fixed-width panels from widening
+   the document. Tables and carousels opt into their own scroll containers. */
+@media (max-width: 767px) {
+  html {
+    font-size: 16px;
+  }
+
+  body {
+    min-width: 0;
+    overflow-x: clip;
   }
 }
 
@@ -455,7 +474,7 @@
 }
 .pos-cart-grid {
   min-width: 0;
-  grid-template-columns: 36px 36px minmax(0, 1fr) 76px 88px 104px;
+  grid-template-columns: 36px 36px minmax(0, 1fr) 76px 88px 116px;
   gap: 8px;
   padding: 10px 16px;
 }
@@ -471,14 +490,10 @@
 
 @media (min-width: 1024px) and (max-width: 1535px) {
   .pos-cart-grid {
-    grid-template-columns: 32px 32px minmax(0, 1fr) 64px 78px minmax(96px, 104px);
+    grid-template-columns: 32px 32px minmax(0, 1fr) 64px 78px minmax(108px, 118px);
     gap: 6px;
     padding-left: 10px;
     padding-right: 10px;
-  }
-
-  .pos-cart-grid > :last-child {
-    font-size: 10px !important;
   }
 }
 

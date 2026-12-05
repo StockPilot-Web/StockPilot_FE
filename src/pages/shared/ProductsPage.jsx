@@ -3,7 +3,7 @@ import {
   Package, Plus, Search, Layers, AlertTriangle,
   Trash2, Eye, RefreshCw,
   DollarSign, LayoutGrid, List,
-  ShoppingBag, X, ZoomIn, Check, Ban, CheckCircle2,
+  ShoppingBag, X, ZoomIn, Check, Ban,
   Pencil, Upload, FileUp
 } from "lucide-react";
 import { useProductStore, formatCategoryName, CATEGORIES } from "../../components/store/productStore";
@@ -18,7 +18,7 @@ import { RedLightningLogo } from "../../components/common/RedLightningLogo";
 import { useEnterSearch } from '../../hooks/useEnterSearch';
 import { formatVND as sharedFormatVND } from '../../utils/formatters';
 import { ErrorState } from '../../components/common/StandardUI';
-import { DEFAULT_PRODUCT_IMAGE, resolveProductImage, handleProductImageError } from '../../utils/productImage';
+import { resolveProductImage, handleProductImageError } from '../../utils/productImage';
 
 function safeNum(val) {
   if (val === null || val === undefined) return 0;
@@ -41,22 +41,22 @@ function formatVND(val) {
 function getCategoryBadge(category, isEn = false) {
   const catKey = (typeof category === "string" ? category : category?.code || "").toLowerCase();
   const map = {
-    tpcn: { label: isEn ? "Food" : "Thực phẩm", icon: "🍞", color: "#059669", bg: "#ecfdf5", border: "#a7f3d0", gradient: "linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)" },
-    drink: { label: isEn ? "Beverages" : "Đồ uống", icon: "☕", color: "#2563eb", bg: "#eff6ff", border: "#bfdbfe", gradient: "linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)" },
-    spice: { label: isEn ? "Spices" : "Gia vị", icon: "🧂", color: "#d97706", bg: "#fffbeb", border: "#fde68a", gradient: "linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)" },
-    house: { label: isEn ? "Household" : "Gia dụng", icon: "🧹", color: "#4f46e5", bg: "#eef2ff", border: "#c7d2fe", gradient: "linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%)" },
-    care: { label: isEn ? "Personal Care" : "Chăm sóc", icon: "🧴", color: "#db2777", bg: "#fdf2f8", border: "#fbcfe8", gradient: "linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%)" },
-    tech: { label: isEn ? "Electronics" : "Điện tử", icon: "🔌", color: "#0284c7", bg: "#f0f9ff", border: "#bae6fd", gradient: "linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)" },
-    office: { label: isEn ? "Office" : "Văn phòng", icon: "📎", color: "#0891b2", bg: "#ecfeff", border: "#a5f3fc", gradient: "linear-gradient(135deg, #ecfeff 0%, #cffafe 100%)" },
-    misc: { label: isEn ? "Consumables" : "Tiêu dùng", icon: "📦", color: "#475569", bg: "#f8fafc", border: "#cbd5e1", gradient: "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)" },
-    "thuc-pham": { label: isEn ? "Food" : "Thực phẩm", icon: "🍞", color: "#059669", bg: "#ecfdf5", border: "#a7f3d0", gradient: "linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)" },
-    "do-an": { label: isEn ? "Food" : "Thực phẩm", icon: "🍞", color: "#059669", bg: "#ecfdf5", border: "#a7f3d0", gradient: "linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)" },
-    "do-uong": { label: isEn ? "Beverages" : "Đồ uống", icon: "☕", color: "#2563eb", bg: "#eff6ff", border: "#bfdbfe", gradient: "linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)" },
-    "gia-vi": { label: isEn ? "Spices" : "Gia vị", icon: "🧂", color: "#d97706", bg: "#fffbeb", border: "#fde68a", gradient: "linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)" },
-    "gia-dinh": { label: isEn ? "Household" : "Gia dụng", icon: "🧹", color: "#4f46e5", bg: "#eef2ff", border: "#c7d2fe", gradient: "linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%)" },
-    "ca-nhan": { label: isEn ? "Personal Care" : "Chăm sóc", icon: "🧴", color: "#db2777", bg: "#fdf2f8", border: "#fbcfe8", gradient: "linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%)" },
+    tpcn: { label: isEn ? "Food" : "Thực phẩm", color: "#059669", bg: "#ecfdf5", border: "#a7f3d0", gradient: "linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)" },
+    drink: { label: isEn ? "Beverages" : "Đồ uống", color: "#2563eb", bg: "#eff6ff", border: "#bfdbfe", gradient: "linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)" },
+    spice: { label: isEn ? "Spices" : "Gia vị", color: "#d97706", bg: "#fffbeb", border: "#fde68a", gradient: "linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)" },
+    house: { label: isEn ? "Household" : "Gia dụng", color: "#4f46e5", bg: "#eef2ff", border: "#c7d2fe", gradient: "linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%)" },
+    care: { label: isEn ? "Personal Care" : "Chăm sóc", color: "#db2777", bg: "#fdf2f8", border: "#fbcfe8", gradient: "linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%)" },
+    tech: { label: isEn ? "Electronics" : "Điện tử", color: "#0284c7", bg: "#f0f9ff", border: "#bae6fd", gradient: "linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)" },
+    office: { label: isEn ? "Office" : "Văn phòng", color: "#0891b2", bg: "#ecfeff", border: "#a5f3fc", gradient: "linear-gradient(135deg, #ecfeff 0%, #cffafe 100%)" },
+    misc: { label: isEn ? "Consumables" : "Tiêu dùng", color: "#475569", bg: "#f8fafc", border: "#cbd5e1", gradient: "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)" },
+    "thuc-pham": { label: isEn ? "Food" : "Thực phẩm", color: "#059669", bg: "#ecfdf5", border: "#a7f3d0", gradient: "linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)" },
+    "do-an": { label: isEn ? "Food" : "Thực phẩm", color: "#059669", bg: "#ecfdf5", border: "#a7f3d0", gradient: "linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)" },
+    "do-uong": { label: isEn ? "Beverages" : "Đồ uống", color: "#2563eb", bg: "#eff6ff", border: "#bfdbfe", gradient: "linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)" },
+    "gia-vi": { label: isEn ? "Spices" : "Gia vị", color: "#d97706", bg: "#fffbeb", border: "#fde68a", gradient: "linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)" },
+    "gia-dinh": { label: isEn ? "Household" : "Gia dụng", color: "#4f46e5", bg: "#eef2ff", border: "#c7d2fe", gradient: "linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%)" },
+    "ca-nhan": { label: isEn ? "Personal Care" : "Chăm sóc", color: "#db2777", bg: "#fdf2f8", border: "#fbcfe8", gradient: "linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%)" },
   };
-  return map[catKey] || { label: isEn ? "Goods" : "Hàng hóa", icon: "📦", color: "#2563eb", bg: "#eff6ff", border: "#bfdbfe", gradient: "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)" };
+  return map[catKey] || { label: isEn ? "Goods" : "Hàng hóa", color: "#2563eb", bg: "#eff6ff", border: "#bfdbfe", gradient: "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)" };
 }
 
 function getProductImage(prod) {
@@ -692,6 +692,7 @@ const PAGE_CSS = `
   padding: 2px 7px;
   border-radius: 6px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .pp-card-title {
   font-size: 14px;
@@ -1051,7 +1052,6 @@ function ProductCard({ prod, onZoom, onEdit, onDelete, onDetail }) {
               border: `1px solid ${badge.border}`
             }}
           >
-            <span>{badge.icon}</span>
             <span>{badge.label}</span>
           </span>
           <span className="pp-card-sku-badge" title={isEn ? "Product code / SKU" : "Mã sản phẩm / SKU"}>
@@ -1666,7 +1666,7 @@ export function ProductsPage() {
                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold"
                           style={{ background: badge.bg, color: badge.color }}
                         >
-                          {badge.icon} {badge.label}
+                          {badge.label}
                         </span>
                       </div>
                     </div>
@@ -1790,7 +1790,7 @@ export function ProductsPage() {
                       </td>
                       <td>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 10px", borderRadius: 8, background: badge.bg, color: badge.color, fontSize: 11.5, fontWeight: 700 }}>
-                          {badge.icon} {badge.label}
+                          {badge.label}
                         </span>
                       </td>
                       {canSeeCost && (
@@ -1895,21 +1895,6 @@ export function ProductsPage() {
                 className="pp-zoom-img"
                 onError={handleProductImageError}
               />
-              <div
-                style={{
-                  position: "absolute",
-                  bottom: 12,
-                  left: 12,
-                  background: "rgba(0, 0, 0, 0.65)",
-                  color: "white",
-                  padding: "4px 10px",
-                  borderRadius: 8,
-                  fontSize: 11,
-                  backdropFilter: "blur(4px)",
-                }}
-              >
-                🔍 Cuộn chuột hoặc rê để xem chi tiết
-              </div>
             </div>
 
             <div className="pp-zoom-footer">
@@ -1931,62 +1916,6 @@ export function ProductsPage() {
                 </div>
               </div>
               <div style={{ display: "flex", gap: 8 }}>
-                {(() => {
-                  const isInactive = zoomImageProduct.isActive === false || zoomImageProduct.status === "inactive";
-                  return (
-                    <button
-                      type="button"
-                      style={{
-                        padding: "9px 16px",
-                        borderRadius: 10,
-                        background: isInactive ? "#f0fdf4" : "#fff1f2",
-                        color: isInactive ? "#15803d" : "#e11d48",
-                        border: isInactive ? "1px solid #bbf7d0" : "1px solid #fecdd3",
-                        fontSize: 12.5,
-                        fontWeight: 700,
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 6,
-                        transition: "all 0.15s ease",
-                      }}
-                      onClick={async () => {
-                        const p = zoomImageProduct;
-                        const nextActive = isInactive; // Nếu đang ngưng bán -> mở lại (true)
-                        try {
-                          await toggleProductStatus(p.id);
-                          setZoomImageProduct((prev) =>
-                            prev ? { ...prev, isActive: nextActive, status: nextActive ? "active" : "inactive" } : null
-                          );
-                          toast({
-                            type: nextActive ? "success" : "info",
-                            title: nextActive ? "Đã mở bán lại" : "Đã ngưng bán",
-                            message: nextActive
-                              ? `Sản phẩm "${p.name}" đã được chuyển sang trạng thái Đang bán!`
-                              : `Sản phẩm "${p.name}" đã được chuyển sang trạng thái Ngưng bán và xếp ở cuối danh sách!`,
-                          });
-                        } catch (err) {
-                          toast({
-                            type: "error",
-                            title: "Cập nhật trạng thái thất bại",
-                            message: err?.response?.data?.error?.message || err?.message || "Không thể cập nhật trạng thái sản phẩm.",
-                          });
-                        }
-                      }}
-                      title={isInactive ? "Mở bán lại sản phẩm này" : "Ngưng bán sản phẩm này"}
-                    >
-                      {isInactive ? (
-                        <>
-                          <CheckCircle2 style={{ width: 14, height: 14 }} /> Mở bán lại
-                        </>
-                      ) : (
-                        <>
-                          <Ban style={{ width: 14, height: 14 }} /> Ngưng bán
-                        </>
-                      )}
-                    </button>
-                  );
-                })()}
                 <button
                   style={{
                     padding: "9px 18px",
@@ -2518,10 +2447,10 @@ export function ProductsPage() {
 
                   <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
                     <input
-                      type="url"
+                      type="text"
                       value={editForm.imageUrl}
                       onChange={(e) => setEditForm({ ...editForm, imageUrl: e.target.value })}
-                      placeholder="Dán link ảnh (https://...)"
+                      placeholder="Dán link ảnh hoặc đường dẫn (/api/... / https://...)"
                       style={{
                         width: "100%",
                         padding: "8px 12px",

@@ -1,5 +1,26 @@
 import { apiClient } from '../lib/apiClient';
 
+const pendingInventoryKeys = new Map();
+function idempotencyKey(operation, payload) {
+  const fingerprint = `${operation}:${JSON.stringify(payload)}`;
+  return pendingInventoryKeys.get(fingerprint) || (() => {
+    const key = `${operation.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+    pendingInventoryKeys.set(fingerprint, key);
+    return key;
+  })();
+}
+async function postInventory(operation, url, payload) {
+  const fingerprint = `${operation}:${JSON.stringify(payload)}`;
+  try {
+    const { data } = await apiClient.post(url, payload, { headers: { 'Idempotency-Key': idempotencyKey(operation, payload) } });
+    pendingInventoryKeys.delete(fingerprint);
+    return data.data;
+  } catch (error) {
+    if (error?.response) pendingInventoryKeys.delete(fingerprint);
+    throw error;
+  }
+}
+
 // GET /inventory/balances (tồn kho hiện tại)
 // Backend trả về { success, items, pagination }
 export async function apiGetInventoryBalances({ page = 1, limit = 500, productId = '' } = {}) {
@@ -19,20 +40,17 @@ export async function apiGetInventoryMovements({ page = 1, limit = 50 } = {}) {
 
 // POST /inventory/inflow (nhập kho)
 export async function apiStockIn(payload) {
-  const { data } = await apiClient.post('/inventory/inflow', payload);
-  return data.data;
+  return postInventory('INVENTORY_INFLOW', '/inventory/inflow', payload);
 }
 
 // POST /inventory/outflow (xuất kho)
 export async function apiStockOut(payload) {
-  const { data } = await apiClient.post('/inventory/outflow', payload);
-  return data.data;
+  return postInventory('INVENTORY_OUTFLOW', '/inventory/outflow', payload);
 }
 
 // POST /inventory/audit (kiểm kê / điều chỉnh)
 export async function apiAdjustStock(payload) {
-  const { data } = await apiClient.post('/inventory/audit', payload);
-  return data.data;
+  return postInventory('INVENTORY_AUDIT', '/inventory/audit', payload);
 }
 
 // GET /stock-takes (danh sách phiên kiểm kê)
@@ -55,8 +73,7 @@ export async function apiGetReturns({ page = 1, limit = 20 } = {}) {
 
 // POST /returns (tạo đơn trả hàng)
 export async function apiCreateReturn(payload) {
-  const { data } = await apiClient.post('/returns', payload);
-  return data.data;
+  return postInventory('RETURN_CREATE', '/returns', payload);
 }
 
 // GET /alerts

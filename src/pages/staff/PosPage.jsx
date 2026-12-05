@@ -1402,7 +1402,7 @@ export function PosPage() {
 
 
   return (
-    <div className={`w-full min-w-0 max-w-full flex flex-col lg:flex-row gap-3 min-h-0 h-auto lg:h-[calc(100vh-5rem)] xl:max-w-[1760px] mx-auto overflow-x-hidden lg:overflow-hidden box-border ${activeTab.items.length > 0 ? 'has-mobile-action-bar' : ''}`}>
+    <div className={`w-full min-w-0 max-w-full flex flex-col lg:flex-row gap-3 min-h-0 h-auto lg:h-full xl:max-w-[1760px] mx-auto overflow-x-hidden lg:overflow-hidden box-border ${activeTab.items.length > 0 ? 'has-mobile-action-bar' : ''}`}>
 
       {/* ─── LEFT COLUMN: CART (60%) ─── */}
       <div
@@ -1555,7 +1555,7 @@ export function PosPage() {
                       />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-bold text-slate-800 text-sm leading-snug line-clamp-2">{item.name}</p>
+                      <p className="font-semibold text-slate-900 text-sm leading-snug line-clamp-2">{item.name}</p>
                       <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                         <span className="text-[11px] text-slate-500 font-mono font-semibold bg-slate-100 px-1.5 py-0.5 rounded">
                           {item.sku}
@@ -1622,7 +1622,7 @@ export function PosPage() {
                     </div>
 
                     {/* Subtotal */}
-                    <div className="text-right font-extrabold text-sm text-blue-600 whitespace-nowrap">
+                    <div className="text-right font-bold text-base text-blue-600 whitespace-nowrap tabular-nums">
                       {formatVND(item.subtotal)}
                     </div>
                   </div>
@@ -1674,9 +1674,9 @@ export function PosPage() {
                     />
                   </div>
                   <div style={{ minWidth: 0 }}>
-                    <p title={item.name} style={{ fontWeight: 800, color: '#1e293b', fontSize: 14, lineHeight: 1.35, marginBottom: 4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{item.name}</p>
+                    <p title={item.name} style={{ fontWeight: 600, color: '#0f172a', fontSize: 13.5, lineHeight: 1.4, marginBottom: 4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{item.name}</p>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap', minWidth: 0 }}>
-                      <span title={item.sku} style={{ fontSize: 11, color: '#94a3b8', fontFamily: 'monospace', fontWeight: 600, letterSpacing: '0.05em', background: 'hsl(214 30% 95%)', padding: '2px 7px', borderRadius: 5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{item.sku}</span>
+                      <span title={item.sku} style={{ fontSize: 11, color: '#94a3b8', fontFamily: 'monospace', fontWeight: 600, letterSpacing: '0.05em', background: 'hsl(214 30% 95%)', padding: '2px 7px', borderRadius: 5, whiteSpace: 'nowrap', flexShrink: 0 }}>{item.sku}</span>
                       {(() => {
                         const matched = products.find((p) => p.stockItems?.some((si) => si.id === item.stockItemId) || p.id === item.productId);
                         const curStock = matched ? getProductStock(matched) : null;
@@ -1719,7 +1719,7 @@ export function PosPage() {
                     aria-label={isEn ? `Quantity of ${item.name}` : `Số lượng ${item.name}`}
                     onChange={(e) => updateItemQuantity(item.stockItemId, e.target.value)}
                     className="pos-qty-input"
-                    style={{ width: 36, textAlign: 'center', fontWeight: 800, fontSize: 13, padding: '3px 2px', border: '1px solid hsl(214 25% 87%)', borderRadius: 6, background: 'white', color: '#1e293b', outline: 'none', MozAppearance: 'textfield', WebkitAppearance: 'none' }}
+                    style={{ width: 36, textAlign: 'center', fontWeight: 600, fontSize: 13, padding: '3px 2px', border: '1px solid hsl(214 25% 87%)', borderRadius: 6, background: 'white', color: '#0f172a', outline: 'none', MozAppearance: 'textfield', WebkitAppearance: 'none' }}
                   />
                   <button
                     onClick={() => updateItemQuantity(item.stockItemId, item.quantity + 1)}
@@ -1749,7 +1749,7 @@ export function PosPage() {
                       width: '100%',
                       textAlign: 'right',
                       color: '#334155',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       fontSize: 13,
                       padding: '3px 4px',
                       border: '1px solid hsl(214 25% 88%)',
@@ -1761,7 +1761,7 @@ export function PosPage() {
                 </div>
 
                 {/* Subtotal */}
-                <div style={{ textAlign: 'right', fontWeight: 900, fontSize: 16, color: '#2563eb' }}>{formatVND(item.subtotal)}</div>
+                <div className="tabular-nums" style={{ textAlign: 'right', fontWeight: 700, fontSize: 17, color: '#2563eb' }}>{formatVND(item.subtotal)}</div>
               </div>
               </React.Fragment>
               );
@@ -1935,7 +1935,7 @@ export function PosPage() {
                       }
                       addItemToCart(p);
                     }}
-                    className={`relative w-full min-w-0 p-2 rounded-xl border text-left flex flex-row items-center gap-2.5 sm:gap-2 transition-all group min-h-11 ${
+                    className={`relative h-full w-full min-w-0 p-2 2xl:p-2.5 rounded-xl border text-left flex flex-row items-center gap-2 2xl:gap-2.5 transition-all group min-h-11 ${
                       isOutOfStock
                         ? 'bg-slate-50/80 border-slate-200 opacity-80 cursor-not-allowed select-none'
                         : inCart
@@ -1951,7 +1951,7 @@ export function PosPage() {
                     )}
 
                     {/* Product Image */}
-                    <div className="relative w-10 h-10 sm:w-12 sm:h-12 2xl:w-14 2xl:h-14 shrink-0 rounded-lg overflow-hidden bg-white border border-slate-100 p-0.5 flex items-center justify-center">
+                    <div className="relative w-10 h-10 sm:w-11 sm:h-11 2xl:w-12 2xl:h-12 shrink-0 self-center rounded-lg overflow-hidden bg-white border border-slate-100 p-0.5 flex items-center justify-center">
                       <img
                         src={imgUrl}
                         alt={p.name}
@@ -1967,41 +1967,46 @@ export function PosPage() {
                       )}
                     </div>
 
-                    {/* Product Info */}
-                    <div className="flex-1 min-w-0 overflow-hidden flex flex-col justify-center">
-                      {/* Phones: SKU moves to the price row so a card is ~70px instead of ~95px */}
-                      <div className="hidden sm:flex items-center gap-1.5 sm:mb-0.5 min-w-0">
-                        <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded border leading-tight truncate max-w-full ${
-                          isOutOfStock
-                            ? 'text-slate-400 bg-slate-100 border-slate-200'
-                            : 'text-blue-600 bg-blue-50 border-blue-200/60'
-                        }`}>
+                    {/* Product Info — fixed 3-row structure so every card aligns horizontally & vertically */}
+                    <div className="flex-1 min-w-0 h-full overflow-hidden flex flex-col justify-between">
+                      {/* Row 1: SKU badge + Stock on the same line (SKU never truncates; stock uses compact font) */}
+                      <div className="flex items-center justify-between gap-1 min-w-0 mb-1">
+                        <span
+                          title={p.code || `SP${p.id}`}
+                          className={`text-[9.5px] 2xl:text-[10px] font-bold px-1 2xl:px-1.5 py-0.5 rounded-md border leading-none whitespace-nowrap shrink-0 ${
+                            isOutOfStock
+                              ? 'text-slate-400 bg-slate-100 border-slate-200'
+                              : 'text-blue-600 bg-blue-50 border-blue-200/60'
+                          }`}
+                        >
                           {p.code || `SP${p.id}`}
                         </span>
+                        <span
+                          title={isEn ? `Stock: ${Math.max(0, stock)}` : `Còn: ${Math.max(0, stock)}`}
+                          className={`text-[9.5px] 2xl:text-[10px] tracking-tight leading-none whitespace-nowrap min-w-0 truncate tabular-nums ${
+                            isOutOfStock ? 'text-red-500 font-bold' : 'text-slate-400 font-medium'
+                          }`}
+                        >
+                          {isEn ? `Stock: ${Math.max(0, stock)}` : `Còn: ${Math.max(0, stock)}`}
+                        </span>
                       </div>
-                      <p className={`text-[13px] font-medium line-clamp-2 sm:line-clamp-1 leading-snug sm:leading-tight transition-colors ${
+
+                      {/* Row 2: Product Name — fixed 2-line box on sm+ so 1-line and 2-line names have identical height */}
+                      <p className={`text-[13px] font-semibold line-clamp-1 sm:line-clamp-2 leading-[1.15rem] sm:h-[2.3rem] transition-colors ${
                         isOutOfStock
                           ? 'text-slate-400 line-through'
                           : 'text-slate-800 group-hover:text-blue-600'
                       }`}>
                         {p.name}
                       </p>
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-1.5 gap-y-0.5 mt-1 min-w-0">
-                        <p className={`text-xs sm:text-[13px] font-bold leading-tight truncate max-w-full tabular-nums ${
+
+                      {/* Row 3: Price */}
+                      <div className="flex items-center justify-between gap-1.5 mt-1 min-w-0">
+                        <p className={`text-xs sm:text-[13.5px] font-bold leading-none whitespace-nowrap truncate tabular-nums ${
                           isOutOfStock ? 'text-slate-400' : 'text-blue-600'
                         }`}>
                           {Number(price).toLocaleString('vi-VN')}
                         </p>
-                        <span className="sm:hidden min-w-0 flex-1 truncate text-[10px] font-semibold text-slate-400 text-right">
-                          {p.code || `SP${p.id}`}
-                        </span>
-                        <span
-                          className={`text-[10px] leading-tight whitespace-nowrap ${
-                            isOutOfStock ? 'text-red-500 font-bold' : 'text-slate-400 font-medium'
-                          }`}
-                        >
-                          {isEn ? `Stock: ${Math.max(0, stock)}` : `Còn: ${Math.max(0, stock)}`}
-                        </span>
                       </div>
                     </div>
                   </button>
@@ -2043,19 +2048,30 @@ export function PosPage() {
             </button>
           </div>
 
-          {/* Light Blue THANH TOÁN Button */}
+          {/* Primary Checkout Button */}
           <button
             type="button"
             onClick={handleOpenCheckout}
             disabled={activeTab.items.length === 0}
-            className="flex-1 py-3 px-6 rounded-2xl border border-blue-200 hover:border-blue-300 active:scale-[0.99] text-blue-700 font-black text-sm sm:text-base tracking-wider uppercase hidden sm:flex items-center justify-center gap-2 shadow-xs hover:shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            style={{
-              background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
-            }}
+            className={`flex-1 py-2.5 px-5 rounded-xl font-bold text-sm sm:text-[15px] tracking-normal hidden sm:flex items-center justify-center gap-2.5 transition-all ${
+              activeTab.items.length === 0
+                ? 'bg-slate-100 border border-slate-200/90 text-slate-400 cursor-not-allowed'
+                : 'bg-linear-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.99] text-white shadow-md shadow-blue-600/20 hover:shadow-lg hover:shadow-blue-600/25 cursor-pointer'
+            }`}
           >
-            <span>{t('checkoutButton', 'THANH TOÁN (F9)')}</span>
+            <Banknote className="w-4 h-4 shrink-0" />
+            <span>{isEn ? 'Checkout' : 'Thanh toán'}</span>
+            <kbd
+              className={`px-1.5 py-0.5 text-[11px] font-mono font-semibold rounded-md border ${
+                activeTab.items.length === 0
+                  ? 'bg-white/80 text-slate-400 border-slate-200'
+                  : 'bg-white/15 text-blue-50 border-white/25'
+              }`}
+            >
+              F9
+            </kbd>
             {activeTab.items.length > 0 && (
-              <span className="text-xs bg-blue-200/80 text-blue-800 px-2.5 py-0.5 rounded-full font-black ml-1 border border-blue-300/60">
+              <span className="text-xs bg-white/20 text-white px-2.5 py-0.5 rounded-lg font-extrabold ml-0.5 border border-white/25 tabular-nums">
                 {formatVND(totalPayable)}
               </span>
             )}
@@ -2076,35 +2092,29 @@ export function PosPage() {
           >
             <div className="space-y-2.5 sm:space-y-3 flex-1 flex flex-col justify-start">
               {/* Header */}
-              <div className="flex items-center justify-between pb-2.5 border-b" style={{ borderColor: 'hsl(214 25% 90%)' }}>
+              <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/80">
                 <div>
-                  <h3 className="text-base font-black text-slate-900 tracking-tight">{isEn ? 'Confirm payment' : 'Xác nhận thanh toán'}</h3>
-                  <p className="text-[11px] text-slate-400">
+                  <h3 className="text-base font-bold text-slate-900 tracking-tight">{isEn ? 'Confirm payment' : 'Xác nhận thanh toán'}</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
                     {user?.fullName || (isEn ? 'Staff' : 'Nhân viên')} · {new Date().toLocaleDateString(isEn ? 'en-GB' : 'vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' })}
                   </p>
                 </div>
                 <button
                   onClick={() => setIsCheckoutOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               {/* Customer card */}
-              <div
-                className="py-2 px-3 rounded-xl flex items-center justify-between"
-                style={{ background: 'linear-gradient(135deg, hsl(213 100% 97%) 0%, hsl(221 100% 95%) 100%)', border: '1px solid hsl(217 91% 88%)' }}
-              >
+              <div className="py-2.5 px-3.5 rounded-xl bg-slate-50/90 border border-slate-200/80 flex items-center justify-between">
                 <div>
-                  <span className="text-[9.5px] text-blue-500 font-bold uppercase tracking-wider block">{language === 'en' ? 'Customer' : 'Khách hàng'}</span>
-                  <p className="font-bold text-xs text-slate-800 mt-0.5">{activeTab.customer.name === 'Khách lẻ' ? (language === 'en' ? 'Walk-in Customer' : 'Khách lẻ') : (activeTab.customer.name || (language === 'en' ? 'Walk-in Customer' : 'Khách lẻ'))}</p>
+                  <span className="text-[11px] text-slate-500 font-medium block">{language === 'en' ? 'Customer' : 'Khách hàng'}</span>
+                  <p className="font-semibold text-[13px] text-slate-800 mt-0.5">{activeTab.customer.name === 'Khách lẻ' ? (language === 'en' ? 'Walk-in Customer' : 'Khách lẻ') : (activeTab.customer.name || (language === 'en' ? 'Walk-in Customer' : 'Khách lẻ'))}</p>
                   {activeTab.customer.phone && <p className="text-[11px] text-slate-500">{activeTab.customer.phone}</p>}
                 </div>
-                <span
-                  className="text-[11px] font-black px-2 py-1 rounded-lg text-blue-700"
-                  style={{ background: 'hsl(213 100% 91%)' }}
-                >
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white text-slate-700 border border-slate-200/80 shadow-2xs">
                   {activeTab.items.length} {language === 'en' ? 'items' : 'mặt hàng'}
                 </span>
               </div>
@@ -2149,15 +2159,9 @@ export function PosPage() {
                   </div>
                 </div>
 
-                <div
-                  className="flex justify-between items-center py-2.5 px-3.5 rounded-xl border"
-                  style={{
-                    background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
-                    borderColor: '#bfdbfe',
-                  }}
-                >
-                  <span className="font-bold text-blue-900 text-xs">{language === 'en' ? 'Amount Due' : 'Khách cần trả'}</span>
-                  <span className="text-xl font-black text-blue-700 money">{formatVND(totalPayable)}</span>
+                <div className="flex justify-between items-center py-2.5 px-3.5 rounded-xl bg-blue-50/70 border border-blue-200/70">
+                  <span className="font-semibold text-slate-700 text-[13px]">{language === 'en' ? 'Amount Due' : 'Khách cần trả'}</span>
+                  <span className="text-xl font-bold text-blue-600 tabular-nums tracking-tight">{formatVND(totalPayable)}</span>
                 </div>
 
                 <div className="flex justify-between items-center">
@@ -2194,7 +2198,7 @@ export function PosPage() {
 
                 <div className="flex justify-between items-center pt-0.5">
                   <span className="text-slate-600">{language === 'en' ? 'Change Due' : 'Tiền thừa trả khách'}</span>
-                  <span className={`font-black text-sm money ${changeDue >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                  <span className={`font-bold text-sm tabular-nums ${changeDue >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
                     {changeDue >= 0 ? formatVND(changeDue) : (language === 'en' ? `Short ${formatVND(Math.abs(changeDue))}` : `Thiếu ${formatVND(Math.abs(changeDue))}`)}
                   </span>
                 </div>
@@ -2259,26 +2263,22 @@ export function PosPage() {
             </div>
 
             {/* Action Buttons */}
-            <div className="pt-2.5 space-y-1.5 border-t mt-2" style={{ borderColor: 'hsl(214 25% 90%)' }}>
+            <div className="pt-3 space-y-2 border-t border-slate-200/80 mt-2">
               <button
                 onClick={() => handleCompleteSale(true)}
                 disabled={isProcessing}
-                className="w-full py-2.5 rounded-xl border border-blue-200 hover:border-blue-300 text-blue-700 font-black text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-50 transition-all active:scale-[0.99] shadow-xs hover:shadow-sm cursor-pointer"
-                style={{
-                  background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
-                }}
+                className="w-full py-2.5 px-4 rounded-xl bg-linear-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 transition-all active:scale-[0.99] shadow-md shadow-blue-600/20 hover:shadow-lg hover:shadow-blue-600/25 cursor-pointer"
               >
-                <Printer className="w-4 h-4 text-blue-600" />
-                {isProcessing ? (language === 'en' ? 'Processing...' : 'Đang xử lý...') : (language === 'en' ? 'PAY & PRINT RECEIPT' : 'THANH TOÁN & IN HÓA ĐƠN')}
+                <Printer className="w-4 h-4 text-white/95 shrink-0" />
+                <span>{isProcessing ? (language === 'en' ? 'Processing...' : 'Đang xử lý...') : (language === 'en' ? 'Pay & Print receipt' : 'Thanh toán & In hóa đơn')}</span>
               </button>
 
               <button
                 onClick={() => handleCompleteSale(false)}
                 disabled={isProcessing}
-                className="w-full py-1.5 rounded-xl border text-slate-700 font-semibold text-xs hover:bg-slate-50 transition-all disabled:opacity-50 cursor-pointer"
-                style={{ borderColor: 'hsl(214 25% 87%)' }}
+                className="w-full py-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-medium text-xs hover:bg-slate-50 hover:border-slate-300 transition-all disabled:opacity-50 cursor-pointer"
               >
-                {language === 'en' ? 'Pay only (No Print)' : 'Chỉ thanh toán (Không in)'}
+                {language === 'en' ? 'Pay only (No print)' : 'Chỉ thanh toán (Không in)'}
               </button>
             </div>
           </div>
