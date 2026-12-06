@@ -35,8 +35,8 @@ export function StaffPage() {
   // Selected staff for Right Drawer/Panel
   const [selectedStaff, setSelectedStaff] = useState(null);
 
-  // Right Panel State
-  const [isPanelOpen, setIsPanelOpen] = useState(true);
+  // Right Panel State (mặc định đóng để bảng hiển thị trọn chiều rộng ở 1440×900 — BUG-03)
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [panelMode, setPanelMode] = useState('edit'); // 'edit' | 'add'
   const [panelTab, setPanelTab] = useState('general'); // 'general' | 'performance'
 
@@ -78,8 +78,7 @@ export function StaffPage() {
           const found = list.find((s) => s.id === prev.id);
           if (found) return found;
         }
-        const firstStaff = list.find((s) => s.role !== 'SHOP_OWNER') || list[0];
-        return firstStaff;
+        return null;
       });
     } catch (err) {
       console.error('Failed to load staff list:', err);
@@ -272,6 +271,7 @@ export function StaffPage() {
 
       if (selectedStaff?.id === deletedId) {
         setSelectedStaff(null);
+        setIsPanelOpen(false);
       }
     } catch (err) {
       console.error('Failed to delete staff:', err);
@@ -903,9 +903,9 @@ export function StaffPage() {
 
         {/* RIGHT COLUMN: INSPECTOR & FORM PANEL */}
         {isPanelOpen && (
-          <div className="w-full lg:w-[360px] xl:w-[385px] shrink-0 bg-white rounded-2xl border border-slate-200/85 shadow-2xs overflow-hidden self-start sticky top-4">
+          <div className="w-full lg:w-[340px] xl:w-[360px] shrink-0 bg-white rounded-2xl border border-slate-200/85 shadow-2xs overflow-hidden self-start sticky top-4 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto mb-24">
             {/* Panel Header */}
-            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 sticky top-0 z-10">
               <h3 className="text-[15px] font-bold text-slate-900">
                 {panelMode === 'add'
                   ? (isEn ? 'Add New Staff' : 'Thêm nhân viên mới')
@@ -921,7 +921,7 @@ export function StaffPage() {
               </button>
             </div>
 
-            <div className="p-5 space-y-4">
+            <div className="p-5 pb-24 space-y-4">
               {/* Segmented Switch Tabs (Edit mode) */}
               {panelMode === 'edit' && selectedStaff && (
                 <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100/90 rounded-xl text-xs">

@@ -1314,19 +1314,19 @@ export function ProductsPage() {
         const matchCategory = selectedCategory === "all" || (item.categoryName || "Khác") === selectedCategory;
 
         const isInactive = item.isActive === false || item.status === "inactive";
-        let matchStatus = true;
+        let matchStatus = !isInactive;
         if (statusTab === "active") {
           // Phần đang bán: CHỈ hiển thị sản phẩm đang bán, ngưng bán không hiện
           matchStatus = !isInactive;
         } else if (statusTab === "inactive") {
-          // Phần ngưng bán: chỉ hiển thị sản phẩm ngưng bán
+          // Phần ngưng bán: chỉ hiển thị sản phẩm đã soft-archive / ngưng bán
           matchStatus = isInactive;
         } else if (statusTab === "low_stock") {
           matchStatus = !isInactive && item.stock > 0 && item.stock <= (item.alertThreshold || 5);
         } else if (statusTab === "out_of_stock") {
           matchStatus = !isInactive && item.stock === 0;
         }
-        // statusTab === "all": matchStatus = true (hiển thị tất cả, sản phẩm ngưng bán đứng cuối)
+        // statusTab === "all": ẩn sản phẩm đã xóa mềm / ngưng bán (đồng bộ với bộ đếm Tất cả & BUG-01)
         return matchSearch && matchCategory && matchStatus;
       })
       .sort((a, b) => {
