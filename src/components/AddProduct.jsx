@@ -5,7 +5,7 @@ import {
   Camera, Layers, TrendingUp, Plus,
   Loader2, ScanLine
 } from "lucide-react";
-import { useProductStore, CATEGORIES, UNITS, formatUnit, getCategoryCanonical } from "./store/productStore";
+import { useProductStore, CATEGORIES, UNITS, formatUnit, formatCategoryName, getCategoryCanonical } from "./store/productStore";
 import { uploadImageToCloudinary } from "../services/uploadService";
 import { BarcodeImageDecoder } from "./BarcodeImageDecoder";
 import { useTranslation } from "../i18n/useTranslation";
@@ -71,6 +71,12 @@ export function AddProduct({ onBack }) {
   const isEn = language === 'en';
   const { addProduct, products, fetchProducts, categories, fetchCategories } = useProductStore();
 
+  useEffect(() => {
+    if (!categories || categories.length === 0) {
+      fetchCategories().catch(() => {});
+    }
+  }, [categories?.length, fetchCategories]);
+
   // Hợp nhất danh mục thật từ backend (có id DB) với 7 danh mục mặc định, khử trùng theo code/tên (BUG-02)
   const categoryOptions = useMemo(() => {
     const normalizeText = (val) => String(val || "").trim().toLowerCase();
@@ -107,7 +113,7 @@ export function AddProduct({ onBack }) {
         categoryId: dbId,
         code: cat.code || matchedDefault?.value || "",
         label: cat.name || matchedDefault?.label || "",
-        labelEn: matchedDefault?.labelEn || cat.name || "",
+        labelEn: formatCategoryName(cat.name || matchedDefault?.label, true),
         icon: matchedDefault?.icon || "🏷️",
       });
     });

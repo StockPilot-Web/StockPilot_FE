@@ -394,7 +394,7 @@ export function StaffPage() {
   const endIdx = Math.min(currentPage * pageSize, filteredStaff.length);
 
   return (
-    <div className="space-y-4 pb-20 font-sans text-slate-800 max-w-7xl w-full min-w-0 mx-auto">
+    <div className="space-y-4 pb-28 font-sans text-slate-800 max-w-7xl w-full min-w-0 mx-auto">
       {/* 1. TOP HERO BANNER */}
       <div
         style={{
@@ -722,12 +722,12 @@ export function StaffPage() {
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50/80 text-slate-500 uppercase tracking-wider text-[10.5px] font-bold border-b border-slate-200/80 whitespace-nowrap">
-                  <th className="py-3 pl-5 pr-3 font-bold w-24">{isEn ? 'Staff ID' : 'Mã NV'}</th>
-                  <th className="py-3 px-3 font-bold">{isEn ? 'Staff Member' : 'Nhân viên'}</th>
-                  <th className="py-3 px-3 font-bold">{isEn ? 'Role' : 'Vai trò'}</th>
-                  <th className="py-3 px-3 font-bold">{isEn ? 'Status' : 'Trạng thái'}</th>
-                  <th className="py-3 px-3 font-bold text-center">{isEn ? 'Orders' : 'Đơn hàng'}</th>
-                  <th className="py-3 pl-3 pr-5 font-bold text-right">{isEn ? 'Sales' : 'Doanh số'}</th>
+                  <th className="py-3 pl-4 pr-2.5 font-bold w-20">{isEn ? 'Staff ID' : 'Mã NV'}</th>
+                  <th className="py-3 px-2.5 font-bold">{isEn ? 'Staff Member' : 'Nhân viên'}</th>
+                  <th className="py-3 px-2.5 font-bold">{isEn ? 'Role' : 'Vai trò'}</th>
+                  <th className="py-3 px-2.5 font-bold">{isEn ? 'Status' : 'Trạng thái'}</th>
+                  <th className="py-3 px-2.5 font-bold text-center">{isEn ? 'Orders' : 'Đơn hàng'}</th>
+                  <th className="py-3 pl-2.5 pr-4 font-bold text-right">{isEn ? 'Sales' : 'Doanh số'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -780,14 +780,14 @@ export function StaffPage() {
                         )}
                       >
                         {/* ID */}
-                        <td className="py-3.5 pl-5 pr-3 whitespace-nowrap">
+                        <td className="py-3.5 pl-4 pr-2.5 whitespace-nowrap">
                           <span className="font-mono text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded-md">
                             {staffIdStr}
                           </span>
                         </td>
 
                         {/* Avatar + Name + Email */}
-                        <td className="py-3.5 px-3 min-w-[200px]">
+                        <td className="py-3.5 px-2.5 min-w-[160px]">
                           <div className="flex items-center gap-3">
                             <div
                               className={cn(
@@ -809,7 +809,7 @@ export function StaffPage() {
                         </td>
 
                         {/* Role */}
-                        <td className="py-3.5 px-3 whitespace-nowrap">
+                        <td className="py-3.5 px-2.5 whitespace-nowrap">
                           <span
                             className={cn(
                               'px-2.5 py-0.5 rounded-full text-[11px] font-semibold border inline-flex items-center gap-1 whitespace-nowrap',
@@ -822,7 +822,7 @@ export function StaffPage() {
                         </td>
 
                         {/* Status */}
-                        <td className="py-3.5 px-3 whitespace-nowrap">
+                        <td className="py-3.5 px-2.5 whitespace-nowrap">
                           {staff.isActive ? (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/90 whitespace-nowrap">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
@@ -837,14 +837,14 @@ export function StaffPage() {
                         </td>
 
                         {/* Orders */}
-                        <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                        <td className="py-3.5 px-2.5 text-center whitespace-nowrap">
                           <span className="inline-flex items-center justify-center min-w-8 font-bold text-blue-600 text-xs px-2 py-0.5 rounded-lg bg-blue-50/80 border border-blue-100 tabular-nums">
                             {staff.completedOrdersCount || 0}
                           </span>
                         </td>
 
                         {/* Sales */}
-                        <td className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
+                        <td className="py-3.5 pl-2.5 pr-4 text-right whitespace-nowrap">
                           <span className="font-bold text-[13px] text-slate-900 tabular-nums">
                             {formatVND(staff.totalAmountPaid || 0)}
                           </span>
