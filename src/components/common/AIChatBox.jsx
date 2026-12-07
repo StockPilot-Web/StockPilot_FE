@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { X, Send, RefreshCw, ArrowUpRight, Mic } from 'lucide-react';
 import { StockPilotAILogo } from './StockPilotAILogo';
+import { useToast } from './Toast';
 import { useVoiceAssistant } from '../../hooks/useVoiceAssistant';
 import { useTranslation } from '../../i18n/useTranslation';
 import { apiChatWithAssistant } from '../../services/analyticsService';
@@ -172,6 +173,7 @@ function renderChatMessage(text, isUser) {
 export function AIChatBox() {
   const { language } = useTranslation();
   const isEn = language === 'en';
+  const { toast } = useToast();
 
   const [isOpen, setIsOpen] = useState(false);
   const [hasOpenModal, setHasOpenModal] = useState(false);
@@ -212,6 +214,16 @@ export function AIChatBox() {
         onError: (err) => {
           console.warn('Voice error:', err);
           setVoiceInterimText('');
+          toast({
+            type: 'warning',
+            title: isEn ? 'Voice input unavailable' : 'Không thể nhận diện giọng nói',
+            message:
+              typeof err === 'string' && err.trim()
+                ? err
+                : isEn
+                  ? 'Groq Whisper is unavailable. Please switch to text input.'
+                  : 'Dịch vụ nhận diện giọng nói gặp sự cố. Vui lòng chuyển sang nhập câu hỏi bằng văn bản.',
+          });
         },
       });
     }

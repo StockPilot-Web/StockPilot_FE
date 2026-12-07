@@ -16,6 +16,7 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { AISuggestionsPanel } from '../../components/assistant/AISuggestionsPanel';
 import { detectSpeechLanguage, useVoiceAssistant } from '../../hooks/useVoiceAssistant';
 import { StockPilotAILogo } from '../../components/common/StockPilotAILogo';
+import { useToast } from '../../components/common/Toast';
 import { useEnterSearch } from '../../hooks/useEnterSearch';
 
 function parseInlineMarkdown(text) {
@@ -288,6 +289,7 @@ export function AIAssistantPage() {
   const { products, fetchProducts } = useProductStore();
   const { language } = useTranslation();
   const isEn = language === 'en';
+  const { toast } = useToast();
 
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
   const { draft: searchDraft, query: searchQuery, setDraft: setSearchDraft, apply: applySearch } = useEnterSearch();
@@ -337,6 +339,16 @@ export function AIAssistantPage() {
         onError: (err) => {
           console.warn('Voice error:', err);
           setVoiceInterimText('');
+          toast({
+            type: 'warning',
+            title: isEn ? 'Voice input unavailable' : 'Không thể nhận diện giọng nói',
+            message:
+              typeof err === 'string' && err.trim()
+                ? err
+                : isEn
+                  ? 'Groq Whisper is unavailable. Please switch to text input.'
+                  : 'Dịch vụ nhận diện giọng nói gặp sự cố. Vui lòng chuyển sang nhập câu hỏi bằng văn bản.',
+          });
         },
       });
     }

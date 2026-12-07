@@ -5,7 +5,7 @@ import {
   Camera, Layers, TrendingUp, Plus,
   Loader2, ScanLine
 } from "lucide-react";
-import { useProductStore, CATEGORIES, UNITS, formatUnit, formatCategoryName } from "./store/productStore";
+import { useProductStore, CATEGORIES, UNITS, formatUnit, formatCategoryName, getCategoryCanonical } from "./store/productStore";
 import { uploadImageToCloudinary } from "../services/uploadService";
 import { BarcodeImageDecoder } from "./BarcodeImageDecoder";
 import { useTranslation } from "../i18n/useTranslation";
@@ -77,27 +77,62 @@ export function AddProduct({ onBack }) {
     }
   }, [categories?.length, fetchCategories]);
 
+  // Hợp nhất danh mục thật từ backend (có id DB) với 7 danh mục mặc định, khử trùng theo code/tên (BUG-02)
   const categoryOptions = useMemo(() => {
-    if (Array.isArray(categories) && categories.length > 0) {
-      return categories.map((cat) => {
-        const matchedStatic = CATEGORIES.find(
-          (c) =>
-            c.value.toUpperCase() === String(cat.code || '').toUpperCase() ||
-            c.label.toLowerCase() === String(cat.name || '').toLowerCase()
-        );
-        return {
-          value: String(cat.id),
-          label: `${matchedStatic?.icon || '📦'} ${formatCategoryName(cat.name, isEn)}`,
-          isId: true,
-        };
+    const normalizeText = (val) => String(val || "").trim().toLowerCase();
+    const merged = [];
+    const seenIds = new Set();
+    const seenCodes = new Set();
+    const seenNames = new Set();
+
+    (Array.isArray(categories) ? categories : []).forEach((cat) => {
+      if (!cat || cat.isActive === false) return;
+      const dbId = Number(cat.id);
+      if (!Number.isInteger(dbId) || dbId <= 0 || seenIds.has(dbId)) return;
+
+      const rawCode = normalizeText(cat.code);
+      const canonicalCode = rawCode ? getCategoryCanonical(rawCode) : "";
+      const nameKey = normalizeText(cat.name);
+
+      const matchedDefault = CATEGORIES.find(
+        (def) =>
+          (canonicalCode && def.value === canonicalCode) ||
+          (rawCode && def.value === rawCode) ||
+          (nameKey && (normalizeText(def.label) === nameKey || normalizeText(def.labelEn) === nameKey))
+      );
+
+      seenIds.add(dbId);
+      if (rawCode) seenCodes.add(rawCode);
+      if (canonicalCode) seenCodes.add(canonicalCode);
+      if (matchedDefault?.value) seenCodes.add(matchedDefault.value);
+      if (nameKey) seenNames.add(nameKey);
+      if (matchedDefault?.label) seenNames.add(normalizeText(matchedDefault.label));
+
+      merged.push({
+        value: `id:${dbId}`,
+        categoryId: dbId,
+        code: cat.code || matchedDefault?.value || "",
+        label: cat.name || matchedDefault?.label || "",
+        labelEn: formatCategoryName(cat.name || matchedDefault?.label, true),
+        icon: matchedDefault?.icon || "🏷️",
       });
-    }
-    return CATEGORIES.map((cat) => ({
-      value: cat.value,
-      label: `${cat.icon} ${isEn ? (cat.labelEn || cat.label) : cat.label}`,
-      isId: false,
-    }));
-  }, [categories, isEn]);
+    });
+
+    CATEGORIES.forEach((def) => {
+      const defNameKey = normalizeText(def.label);
+      if (seenCodes.has(def.value) || seenNames.has(defNameKey)) return;
+      merged.push({
+        value: def.value,
+        categoryId: null,
+        code: def.value,
+        label: def.label,
+        labelEn: def.labelEn || def.label,
+        icon: def.icon,
+      });
+    });
+
+    return merged;
+  }, [categories]);
 
   // Tập hợp tất cả mã sản phẩm / SKU hiện có trong hệ thống
   const existingCodes = useMemo(() => {
@@ -157,12 +192,16 @@ export function AddProduct({ onBack }) {
   const [showBarcodeDecoder, setShowBarcodeDecoder] = useState(false);
   const fileInputRef = useRef(null);
 
-  // Đảm bảo dữ liệu sản phẩm được tải để tính toán mã gợi ý và kiểm tra trùng
+  // Đảm bảo dữ liệu sản phẩm và danh mục được tải để tính toán mã gợi ý, kiểm tra trùng và hiển thị đủ danh mục thật
   useEffect(() => {
     if (!products || products.length === 0) {
       fetchProducts();
     }
   }, [fetchProducts, products]);
+
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
 
   const normalizedInputSku = (form.sku || "").trim().toUpperCase();
   const isInvalidSkuFormat = Boolean(normalizedInputSku && !/^SP[0-9]+$/.test(normalizedInputSku));
@@ -287,19 +326,20 @@ export function AddProduct({ onBack }) {
         }
       }
 
-      const selectedCatOption = categoryOptions.find((c) => c.value === String(form.category));
-      const numericCatId =
-        selectedCatOption?.isId && Number.isInteger(Number(form.category)) && Number(form.category) > 0
-          ? Number(form.category)
-          : undefined;
-
-      const item = await addProduct({
+      const selectedCategory = categoryOptions.find((cat) => cat.value === form.category);
+      const productPayload = {
         ...form,
-        ...(numericCatId ? { categoryId: numericCatId, category: undefined } : {}),
         sku: cleanSku,
         code: cleanSku,
         imageUrl: finalImageUrl || undefined,
-      });
+      };
+      if (selectedCategory?.categoryId != null) {
+        productPayload.categoryId = Number(selectedCategory.categoryId);
+        productPayload.category = selectedCategory.code || selectedCategory.label;
+      }
+
+      const item = await addProduct(productPayload);
+      fetchCategories().catch(() => {});
 
       setCreatedProduct(item);
       setSubmitted(true);
@@ -469,7 +509,7 @@ export function AddProduct({ onBack }) {
                     <option value="">{isEn ? "-- Select category --" : "-- Chọn danh mục ngành hàng --"}</option>
                     {categoryOptions.map((cat) => (
                       <option key={cat.value} value={cat.value}>
-                        {cat.label}
+                        {cat.icon} {isEn ? (cat.labelEn || cat.label) : cat.label}
                       </option>
                     ))}
                   </select>

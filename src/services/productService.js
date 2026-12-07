@@ -41,41 +41,54 @@ export async function apiCreateProduct(payload) {
     let catId = undefined;
     let normalizedCode = undefined;
     let expectedCategoryName = undefined;
-    if (typeof payload.categoryId === 'number') {
-      catId = payload.categoryId;
+    const parsedCategoryId = Number(payload.categoryId);
+    if (
+      payload.categoryId !== undefined &&
+      payload.categoryId !== null &&
+      payload.categoryId !== '' &&
+      Number.isInteger(parsedCategoryId) &&
+      parsedCategoryId > 0
+    ) {
+      catId = parsedCategoryId;
     } else if (payload.category) {
-      const categories = await apiGetCategories().catch(() => []);
-      const catList = Array.isArray(categories) ? categories : [];
-      // Map frontend value codes (tpcn, drink, ...) to DB codes (TPCN, DRINK, ...) & Vietnamese names
-      const catValueToMeta = {
-        'tpcn': { code: 'TPCN', name: 'Thực phẩm' },
-        'thuc-pham': { code: 'TPCN', name: 'Thực phẩm' },
-        'do-an': { code: 'TPCN', name: 'Thực phẩm' },
-        'drink': { code: 'DRINK', name: 'Đồ uống' },
-        'do-uong': { code: 'DRINK', name: 'Đồ uống' },
-        'spice': { code: 'SPICE', name: 'Gia vị & Đồ khô' },
-        'gia-vi': { code: 'SPICE', name: 'Gia vị & Đồ khô' },
-        'house': { code: 'HOUSE', name: 'Đồ dùng gia đình' },
-        'gia-dinh': { code: 'HOUSE', name: 'Đồ dùng gia đình' },
-        'gia-dung': { code: 'HOUSE', name: 'Đồ dùng gia đình' },
-        'care': { code: 'CARE', name: 'Chăm sóc cá nhân' },
-        'ca-nhan': { code: 'CARE', name: 'Chăm sóc cá nhân' },
-        'office': { code: 'OFFICE', name: 'Đồ dùng văn phòng' },
-        'van-phong': { code: 'OFFICE', name: 'Đồ dùng văn phòng' },
-        'misc': { code: 'MISC', name: 'Tiêu dùng khác' },
-        'tieu-dung': { code: 'MISC', name: 'Tiêu dùng khác' },
-      };
-      const key = String(payload.category).toLowerCase().trim();
-      const meta = catValueToMeta[key];
-      normalizedCode = meta?.code || String(payload.category).toUpperCase().trim();
-      expectedCategoryName = meta?.name || String(payload.category).trim();
-      const matched = catList.find(
-        (c) =>
-          c.code?.toUpperCase() === normalizedCode ||
-          c.name?.toLowerCase().trim() === expectedCategoryName.toLowerCase() ||
-          c.id === Number(payload.category)
-      );
-      if (matched) catId = matched.id;
+      const rawCategory = String(payload.category).trim();
+      const prefixedIdMatch = rawCategory.match(/^id:(\d+)$/);
+      if (prefixedIdMatch) {
+        catId = Number(prefixedIdMatch[1]);
+      } else {
+        const categories = await apiGetCategories().catch(() => []);
+        const catList = Array.isArray(categories) ? categories : [];
+        // Map frontend value codes (tpcn, drink, ...) to DB codes (TPCN, DRINK, ...) & Vietnamese names
+        const catValueToMeta = {
+          'tpcn': { code: 'TPCN', name: 'Thực phẩm' },
+          'thuc-pham': { code: 'TPCN', name: 'Thực phẩm' },
+          'do-an': { code: 'TPCN', name: 'Thực phẩm' },
+          'drink': { code: 'DRINK', name: 'Đồ uống' },
+          'do-uong': { code: 'DRINK', name: 'Đồ uống' },
+          'spice': { code: 'SPICE', name: 'Gia vị & Đồ khô' },
+          'gia-vi': { code: 'SPICE', name: 'Gia vị & Đồ khô' },
+          'house': { code: 'HOUSE', name: 'Đồ dùng gia đình' },
+          'gia-dinh': { code: 'HOUSE', name: 'Đồ dùng gia đình' },
+          'gia-dung': { code: 'HOUSE', name: 'Đồ dùng gia đình' },
+          'care': { code: 'CARE', name: 'Chăm sóc cá nhân' },
+          'ca-nhan': { code: 'CARE', name: 'Chăm sóc cá nhân' },
+          'office': { code: 'OFFICE', name: 'Đồ dùng văn phòng' },
+          'van-phong': { code: 'OFFICE', name: 'Đồ dùng văn phòng' },
+          'misc': { code: 'MISC', name: 'Tiêu dùng khác' },
+          'tieu-dung': { code: 'MISC', name: 'Tiêu dùng khác' },
+        };
+        const key = rawCategory.toLowerCase();
+        const meta = catValueToMeta[key];
+        normalizedCode = meta?.code || rawCategory.toUpperCase();
+        expectedCategoryName = meta?.name || rawCategory;
+        const matched = catList.find(
+          (c) =>
+            c.code?.toUpperCase() === normalizedCode ||
+            c.name?.toLowerCase().trim() === expectedCategoryName.toLowerCase() ||
+            c.id === Number(rawCategory)
+        );
+        if (matched) catId = matched.id;
+      }
     }
 
     body = {
@@ -149,7 +162,7 @@ export async function apiDeleteProduct(id) {
 // ─── Categories ───
 // GET /categories
 export async function apiGetCategories() {
-  const { data } = await apiClient.get('/categories?limit=50');
+  const { data } = await apiClient.get('/categories?limit=200');
   // Backend returns { success, items, pagination } — not data.data
   return data.items || data.data || data || [];
 }

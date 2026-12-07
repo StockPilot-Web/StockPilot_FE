@@ -114,6 +114,7 @@ export function useVoiceAssistant({ language = 'vi' } = {}) {
   // 2s Auto-Submit Silence Timer refs & Submission Guards
   const silenceTimeoutRef = useRef(null);
   const onFinalCallbackRef = useRef(null);
+  const onErrorCallbackRef = useRef(null);
   const capturedTextRef = useRef('');
   const hasSubmittedTurnRef = useRef(false);
   const isTranscribingRef = useRef(false);
@@ -240,6 +241,7 @@ export function useVoiceAssistant({ language = 'vi' } = {}) {
       setIsTranscribing(true);
 
       recorder.onstop = async () => {
+        let transcribeErr = null;
         try {
           if (mediaStreamRef.current) {
             mediaStreamRef.current.getTracks().forEach((t) => t.stop());
@@ -259,16 +261,28 @@ export function useVoiceAssistant({ language = 'vi' } = {}) {
             }
           }
         } catch (err) {
+          transcribeErr = err;
           console.warn('Groq Whisper transcribe failed, fallback to Web Speech:', err);
         } finally {
           setIsTranscribing(false);
           isTranscribingRef.current = false;
         }
 
-        // Fallback sang text đã nhận diện từ Web Speech nếu Groq Whisper rỗng
+        // Fallback sang text đã nhận diện từ Web Speech nếu Groq Whisper thất bại hoặc rỗng
         const fallbackText = normalizeVietnameseSpeechText(capturedTextRef.current);
         if (fallbackText && fallbackText.trim()) {
           submitTextOnce(fallbackText.trim());
+          return;
+        }
+
+        // Nếu cả Groq Whisper lẫn Web Speech đều không có kết quả -> báo lỗi thân thiện để người dùng nhập văn bản
+        if (transcribeErr) {
+          const msg =
+            transcribeErr?.response?.data?.error?.message ||
+            (language === 'en'
+              ? 'Voice recognition (Groq Whisper) is temporarily unavailable. Please type your question instead.'
+              : 'Dịch vụ nhận diện giọng nói đang gặp sự cố hoặc mất kết nối. Vui lòng chuyển sang nhập câu hỏi dạng văn bản.');
+          onErrorCallbackRef.current?.(msg);
         }
       };
 
@@ -293,7 +307,7 @@ export function useVoiceAssistant({ language = 'vi' } = {}) {
   }, [submitTextOnce]);
 
   // ─── 2. Speech-To-Text với Groq Whisper và Tự động gửi sau 2 giây im lặng ───
-  const startListening = useCallback(async ({ onInterim, onFinal, _onError }) => {
+  const startListening = useCallback(async ({ onInterim, onFinal, onError }) => {
     if (typeof window === 'undefined') return;
 
     // Dừng phát âm thanh ngay lập tức nếu AI đang nói
@@ -311,6 +325,7 @@ export function useVoiceAssistant({ language = 'vi' } = {}) {
     hasSubmittedTurnRef.current = false;
     isTranscribingRef.current = false;
     onFinalCallbackRef.current = onFinal;
+    onErrorCallbackRef.current = onError;
     capturedTextRef.current = '';
     setAskedByVoice(true);
     setIsListening(true);
