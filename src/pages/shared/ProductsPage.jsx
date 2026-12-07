@@ -2562,12 +2562,13 @@ export function ProductsPage() {
                     flex: 1,
                     padding: "12px",
                     borderRadius: 12,
-                    background: "#f1f5f9",
-                    color: "#475569",
-                    border: "1px solid #cbd5e1",
+                    background: "linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)",
+                    color: "white",
+                    border: "none",
                     fontWeight: 700,
                     fontSize: 13,
                     cursor: "pointer",
+                    boxShadow: "0 4px 14px rgba(220, 38, 38, 0.3)",
                   }}
                 >
                   {t('cancel', 'Hủy bỏ')}
