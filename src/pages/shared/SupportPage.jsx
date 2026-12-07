@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Send, Loader2, LifeBuoy, ArrowLeft, CheckCircle2, ImagePlus } from 'lucide-react';
+import { Plus, Send, Loader2, LifeBuoy, ArrowLeft, CheckCircle2, ImagePlus, Lock } from 'lucide-react';
 import { useToast } from '../../components/common/Toast';
 import { useTranslation } from '../../i18n/useTranslation';
 import { MessageThread, Composer, PendingImages, useImagePicker, usePolling } from '../../components/support/SupportChat';
@@ -32,7 +32,7 @@ const STORE_STATUS_HINT = {
   OPEN: 'Đội hỗ trợ đã nhận yêu cầu và sẽ trả lời sớm.',
   IN_PROGRESS: 'Đội hỗ trợ đang xử lý yêu cầu của bạn.',
   WAITING_STORE: 'Đội hỗ trợ đang chờ bạn phản hồi.',
-  RESOLVED: 'Yêu cầu đã được giải quyết. Gửi thêm tin nhắn sẽ mở lại yêu cầu.',
+  RESOLVED: 'Yêu cầu đã được giải quyết và đóng lại. Nếu cần hỗ trợ thêm, vui lòng gửi yêu cầu mới.',
 };
 
 const getStoreStatusHint = (status, isEn) => {
@@ -41,7 +41,7 @@ const getStoreStatusHint = (status, isEn) => {
       case 'OPEN': return 'Support team has received your ticket and will respond shortly.';
       case 'IN_PROGRESS': return 'Support team is actively processing your request.';
       case 'WAITING_STORE': return 'Support team is awaiting your reply.';
-      case 'RESOLVED': return 'Ticket resolved. Sending a new message will reopen it.';
+      case 'RESOLVED': return 'Ticket resolved and closed. Please submit a new ticket if you need further assistance.';
       default: return '';
     }
   }
@@ -376,11 +376,24 @@ export function SupportPage() {
               <div className="flex-1 overflow-y-auto p-5 bg-slate-50/70">
                 <MessageThread messages={ticket.messages} viewerIsAdmin={false} fetchAttachment={apiFetchMyAttachment} />
               </div>
-              <Composer
-                onSend={handleReply}
-                placeholder={ticket.status === 'RESOLVED' ? (isEn ? 'Send message to reopen ticket' : 'Gửi tin nhắn để mở lại yêu cầu') : (isEn ? 'Type message to support team' : 'Nhập tin nhắn cho đội hỗ trợ')}
-                onError={(msg) => toast({ type: 'warning', title: isEn ? 'Cannot add image' : 'Không thêm được ảnh', description: msg })}
-              />
+              {ticket.status === 'RESOLVED' ? (
+                <div className="px-5 py-3.5 border-t border-[#E5E7EB] bg-slate-50/90 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                  <div className="flex items-center gap-2 text-[13px] text-[#475569]">
+                    <Lock className="w-4 h-4 text-[#64748B] shrink-0" />
+                    <span>{isEn ? 'This ticket is resolved and closed.' : 'Yêu cầu này đã được giải quyết và đóng lại.'}</span>
+                  </div>
+                  <button type="button" onClick={() => setSearchParams({ new: '' })} className={ui.btnSecondary}>
+                    <Plus className="w-3.5 h-3.5" />
+                    {isEn ? 'New Support Ticket' : 'Gửi yêu cầu mới'}
+                  </button>
+                </div>
+              ) : (
+                <Composer
+                  onSend={handleReply}
+                  placeholder={isEn ? 'Type message to support team' : 'Nhập tin nhắn cho đội hỗ trợ'}
+                  onError={(msg) => toast({ type: 'warning', title: isEn ? 'Cannot add image' : 'Không thêm được ảnh', description: msg })}
+                />
+              )}
             </>
           ) : selectedId ? (
             <div className="p-5 space-y-3">
