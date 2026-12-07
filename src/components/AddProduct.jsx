@@ -5,7 +5,7 @@ import {
   Camera, Layers, TrendingUp, Plus,
   Loader2, ScanLine
 } from "lucide-react";
-import { useProductStore, CATEGORIES, UNITS, formatUnit } from "./store/productStore";
+import { useProductStore, CATEGORIES, UNITS, formatUnit, formatCategoryName } from "./store/productStore";
 import { uploadImageToCloudinary } from "../services/uploadService";
 import { BarcodeImageDecoder } from "./BarcodeImageDecoder";
 import { useTranslation } from "../i18n/useTranslation";
@@ -69,7 +69,35 @@ export function getNextAvailableSku(products = []) {
 export function AddProduct({ onBack }) {
   const { language } = useTranslation();
   const isEn = language === 'en';
-  const { addProduct, products, fetchProducts } = useProductStore();
+  const { addProduct, products, fetchProducts, categories, fetchCategories } = useProductStore();
+
+  useEffect(() => {
+    if (!categories || categories.length === 0) {
+      fetchCategories().catch(() => {});
+    }
+  }, [categories?.length, fetchCategories]);
+
+  const categoryOptions = useMemo(() => {
+    if (Array.isArray(categories) && categories.length > 0) {
+      return categories.map((cat) => {
+        const matchedStatic = CATEGORIES.find(
+          (c) =>
+            c.value.toUpperCase() === String(cat.code || '').toUpperCase() ||
+            c.label.toLowerCase() === String(cat.name || '').toLowerCase()
+        );
+        return {
+          value: String(cat.id),
+          label: `${matchedStatic?.icon || '📦'} ${formatCategoryName(cat.name, isEn)}`,
+          isId: true,
+        };
+      });
+    }
+    return CATEGORIES.map((cat) => ({
+      value: cat.value,
+      label: `${cat.icon} ${isEn ? (cat.labelEn || cat.label) : cat.label}`,
+      isId: false,
+    }));
+  }, [categories, isEn]);
 
   // Tập hợp tất cả mã sản phẩm / SKU hiện có trong hệ thống
   const existingCodes = useMemo(() => {
@@ -259,8 +287,15 @@ export function AddProduct({ onBack }) {
         }
       }
 
+      const selectedCatOption = categoryOptions.find((c) => c.value === String(form.category));
+      const numericCatId =
+        selectedCatOption?.isId && Number.isInteger(Number(form.category)) && Number(form.category) > 0
+          ? Number(form.category)
+          : undefined;
+
       const item = await addProduct({
         ...form,
+        ...(numericCatId ? { categoryId: numericCatId, category: undefined } : {}),
         sku: cleanSku,
         code: cleanSku,
         imageUrl: finalImageUrl || undefined,
@@ -432,9 +467,9 @@ export function AddProduct({ onBack }) {
                       } focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer`}
                   >
                     <option value="">{isEn ? "-- Select category --" : "-- Chọn danh mục ngành hàng --"}</option>
-                    {CATEGORIES.map((cat) => (
+                    {categoryOptions.map((cat) => (
                       <option key={cat.value} value={cat.value}>
-                        {cat.icon} {isEn ? (cat.labelEn || cat.label) : cat.label}
+                        {cat.label}
                       </option>
                     ))}
                   </select>
