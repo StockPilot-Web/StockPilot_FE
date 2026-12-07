@@ -1,11 +1,60 @@
 import { create } from 'zustand';
 import { apiClient } from '../../lib/apiClient';
+import { useAuthStore } from './authStore';
 import { useProductStore, broadcastProductChange } from './productStore';
+
+const PRICING_PAGE_SIZE = 500;
 
 let pricingFetchSeq = 0;
 
-// The automatic first calculation runs at most once per page session.
+// The automatic first calculation runs at most once per authenticated user/store session.
+const getPricingSessionKey = (authState) => {
+  const userId = authState?.user?.id;
+  const storeId = authState?.user?.storeId;
+  if (userId == null || storeId == null) return null;
+  return `${userId}:${storeId}`;
+};
+
+let autoRecalcSessionKey = getPricingSessionKey(useAuthStore.getState());
 let autoRecalcTried = false;
+let autoRecalcInFlight = false;
+
+const syncAutoRecalcSession = () => {
+  const sessionKey = getPricingSessionKey(useAuthStore.getState());
+  if (sessionKey !== autoRecalcSessionKey) {
+    autoRecalcSessionKey = sessionKey;
+    autoRecalcTried = false;
+    autoRecalcInFlight = false;
+  }
+  return sessionKey;
+};
+
+const extractPricingItems = (response) => {
+  const payload = response?.data?.data || response?.data || [];
+  return Array.isArray(payload) ? payload : [];
+};
+
+const fetchAllPricingPages = async () => {
+  const firstResponse = await apiClient.get('/pricing', {
+    params: { page: 1, limit: PRICING_PAGE_SIZE },
+  });
+  const firstItems = extractPricingItems(firstResponse);
+  const totalPages = Number(firstResponse.data?.pagination?.totalPages);
+
+  if (!Number.isSafeInteger(totalPages) || totalPages <= 1) {
+    return firstItems;
+  }
+
+  const remainingResponses = await Promise.all(
+    Array.from({ length: totalPages - 1 }, (_, index) =>
+      apiClient.get('/pricing', {
+        params: { page: index + 2, limit: PRICING_PAGE_SIZE },
+      })
+    )
+  );
+
+  return firstItems.concat(...remainingResponses.map(extractPricingItems));
+};
 
 const PRICING_FACTOR_META = {
   SLOW_MOVING: { category: 'Tồn kho & Luân chuyển', name: 'Hàng chậm luân chuyển' },
@@ -50,6 +99,7 @@ export const usePricingStore = create((set, get) => ({
 
   fetchRecommendations: async (options = {}) => {
     const { silent = false } = options;
+    const sessionKey = syncAutoRecalcSession();
     const seq = ++pricingFetchSeq;
     const hasData = get().recommendations.length > 0;
     if (!silent && !hasData) {
@@ -59,10 +109,10 @@ export const usePricingStore = create((set, get) => ({
     }
     try {
       const [resRecs, resHist] = await Promise.allSettled([
-        apiClient.get('/pricing'),
+        fetchAllPricingPages(),
         apiClient.get('/pricing/history'),
       ]);
-      if (seq !== pricingFetchSeq) return;
+      if (seq !== pricingFetchSeq) return false;
 
       const extractErr = (reason, fallback) =>
         reason?.response?.data?.error?.message || reason?.message || fallback;
@@ -77,8 +127,7 @@ export const usePricingStore = create((set, get) => ({
 
       let mapped = [];
       if (resRecs.status === 'fulfilled') {
-        const payload = resRecs.value.data?.data || resRecs.value.data || [];
-        const items = Array.isArray(payload) ? payload : [];
+        const items = resRecs.value;
 
         mapped = items.map((item) => {
           const reason = item.reasonJson || {};
@@ -142,13 +191,35 @@ export const usePricingStore = create((set, get) => ({
       // pending rows created by an older decision-engine version after a pricing formula changes.
       // The session guard prevents a store with nothing to suggest from recalculating on every refresh.
       const hasPendingRecommendations = mapped.some((item) => item.status === 'pending');
-      if (resRecs.status === 'fulfilled' && !hasPendingRecommendations && !get().isCalculating && !autoRecalcTried) {
-        autoRecalcTried = true;
-        get().triggerRecalculate({ background: true });
+      if (
+        sessionKey &&
+        getPricingSessionKey(useAuthStore.getState()) === sessionKey &&
+        resRecs.status === 'fulfilled' &&
+        !hasPendingRecommendations &&
+        !get().isCalculating &&
+        !autoRecalcTried &&
+        !autoRecalcInFlight
+      ) {
+        autoRecalcInFlight = true;
+        void get()
+          .triggerRecalculate({ background: true, sessionKey })
+          .then((succeeded) => {
+            if (succeeded && getPricingSessionKey(useAuthStore.getState()) === sessionKey) {
+              autoRecalcTried = true;
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            if (getPricingSessionKey(useAuthStore.getState()) === sessionKey) {
+              autoRecalcInFlight = false;
+            }
+          });
       }
+      return resRecs.status === 'fulfilled';
     } catch (err) {
       console.warn('Could not fetch pricing recommendations from backend:', err?.message);
       set({ recommendations: [], isLoading: false, error: err?.message });
+      return false;
     }
   },
 
@@ -216,22 +287,30 @@ export const usePricingStore = create((set, get) => ({
   },
 
   triggerRecalculate: async (options = {}) => {
+    const expectedSessionKey = options.sessionKey || null;
     if (!options.background) {
       set({ isLoading: true });
     }
     set({ isCalculating: true });
     try {
       await apiClient.post('/decision-engine/recalculate');
-      await get().fetchRecommendations();
+      if (expectedSessionKey && getPricingSessionKey(useAuthStore.getState()) !== expectedSessionKey) {
+        return false;
+      }
+      const fetchSucceeded = await get().fetchRecommendations();
       // No product-change broadcast here: recalculating suggestions changes no product, and the
       // broadcast made the sidebar refetch → auto-recalculate → broadcast again (an endless loop
       // that kept reloading the POS product grid).
+      return fetchSucceeded === true;
     } catch (err) {
       console.error('Error recalculating pricing engine:', err);
       // Background refreshes stay silent; a user-triggered recalculation must see the failure.
       if (!options.background) throw err;
+      return false;
     } finally {
-      set({ isLoading: false, isCalculating: false });
+      if (!expectedSessionKey || getPricingSessionKey(useAuthStore.getState()) === expectedSessionKey) {
+        set({ isLoading: false, isCalculating: false });
+      }
     }
   },
 
@@ -239,3 +318,22 @@ export const usePricingStore = create((set, get) => ({
     return get().triggerRecalculate();
   },
 }));
+
+useAuthStore.subscribe((state, previousState) => {
+  const nextSessionKey = getPricingSessionKey(state);
+  const previousSessionKey = getPricingSessionKey(previousState);
+  if (nextSessionKey === previousSessionKey) return;
+
+  autoRecalcSessionKey = nextSessionKey;
+  autoRecalcTried = false;
+  autoRecalcInFlight = false;
+  pricingFetchSeq += 1;
+  usePricingStore.setState({
+    recommendations: [],
+    history: [],
+    isLoading: false,
+    isCalculating: false,
+    lastFetchedAt: 0,
+    error: null,
+  });
+});
