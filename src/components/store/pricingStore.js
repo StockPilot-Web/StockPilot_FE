@@ -138,9 +138,11 @@ export const usePricingStore = create((set, get) => ({
         error: failedParts.length ? failedParts.join(' | ') : null,
       });
 
-      // If no recommendations exist and /pricing succeeded, trigger the automatic initial calculation
-      // once per session (a store with nothing to suggest must not recalculate on every refresh).
-      if (resRecs.status === 'fulfilled' && mapped.length === 0 && !get().isCalculating && !autoRecalcTried) {
+      // If there are no current pending recommendations, trigger one calculation. This also refreshes
+      // pending rows created by an older decision-engine version after a pricing formula changes.
+      // The session guard prevents a store with nothing to suggest from recalculating on every refresh.
+      const hasPendingRecommendations = mapped.some((item) => item.status === 'pending');
+      if (resRecs.status === 'fulfilled' && !hasPendingRecommendations && !get().isCalculating && !autoRecalcTried) {
         autoRecalcTried = true;
         get().triggerRecalculate({ background: true });
       }
