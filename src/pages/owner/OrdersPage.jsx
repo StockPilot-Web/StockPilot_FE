@@ -608,7 +608,7 @@ export function OrdersPage() {
 
         loadOrders();
 
-        fetchProducts({ force: true });
+        fetchProducts();
 
       }
 

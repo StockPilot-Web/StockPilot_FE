@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { apiClient } from '../../lib/apiClient';
+import { QUERY_STALE_TIME, queryClient, queryKeys } from '../../lib/queryClient';
 import { useAuthStore } from './authStore';
 import { useProductStore, broadcastProductChange } from './productStore';
 
@@ -56,6 +57,33 @@ const fetchAllPricingPages = async () => {
   return firstItems.concat(...remainingResponses.map(extractPricingItems));
 };
 
+const fetchPricingSnapshot = async () => {
+  const [recommendationsResult, historyResult] = await Promise.allSettled([
+    fetchAllPricingPages(),
+    apiClient.get('/pricing/history'),
+  ]);
+  const extractErr = (reason, fallback) =>
+    reason?.response?.data?.error?.message || reason?.message || fallback;
+  const errors = [
+    recommendationsResult.status === 'rejected'
+      ? `Đề xuất giá (/pricing): ${extractErr(recommendationsResult.reason, 'Lỗi kết nối')}`
+      : null,
+    historyResult.status === 'rejected'
+      ? `Lịch sử giá (/pricing/history): ${extractErr(historyResult.reason, 'Lỗi kết nối')}`
+      : null,
+  ].filter(Boolean);
+
+  if (errors.length > 0) {
+    throw new Error(errors.join(' | '));
+  }
+
+  return {
+    recommendations: recommendationsResult.value,
+    history: historyResult.value.data?.data || [],
+    errors: [],
+  };
+};
+
 const PRICING_FACTOR_META = {
   SLOW_MOVING: { category: 'Tồn kho & Luân chuyển', name: 'Hàng chậm luân chuyển' },
   DEAD_STOCK_WARNING: { category: 'Tồn kho & Ứ đọng', name: 'Cảnh báo hàng ứ đọng' },
@@ -98,36 +126,32 @@ export const usePricingStore = create((set, get) => ({
   },
 
   fetchRecommendations: async (options = {}) => {
-    const { silent = false } = options;
+    const { silent = false, force = false } = options;
     const sessionKey = syncAutoRecalcSession();
     const seq = ++pricingFetchSeq;
-    const hasData = get().recommendations.length > 0;
-    if (!silent && !hasData) {
+    const queryKey = queryKeys.pricing.data({ pageSize: PRICING_PAGE_SIZE });
+    const hasData = get().recommendations.length > 0 || get().history.length > 0;
+    const hasCachedSnapshot = queryClient.getQueryData(queryKey) !== undefined;
+    if (!silent && !hasData && !hasCachedSnapshot) {
       set({ isLoading: true, error: null });
     } else {
       set({ error: null });
     }
     try {
-      const [resRecs, resHist] = await Promise.allSettled([
-        fetchAllPricingPages(),
-        apiClient.get('/pricing/history'),
-      ]);
+      const snapshot = await queryClient.fetchQuery({
+        queryKey,
+        queryFn: fetchPricingSnapshot,
+        staleTime: force ? 0 : QUERY_STALE_TIME,
+      });
       if (seq !== pricingFetchSeq) return false;
 
-      const extractErr = (reason, fallback) =>
-        reason?.response?.data?.error?.message || reason?.message || fallback;
-
-      const failedParts = [];
-      if (resRecs.status === 'rejected') {
-        failedParts.push(`Đề xuất giá (/pricing): ${extractErr(resRecs.reason, 'Lỗi kết nối')}`);
-      }
-      if (resHist.status === 'rejected') {
-        failedParts.push(`Lịch sử giá (/pricing/history): ${extractErr(resHist.reason, 'Lỗi kết nối')}`);
-      }
+      const recommendationsFetched = snapshot.recommendations !== null;
+      const historyFetched = snapshot.history !== null;
+      const failedParts = snapshot.errors || [];
 
       let mapped = [];
-      if (resRecs.status === 'fulfilled') {
-        const items = resRecs.value;
+      if (recommendationsFetched) {
+        const items = snapshot.recommendations;
 
         mapped = items.map((item) => {
           const reason = item.reasonJson || {};
@@ -164,8 +188,8 @@ export const usePricingStore = create((set, get) => ({
       }
 
       let history = [];
-      if (resHist.status === 'fulfilled') {
-        const hItems = resHist.value.data?.data || [];
+      if (historyFetched) {
+        const hItems = snapshot.history;
         history = hItems.map((h) => ({
           id: h.id,
           recommendationId: h.recommendationId,
@@ -181,9 +205,10 @@ export const usePricingStore = create((set, get) => ({
       }
 
       set({
-        recommendations: resRecs.status === 'fulfilled' ? mapped : get().recommendations,
-        history: resHist.status === 'fulfilled' ? history : get().history,
+        recommendations: recommendationsFetched ? mapped : get().recommendations,
+        history: historyFetched ? history : get().history,
         isLoading: false,
+        lastFetchedAt: Date.now(),
         error: failedParts.length ? failedParts.join(' | ') : null,
       });
 
@@ -194,7 +219,7 @@ export const usePricingStore = create((set, get) => ({
       if (
         sessionKey &&
         getPricingSessionKey(useAuthStore.getState()) === sessionKey &&
-        resRecs.status === 'fulfilled' &&
+        recommendationsFetched &&
         !hasPendingRecommendations &&
         !get().isCalculating &&
         !autoRecalcTried &&
@@ -215,10 +240,10 @@ export const usePricingStore = create((set, get) => ({
             }
           });
       }
-      return resRecs.status === 'fulfilled';
+      return recommendationsFetched;
     } catch (err) {
       console.warn('Could not fetch pricing recommendations from backend:', err?.message);
-      set({ recommendations: [], isLoading: false, error: err?.message });
+      set({ isLoading: false, error: err?.response?.data?.error?.message || err?.message || 'Lỗi tải đề xuất giá' });
       return false;
     }
   },
@@ -226,12 +251,13 @@ export const usePricingStore = create((set, get) => ({
   acceptRecommendation: async (id) => {
     try {
       await apiClient.post(`/pricing/${id}/accept`, { applyToStockItem: true });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pricing.all(), refetchType: 'none' });
       set((state) => ({
         recommendations: state.recommendations.map((r) =>
           r.id === id ? { ...r, status: 'accepted', decidedAt: new Date().toISOString() } : r
         ),
       }));
-      await get().fetchRecommendations();
+      await get().fetchRecommendations({ silent: true, force: true });
       useProductStore.setState({ lastFetchedAt: 0 });
       broadcastProductChange('PRICE_ACCEPTED', { id });
     } catch (err) {
@@ -243,12 +269,13 @@ export const usePricingStore = create((set, get) => ({
   rejectRecommendation: async (id, reason = '') => {
     try {
       await apiClient.post(`/pricing/${id}/reject`, { reason });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pricing.all(), refetchType: 'none' });
       set((state) => ({
         recommendations: state.recommendations.map((r) =>
           r.id === id ? { ...r, status: 'rejected', rejectReason: reason, decidedAt: new Date().toISOString() } : r
         ),
       }));
-      await get().fetchRecommendations();
+      await get().fetchRecommendations({ silent: true, force: true });
       useProductStore.setState({ lastFetchedAt: 0 });
       broadcastProductChange('PRICE_ACCEPTED', { id });
     } catch (err) {
@@ -264,6 +291,7 @@ export const usePricingStore = create((set, get) => ({
         overrideMinMargin,
         reason,
       });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pricing.all(), refetchType: 'none' });
       set((state) => ({
         recommendations: state.recommendations.map((r) =>
           r.id === id
@@ -277,7 +305,7 @@ export const usePricingStore = create((set, get) => ({
             : r
         ),
       }));
-      await get().fetchRecommendations();
+      await get().fetchRecommendations({ silent: true, force: true });
       useProductStore.setState({ lastFetchedAt: 0 });
       broadcastProductChange('PRICE_ACCEPTED', { id });
     } catch (err) {
@@ -297,7 +325,8 @@ export const usePricingStore = create((set, get) => ({
       if (expectedSessionKey && getPricingSessionKey(useAuthStore.getState()) !== expectedSessionKey) {
         return false;
       }
-      const fetchSucceeded = await get().fetchRecommendations();
+      queryClient.invalidateQueries({ queryKey: queryKeys.pricing.all(), refetchType: 'none' });
+      const fetchSucceeded = await get().fetchRecommendations({ silent: Boolean(options.background), force: true });
       // No product-change broadcast here: recalculating suggestions changes no product, and the
       // broadcast made the sidebar refetch → auto-recalculate → broadcast again (an endless loop
       // that kept reloading the POS product grid).

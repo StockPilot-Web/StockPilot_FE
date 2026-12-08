@@ -1,6 +1,9 @@
 import { QueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../components/store/authStore';
 
+export const QUERY_STALE_TIME = 30_000;
+export const QUERY_GC_TIME = 10 * 60_000;
+
 const shouldRetry = (failureCount, error) => {
   const status = error?.response?.status;
   // Lỗi phía client (400/401/403/404/422...) thử lại cũng vô ích.
@@ -8,11 +11,61 @@ const shouldRetry = (failureCount, error) => {
   return failureCount < 2;
 };
 
+const normalizeQueryParams = (params = {}) => Object.keys(params)
+  .sort()
+  .reduce((result, key) => {
+    const value = params[key];
+    if (value !== undefined && value !== null) result[key] = value;
+    return result;
+  }, {});
+
+export const getQueryScope = () => {
+  const user = useAuthStore.getState().user;
+  return {
+    userId: user?.id == null ? 'anonymous' : String(user.id),
+    storeId: user?.storeId == null ? 'anonymous' : String(user.storeId),
+  };
+};
+
+const scopedKey = (domain) => {
+  const { userId, storeId } = getQueryScope();
+  return [domain, userId, storeId];
+};
+
+// Keep every server-data key tenant-scoped. Tokens are deliberately excluded because they
+// rotate during a session and must never become part of cache identity.
+export const queryKeys = {
+  pricing: {
+    all: () => scopedKey('pricing'),
+    data: (params = {}) => [...scopedKey('pricing'), 'data', normalizeQueryParams(params)],
+  },
+  orders: {
+    all: () => scopedKey('orders'),
+    list: (params = {}) => [...scopedKey('orders'), 'list', normalizeQueryParams(params)],
+  },
+  alerts: {
+    all: () => scopedKey('alerts'),
+    list: (params = {}) => [...scopedKey('alerts'), 'list', normalizeQueryParams(params)],
+    stats: () => [...scopedKey('alerts'), 'stats'],
+  },
+  inventory: {
+    all: () => scopedKey('inventory'),
+    balances: (params = {}) => [...scopedKey('inventory'), 'balances', normalizeQueryParams(params)],
+    movements: (params = {}) => [...scopedKey('inventory'), 'movements', normalizeQueryParams(params)],
+    stockTakes: (params = {}) => [...scopedKey('inventory'), 'stock-takes', normalizeQueryParams(params)],
+    returns: (params = {}) => [...scopedKey('inventory'), 'returns', normalizeQueryParams(params)],
+  },
+  analytics: {
+    all: () => scopedKey('analytics'),
+    dashboard: (params = {}) => [...scopedKey('analytics'), 'dashboard', normalizeQueryParams(params)],
+  },
+};
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 30_000,
-      gcTime: 10 * 60_000,
+      staleTime: QUERY_STALE_TIME,
+      gcTime: QUERY_GC_TIME,
       retry: shouldRetry,
       refetchOnWindowFocus: false,
     },
@@ -26,5 +79,8 @@ export const queryClient = new QueryClient({
 useAuthStore.subscribe((state, prev) => {
   const nextKey = `${state.user?.id ?? ''}:${state.user?.storeId ?? ''}`;
   const prevKey = `${prev.user?.id ?? ''}:${prev.user?.storeId ?? ''}`;
-  if (nextKey !== prevKey) queryClient.clear();
+  if (nextKey !== prevKey) {
+    void queryClient.cancelQueries();
+    queryClient.clear();
+  }
 });

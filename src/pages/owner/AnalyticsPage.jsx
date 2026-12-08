@@ -13,6 +13,7 @@ import { formatCategoryName } from '../../components/store/productStore';
 import { formatVND } from '../../utils/formatters';
 import { ErrorState } from '../../components/common/StandardUI';
 import { useAuthStore } from '../../components/store/authStore';
+import { QUERY_STALE_TIME, queryClient, queryKeys } from '../../lib/queryClient';
 
 function formatTag(tag, isEn) {
   if (!tag || !isEn) return tag || '';
@@ -63,10 +64,6 @@ function rangeLabelOf(range, isEn) {
   return t ? (isEn ? t.labelEn : t.labelVi) : range;
 }
 
-// Last report per store + period for this browser tab: returning to the page, the tab or a period
-// shows it at once while fresh numbers load in the background (no full-page spinner flash).
-const analyticsCache = new Map();
-
 export function AnalyticsPage() {
   const { toast } = useToast();
   const { language } = useTranslation();
@@ -74,24 +71,32 @@ export function AnalyticsPage() {
 
   const storeId = useAuthStore((s) => s.user?.storeId);
   const [timeRange, setTimeRange] = useState('today');
-  const [data, setData] = useState(() => analyticsCache.get(`${storeId}|today`) ?? null);
+  const initialQueryKey = queryKeys.analytics.dashboard(rangeToParams('today'));
+  const [data, setData] = useState(() => queryClient.getQueryData(initialQueryKey) ?? null);
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState(null);
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(() => new Date(Date.now() + 7 * 3600 * 1000).getUTCFullYear());
   const requestRef = useRef(0);
 
-  const fetchAnalytics = async (selectedRange = timeRange) => {
+  const fetchAnalytics = async (selectedRange = timeRange, options = {}) => {
+    const { force = false } = options;
     const requestId = ++requestRef.current;
-    const key = `${storeId}|${selectedRange}`;
+    const rangeParams = rangeToParams(selectedRange);
+    const queryKey = queryKeys.analytics.dashboard(rangeParams);
+    const cachedData = queryClient.getQueryData(queryKey);
+    const hasCachedData = cachedData !== undefined;
     // Cached → show it now; not cached → clear so another period's numbers never show under this label.
-    setData(analyticsCache.get(key) ?? null);
-    setIsLoading(true);
+    setData(cachedData ?? null);
+    setIsLoading(!hasCachedData);
     setFetchError(null);
     try {
-      const summary = await apiGetAnalyticsSummary(rangeToParams(selectedRange));
+      const summary = await queryClient.fetchQuery({
+        queryKey,
+        queryFn: () => apiGetAnalyticsSummary(rangeParams),
+        staleTime: force ? 0 : QUERY_STALE_TIME,
+      });
       if (requestId !== requestRef.current) return;
-      analyticsCache.set(key, summary);
       setData(summary);
     } catch (err) {
       if (requestId !== requestRef.current) return;
@@ -103,16 +108,22 @@ export function AnalyticsPage() {
         description: errMsg,
         type: 'error',
       });
-      setData(null);
+      // A background refresh must not blank a report that is already visible.
+      if (!hasCachedData) setData(null);
     } finally {
       if (requestId === requestRef.current) setIsLoading(false);
     }
   };
 
   useEffect(() => {
+    setData(null);
+    setFetchError(null);
+  }, [storeId]);
+
+  useEffect(() => {
     fetchAnalytics(timeRange);
 
-    const handleSync = () => fetchAnalytics(timeRange);
+    const handleSync = () => fetchAnalytics(timeRange, { force: true });
     window.addEventListener('stockpilot_product_updated', handleSync);
 
     let bc = null;
@@ -120,24 +131,16 @@ export function AnalyticsPage() {
       bc = new BroadcastChannel('stockpilot_channel');
       bc.onmessage = (event) => {
         if (event.data?.type === 'PRODUCTS_UPDATED' || event.data?.type === 'ORDERS_UPDATED') {
-          fetchAnalytics(timeRange);
+          fetchAnalytics(timeRange, { force: true });
         }
       };
       } catch {}
 
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        fetchAnalytics(timeRange);
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-
     return () => {
       window.removeEventListener('stockpilot_product_updated', handleSync);
-      document.removeEventListener('visibilitychange', handleVisibility);
       if (bc) bc.close();
     };
-  }, [timeRange]);
+  }, [timeRange, storeId]);
 
   const handleRangeChange = (rangeKey) => {
     setTimeRange(rangeKey);
@@ -409,7 +412,7 @@ export function AnalyticsPage() {
         </div>
 
         <button
-          onClick={() => fetchAnalytics(timeRange)}
+          onClick={() => fetchAnalytics(timeRange, { force: true })}
           disabled={isLoading}
           className="analytics-btn-action"
           title={isEn ? "Refresh data" : "Làm mới số liệu"}
