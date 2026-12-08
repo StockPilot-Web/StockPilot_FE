@@ -9,6 +9,7 @@ import { apiGetStaffList, apiCreateStaff, apiUpdateStaff, apiDeleteStaff } from 
 import { useToast } from '../common/Toast';
 import { cn } from '../lib/utils';
 import { useEnterSearch } from '../../hooks/useEnterSearch';
+import { queryClient, queryKeys } from '../../lib/queryClient';
 
 export function StaffManagementModal({ isOpen, onClose, isEn }) {
   const { toast } = useToast();
@@ -123,6 +124,7 @@ export function StaffManagementModal({ isOpen, onClose, isEn }) {
         email: addEmail.trim(),
         password: cleanPw,
       });
+      queryClient.invalidateQueries({ queryKey: queryKeys.staff.all(), refetchType: 'none' });
 
       toast({
         type: 'success',
@@ -175,6 +177,7 @@ export function StaffManagementModal({ isOpen, onClose, isEn }) {
       }
 
       const updated = await apiUpdateStaff(selectedStaff.id, payload);
+      queryClient.invalidateQueries({ queryKey: queryKeys.staff.all(), refetchType: 'none' });
 
       toast({
         type: 'success',
@@ -200,6 +203,7 @@ export function StaffManagementModal({ isOpen, onClose, isEn }) {
     setSubmitting(true);
     try {
       await apiDeleteStaff(deletingStaff.id);
+      queryClient.invalidateQueries({ queryKey: queryKeys.staff.all(), refetchType: 'none' });
       toast({
         type: 'success',
         title: isEn ? 'Staff deleted successfully' : 'Xóa nhân viên thành công',

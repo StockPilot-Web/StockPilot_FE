@@ -24,6 +24,7 @@ import {
   apiChangePassword,
 } from '../../services/analyticsService';
 import { apiClient } from '../../lib/apiClient';
+import { queryClient, queryKeys } from '../../lib/queryClient';
 import { StoreDataExportPanel } from '../../components/settings/StoreDataExportPanel';
 import { PayOSSettingsPanel } from '../../components/settings/PayOSSettingsPanel';
 import { Database } from 'lucide-react';
@@ -443,6 +444,7 @@ export function SettingsPage() {
     try {
       const nextStatus = !staff.isActive;
       await apiClient.patch(`/users/${staff.id}`, { isActive: nextStatus });
+      queryClient.invalidateQueries({ queryKey: queryKeys.staff.all(), refetchType: 'none' });
       toast({
         title: nextStatus ? (isEn ? 'Account Unlocked' : 'Đã mở khóa tài khoản') : (isEn ? 'Account Locked' : 'Đã khóa tài khoản nhân viên'),
         description: isEn
@@ -479,6 +481,7 @@ export function SettingsPage() {
         email: newStaffEmail.toLowerCase().trim(),
         password: newStaffPassword,
       });
+      queryClient.invalidateQueries({ queryKey: queryKeys.staff.all(), refetchType: 'none' });
       toast({
         title: isEn ? 'Staff Created Successfully' : 'Tạo tài khoản nhân viên thành công',
         description: isEn
