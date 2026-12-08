@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { isCancelledError } from '@tanstack/react-query';
 import {
   Users, UserPlus, Search, Trash2, CheckCircle2, X, AlertTriangle, Loader2,
   ShoppingBag, DollarSign, Eye, EyeOff, FileSpreadsheet,
@@ -93,6 +94,14 @@ export function StaffPage() {
     );
     if (!isCurrentRequest()) return;
 
+    // A mutation can happen while the initial list request is still in flight.
+    // Cancel that request before force-refreshing so its old response cannot be
+    // reused for the same query key after the mutation succeeds.
+    if (force) {
+      await queryClient.cancelQueries({ queryKey: queryKeys.staff.all() });
+      if (!isCurrentRequest()) return;
+    }
+
     const cachedStaff = queryClient.getQueryData(queryKey);
     if (Array.isArray(cachedStaff)) {
       setStaffList(cachedStaff);
@@ -121,7 +130,7 @@ export function StaffPage() {
         return null;
       });
     } catch (err) {
-      if (!isCurrentRequest()) return;
+      if (isCancelledError(err) || !isCurrentRequest()) return;
       console.error('Failed to load staff list:', err);
       const errMsg = err?.response?.data?.error?.message || err?.message || (isEn ? 'Failed to load staff list' : 'Không thể tải danh sách nhân viên');
       setFetchError(errMsg);
