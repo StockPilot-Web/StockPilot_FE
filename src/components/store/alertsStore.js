@@ -10,11 +10,65 @@ import {
   apiRecalculateAlerts,
 } from '../../services/inventoryService';
 import { useAuthStore } from './authStore';
+import { QUERY_STALE_TIME, queryClient, queryKeys } from '../../lib/queryClient';
 import { canRunDecisionEngine } from '../../config/permissions.config';
 
 const mayRunEngine = () => canRunDecisionEngine(useAuthStore.getState().user?.role);
 
 let alertsFetchSeq = 0;
+let alertsRecalculateInFlight = null;
+let alertsAutoRecalcSessionKey = null;
+let alertsAutoRecalcTried = false;
+
+const getAlertsSessionKey = (authState) => {
+  const userId = authState?.user?.id;
+  const storeId = authState?.user?.storeId;
+  return userId == null || storeId == null ? null : `${userId}:${storeId}`;
+};
+
+const syncAlertsSession = () => {
+  const sessionKey = getAlertsSessionKey(useAuthStore.getState());
+  if (sessionKey !== alertsAutoRecalcSessionKey) {
+    alertsAutoRecalcSessionKey = sessionKey;
+    alertsAutoRecalcTried = false;
+  }
+  return sessionKey;
+};
+
+const normalizeAlertParams = ({ page = 1, limit = 50, status = '', type = '' } = {}) => ({
+  page,
+  limit,
+  status: status || '',
+  type: type || '',
+});
+
+const fetchAlertsSnapshot = async (params) => {
+  const [alertsResult, statsResult] = await Promise.allSettled([
+    apiGetAlerts(params),
+    apiGetAlertStats(),
+  ]);
+  const extractErr = (reason, fallback) =>
+    reason?.response?.data?.error?.message || reason?.message || fallback;
+  const raw = alertsResult.status === 'fulfilled' ? alertsResult.value : null;
+  const errors = [
+    alertsResult.status === 'rejected'
+      ? extractErr(alertsResult.reason, 'Không thể tải danh sách cảnh báo')
+      : null,
+    statsResult.status === 'rejected'
+      ? extractErr(statsResult.reason, 'Không tải được thống kê cảnh báo')
+      : null,
+  ].filter(Boolean);
+
+  if (errors.length > 0) {
+    throw new Error(errors.join(' | '));
+  }
+
+  return {
+    alerts: Array.isArray(raw) ? raw : (raw.items || raw.data || []),
+    stats: statsResult.value || null,
+    errors: [],
+  };
+};
 
 export const useAlertsStore = create((set, get) => ({
   alerts: [],
@@ -34,94 +88,101 @@ export const useAlertsStore = create((set, get) => ({
   error: null,
 
   fetchAlerts: async (params = {}) => {
-    const { silent = false, ...apiParams } = params;
+    const { silent = false, force = false, ...rawApiParams } = params;
+    const apiParams = normalizeAlertParams(rawApiParams);
+    const sessionKey = syncAlertsSession();
     const seq = ++alertsFetchSeq;
     const hasData = get().alerts.length > 0;
-    if (!silent && !hasData) {
+    const queryKey = queryKeys.alerts.list(apiParams);
+    const hasCachedData = queryClient.getQueryData(queryKey) !== undefined;
+    if (!silent && !hasData && !hasCachedData) {
       set({ isLoading: true, error: null });
     } else {
       set({ error: null });
     }
     try {
-      const [data, statsData] = await Promise.allSettled([
-        apiGetAlerts(apiParams),
-        apiGetAlertStats(),
-      ]);
+      const snapshot = await queryClient.fetchQuery({
+        queryKey,
+        queryFn: () => fetchAlertsSnapshot(apiParams),
+        staleTime: force ? 0 : QUERY_STALE_TIME,
+      });
       if (seq !== alertsFetchSeq) return;
 
-      const extractErr = (reason, fallback) =>
-        reason?.response?.data?.error?.message || reason?.message || fallback;
+      const items = snapshot.alerts;
+      const stats = snapshot.stats || get().stats;
 
-      if (data.status === 'rejected') {
-        const msg = extractErr(data.reason, 'Không thể tải danh sách cảnh báo');
-        set({ error: msg, isLoading: false });
-        return;
-      }
+      set({
+        alerts: items,
+        stats,
+        isLoading: false,
+        lastFetchedAt: Date.now(),
+        error: snapshot.errors.length ? snapshot.errors.join(' | ') : null,
+      });
 
-      const raw = data.value;
-      const items = Array.isArray(raw) ? raw : (raw.items || raw.data || []);
-
-      let stats = get().stats;
-      let statsWarning = null;
-      if (statsData.status === 'fulfilled' && statsData.value) {
-        stats = statsData.value;
-      } else if (statsData.status === 'rejected') {
-        statsWarning = extractErr(statsData.reason, 'Không tải được thống kê cảnh báo');
-      }
-
-      set({ alerts: items, stats, isLoading: false, error: statsWarning });
-
-      // If store has never run analysis and has 0 alerts, run a background recalculate (owner only: staff get 403)
-      if (items.length === 0 && !get().isRecalculating && mayRunEngine()) {
-        get().recalculate({ background: true });
+      // Only attempt the initial empty-state calculation once per session. The in-flight guard
+      // prevents a zero-alert response from recursively scheduling itself.
+      if (
+        sessionKey &&
+        items.length === 0 &&
+        !alertsAutoRecalcTried &&
+        !alertsRecalculateInFlight &&
+        mayRunEngine()
+      ) {
+        void get()
+          .recalculate({ background: true })
+          .then((succeeded) => {
+            if (succeeded && getAlertsSessionKey(useAuthStore.getState()) === sessionKey) {
+              alertsAutoRecalcTried = true;
+            }
+          })
+          .catch(() => {});
       }
     } catch (err) {
-      set({ error: err?.response?.data?.error?.message || 'Lỗi tải cảnh báo', isLoading: false });
+      set({ error: err?.response?.data?.error?.message || err?.message || 'Lỗi tải cảnh báo', isLoading: false });
     }
   },
 
   // Trigger Decision Engine → tạo/cập nhật alerts → sau đó fetch lại. Trả về false nếu phân tích thất bại.
   recalculate: async (options = {}) => {
     if (!mayRunEngine()) return false;
-    if (!options.background) {
-      set({ isRecalculating: true, error: null });
-    }
-    let analyzed = true;
-    try {
-      await apiRecalculateAlerts();
-    } catch (err) {
-      analyzed = false;
-      console.warn('Recalculate warning:', err?.response?.data?.error?.message || err.message);
-    }
-    // Fetch lại dữ liệu mới nhất từ database
-    try {
-      const [data, statsData] = await Promise.allSettled([
-        apiGetAlerts({}),
-        apiGetAlertStats(),
-      ]);
+    if (alertsRecalculateInFlight) return alertsRecalculateInFlight;
 
-      let items = [];
-      if (data.status === 'fulfilled') {
-        const raw = data.value;
-        items = Array.isArray(raw) ? raw : (raw.items || raw.data || []);
+    const recalculateSessionKey = syncAlertsSession();
+    set({ isRecalculating: true, error: options.background ? get().error : null });
+    const recalculatePromise = (async () => {
+      let analyzed = true;
+      try {
+        await apiRecalculateAlerts();
+      } catch (err) {
+        analyzed = false;
+        console.warn('Recalculate warning:', err?.response?.data?.error?.message || err.message);
       }
 
-      let stats = get().stats;
-      if (statsData.status === 'fulfilled' && statsData.value) {
-        stats = statsData.value;
-      }
+      if (getAlertsSessionKey(useAuthStore.getState()) !== recalculateSessionKey) return false;
+      queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all(), refetchType: 'none' });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pricing.all(), refetchType: 'none' });
+      await get().fetchAlerts({ force: true, silent: true });
+      return analyzed;
+    })();
+    alertsRecalculateInFlight = recalculatePromise;
 
-      set({ alerts: items, stats, isRecalculating: false });
+    try {
+      return await recalculatePromise;
     } catch (err) {
-      set({ error: err?.response?.data?.error?.message || 'Lỗi tải cảnh báo', isRecalculating: false });
+      set({ error: err?.response?.data?.error?.message || err?.message || 'Lỗi tải cảnh báo' });
       return false;
+    } finally {
+      if (alertsRecalculateInFlight === recalculatePromise) alertsRecalculateInFlight = null;
+      if (getAlertsSessionKey(useAuthStore.getState()) === recalculateSessionKey) {
+        set({ isRecalculating: false });
+      }
     }
-    return analyzed;
   },
 
   // acknowledgeAlert / resolveAlert ném lỗi API ra ngoài để trang báo đúng kết quả.
   acknowledgeAlert: async (id) => {
     const updated = await apiAcknowledgeAlert(id);
+    queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all(), refetchType: 'none' });
     set((state) => ({
       alerts: state.alerts.map((a) => (a.id === id ? { ...a, status: 'ACKNOWLEDGED', ...updated } : a)),
       stats: {
@@ -134,6 +195,7 @@ export const useAlertsStore = create((set, get) => ({
 
   resolveAlert: async (id) => {
     await apiResolveAlert(id);
+    queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all(), refetchType: 'none' });
     set((state) => {
       const wasOpen = state.alerts.find((a) => a.id === id)?.status === 'OPEN';
       return {
@@ -160,3 +222,29 @@ export const useAlertsStore = create((set, get) => ({
   // Đếm từ /alerts/stats: danh sách chỉ là trang đầu (50 dòng, lẫn cả cảnh báo đã xử lý).
   getOpenCount: () => get().stats.openCount || 0,
 }));
+
+useAuthStore.subscribe((state, previousState) => {
+  const nextSessionKey = getAlertsSessionKey(state);
+  if (nextSessionKey === getAlertsSessionKey(previousState)) return;
+  alertsFetchSeq += 1;
+  alertsRecalculateInFlight = null;
+  alertsAutoRecalcSessionKey = nextSessionKey;
+  alertsAutoRecalcTried = false;
+  useAlertsStore.setState({
+    alerts: [],
+    stats: {
+      criticalCount: 0,
+      warningCount: 0,
+      infoCount: 0,
+      openCount: 0,
+      acknowledgedCount: 0,
+      resolvedCount: 0,
+      totalCount: 0,
+      activeCount: 0,
+    },
+    isLoading: false,
+    isRecalculating: false,
+    lastFetchedAt: 0,
+    error: null,
+  });
+});

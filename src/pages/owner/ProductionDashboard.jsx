@@ -23,6 +23,7 @@ import { RevenueThresholdCard } from '../../features/tax-support/components/Reve
 import { formatVND } from '../../utils/formatters';
 import { ErrorState } from '../../components/common/StandardUI';
 import { PaymentSetupNotice } from '../../components/settings/PaymentSetupNotice';
+import { QUERY_STALE_TIME, queryClient, queryKeys } from '../../lib/queryClient';
 
 function getDaysInMonth(year, monthIndex) {
   return new Date(year, monthIndex + 1, 0).getDate();
@@ -63,10 +64,6 @@ function splitLabel(name) {
   return [words.slice(0, half).join(' '), words.slice(half).join(' ')];
 }
 /** Ngày theo giờ Việt Nam (UTC+7), dịch `offsetDays` ngày: 'YYYY-MM-DD'. */
-// Last metrics per store + filter for this browser tab: revisiting the page or a period shows them
-// at once while fresh numbers load in the background (no full-page spinner flash).
-const metricsCache = new Map();
-
 function vnDateKey(offsetDays = 0) {
   return new Date(Date.now() + 7 * 3600000 + offsetDays * 86400000).toISOString().slice(0, 10);
 }
@@ -80,8 +77,8 @@ export function ProductionDashboard() {
 
   // API data state
   const storeId = useAuthStore((s) => s.user?.storeId);
-  const cacheKey = (params) => `${storeId}|${JSON.stringify(params)}`;
-  const initialCached = metricsCache.get(cacheKey({ timeRange: 'today' }));
+  const initialQueryKey = queryKeys.analytics.dashboard({ timeRange: 'today' });
+  const initialCached = queryClient.getQueryData(initialQueryKey);
   const [metrics, setMetrics] = useState(initialCached ?? null);
   const [loadingMetrics, setLoadingMetrics] = useState(!initialCached);
 
@@ -135,33 +132,39 @@ export function ProductionDashboard() {
     range = 'today',
     mode = customFilterMode,
     dayStr = selectedCustomDate,
-    monthStr = selectedCustomMonth
+    monthStr = selectedCustomMonth,
+    options = {}
   ) => {
+    const { force = false } = options;
     // Only the latest request may update the screen: a slow reply for an older period must not
     // overwrite numbers shown under the newly selected period.
     const requestId = ++metricsRequestRef.current;
+    let params = {};
+    if (range === 'custom') {
+      const { from, to } = getCustomRange(mode, dayStr, monthStr);
+      params = { timeRange: 'custom', from, to };
+    } else {
+      const rangeMap = { today: 'today', '7days': '7d', '30days': '30d' };
+      params = { timeRange: rangeMap[range] ?? range };
+    }
+    const queryKey = queryKeys.analytics.dashboard(params);
+    const cached = queryClient.getQueryData(queryKey);
+    const hasCachedData = cached !== undefined;
     try {
       setMetricsError(null);
-      let params = {};
-      if (range === 'custom') {
-        const { from, to } = getCustomRange(mode, dayStr, monthStr);
-        params = { timeRange: 'custom', from, to };
-      } else {
-        const rangeMap = { today: 'today', '7days': '7d', '30days': '30d' };
-        params = { timeRange: rangeMap[range] ?? range };
-      }
-      const cached = metricsCache.get(cacheKey(params));
-      if (cached) {
+      if (hasCachedData) {
         setMetrics(cached);
-        setLoadingMetrics(false);
       } else {
         // Never show another period's numbers under this period's label while loading.
         setMetrics(null);
-        setLoadingMetrics(true);
       }
-      const data = await apiGetAnalyticsSummary(params);
+      setLoadingMetrics(!hasCachedData);
+      const data = await queryClient.fetchQuery({
+        queryKey,
+        queryFn: () => apiGetAnalyticsSummary(params),
+        staleTime: force ? 0 : QUERY_STALE_TIME,
+      });
       if (requestId !== metricsRequestRef.current) return false;
-      metricsCache.set(cacheKey(params), data);
       setMetrics(data);
       const now = new Date();
       setLastUpdated(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
@@ -169,8 +172,10 @@ export function ProductionDashboard() {
     } catch (err) {
       if (requestId !== metricsRequestRef.current) return false;
       console.error('Dashboard fetch error:', err);
-      // Drop the previous period's numbers so the error state shows instead of stale figures.
-      setMetrics(null);
+      // Keep a cached report visible when a background refresh fails.
+      if (!hasCachedData) {
+        setMetrics(null);
+      }
       setMetricsError(err?.response?.data?.error?.message || err?.message || (isEn ? 'Unable to load dashboard metrics' : 'Không thể tải dữ liệu tổng quan'));
       return false;
     } finally {
@@ -198,7 +203,7 @@ export function ProductionDashboard() {
     fetchMetrics(timeRange);
 
     const handleSync = () => {
-      fetchMetrics(timeRange);
+      fetchMetrics(timeRange, customFilterMode, selectedCustomDate, selectedCustomMonth, { force: true });
     };
     window.addEventListener('stockpilot_product_updated', handleSync);
 
@@ -207,7 +212,7 @@ export function ProductionDashboard() {
       bc = new BroadcastChannel('stockpilot_channel');
       bc.onmessage = (event) => {
         if (event.data?.type === 'PRODUCTS_UPDATED' || event.data?.type === 'ORDERS_UPDATED') {
-          fetchMetrics(timeRange);
+          fetchMetrics(timeRange, customFilterMode, selectedCustomDate, selectedCustomMonth, { force: true });
         }
       };
     } catch {
@@ -230,7 +235,7 @@ export function ProductionDashboard() {
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    const ok = await fetchMetrics(timeRange, customFilterMode, selectedCustomDate, selectedCustomMonth);
+    const ok = await fetchMetrics(timeRange, customFilterMode, selectedCustomDate, selectedCustomMonth, { force: true });
     setIsRefreshing(false);
     if (ok) {
       toast({ type: 'success', title: isEn ? 'Data refreshed' : 'Đã làm mới dữ liệu', message: isEn ? 'Latest store data loaded.' : 'Đã tải số liệu mới nhất của cửa hàng.' });
