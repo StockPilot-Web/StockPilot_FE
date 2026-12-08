@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { isCancelledError } from '@tanstack/react-query';
 import {
   Users, UserPlus, Search, Trash2, CheckCircle2, X, AlertTriangle, Loader2,
   ShoppingBag, DollarSign, Eye, EyeOff, FileSpreadsheet,
@@ -12,6 +13,7 @@ import { cn } from '../../components/lib/utils';
 import { useEnterSearch } from '../../hooks/useEnterSearch';
 import { formatVND, formatDateVN } from '../../utils/formatters';
 import { ErrorState } from '../../components/common/StandardUI';
+import { QUERY_STALE_TIME, queryClient, queryKeys } from '../../lib/queryClient';
 
 function getStaffInitials(fullName) {
   const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
@@ -20,13 +22,29 @@ function getStaffInitials(fullName) {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+function getCurrentStaffScope() {
+  const user = useAuthStore.getState().user;
+  return `${user?.id ?? ''}:${user?.storeId ?? ''}`;
+}
+
 export function StaffPage() {
   const { language } = useTranslation();
   const isEn = language === 'en';
   const { toast } = useToast();
+  const staffScope = useAuthStore((state) => `${state.user?.id ?? ''}:${state.user?.storeId ?? ''}`);
+  const requestSeqRef = useRef(0);
+  const initializedScopeRef = useRef(staffScope);
 
-  const [staffList, setStaffList] = useState([]);
-  const [loading, setLoading] = useState(false);
+  // Render the last successful roster immediately when the route is revisited.
+  // Without this initializer, the first render briefly shows the empty state before
+  // the effect can read the cache, which is the visible flicker on tab navigation.
+  const [staffListState, setStaffList] = useState(() => {
+    const cachedStaff = queryClient.getQueryData(queryKeys.staff.list());
+    return Array.isArray(cachedStaff) ? cachedStaff : [];
+  });
+  const [loadingState, setLoading] = useState(() => (
+    !Array.isArray(queryClient.getQueryData(queryKeys.staff.list()))
+  ));
   const [fetchError, setFetchError] = useState(null);
   const { draft: searchDraft, query: searchQuery, setDraft: setSearchDraft, apply: applySearch, clear: clearSearch } = useEnterSearch();
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'locked'
@@ -63,13 +81,44 @@ export function StaffPage() {
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
+  const staffScopeReady = initializedScopeRef.current === staffScope;
+  const staffList = staffScopeReady ? staffListState : [];
+  const loading = !staffScopeReady || loadingState;
 
-  const fetchStaff = async () => {
-    setLoading(true);
+  const fetchStaff = async ({ force = false } = {}) => {
+    const requestId = requestSeqRef.current + 1;
+    requestSeqRef.current = requestId;
+    const queryKey = queryKeys.staff.list();
+    const isCurrentRequest = () => (
+      requestId === requestSeqRef.current && staffScope === getCurrentStaffScope()
+    );
+    if (!isCurrentRequest()) return;
+
+    // A mutation can happen while the initial list request is still in flight.
+    // Cancel that request before force-refreshing so its old response cannot be
+    // reused for the same query key after the mutation succeeds.
+    if (force) {
+      await queryClient.cancelQueries({ queryKey: queryKeys.staff.all() });
+      if (!isCurrentRequest()) return;
+    }
+
+    const cachedStaff = queryClient.getQueryData(queryKey);
+    if (Array.isArray(cachedStaff)) {
+      setStaffList(cachedStaff);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setFetchError(null);
     try {
-      const data = await apiGetStaffList();
+      const data = await queryClient.fetchQuery({
+        queryKey,
+        queryFn: apiGetStaffList,
+        staleTime: force ? 0 : QUERY_STALE_TIME,
+      });
+      if (!isCurrentRequest()) return;
       const list = Array.isArray(data) ? [...data].sort((a, b) => (a.id || 0) - (b.id || 0)) : [];
+      queryClient.setQueryData(queryKey, list);
       setStaffList(list);
 
       setSelectedStaff((prev) => {
@@ -81,6 +130,7 @@ export function StaffPage() {
         return null;
       });
     } catch (err) {
+      if (isCancelledError(err) || !isCurrentRequest()) return;
       console.error('Failed to load staff list:', err);
       const errMsg = err?.response?.data?.error?.message || err?.message || (isEn ? 'Failed to load staff list' : 'Không thể tải danh sách nhân viên');
       setFetchError(errMsg);
@@ -90,16 +140,31 @@ export function StaffPage() {
         message: errMsg,
       });
     } finally {
-      setLoading(false);
+      if (isCurrentRequest()) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchStaff();
-    const onProfileUpdated = () => fetchStaff();
+    const onProfileUpdated = () => fetchStaff({ force: true });
     window.addEventListener('stockpilot_profile_updated', onProfileUpdated);
     return () => window.removeEventListener('stockpilot_profile_updated', onProfileUpdated);
   }, []);
+
+  // Do not let a previous account/store's local state survive a session switch.
+  // The query client clears server cache too, but local React state needs its own guard.
+  useEffect(() => {
+    if (initializedScopeRef.current === staffScope) return;
+    initializedScopeRef.current = staffScope;
+    requestSeqRef.current += 1;
+
+    const cachedStaff = queryClient.getQueryData(queryKeys.staff.list());
+    setStaffList(Array.isArray(cachedStaff) ? cachedStaff : []);
+    setSelectedStaff(null);
+    setFetchError(null);
+    setLoading(!Array.isArray(cachedStaff));
+    fetchStaff({ force: true });
+  }, [staffScope]);
 
   // Sync edit form whenever selectedStaff changes
   useEffect(() => {
@@ -167,7 +232,8 @@ export function StaffPage() {
           : `Đã tạo tài khoản nhân viên ${created.fullName} thành công.`,
       });
 
-      await fetchStaff();
+      queryClient.invalidateQueries({ queryKey: queryKeys.staff.all(), refetchType: 'none' });
+      await fetchStaff({ force: true });
       setSelectedStaff(created);
       setPanelMode('edit');
       setPanelTab('general');
@@ -237,7 +303,8 @@ export function StaffPage() {
           : `Đã cập nhật thông tin nhân viên ${updated.fullName}.`,
       });
 
-      await fetchStaff();
+      queryClient.invalidateQueries({ queryKey: queryKeys.staff.all(), refetchType: 'none' });
+      await fetchStaff({ force: true });
       setSelectedStaff(updated);
     } catch (err) {
       console.error('Failed to update staff:', err);
@@ -267,7 +334,8 @@ export function StaffPage() {
 
       const deletedId = deletingStaff.id;
       setDeletingStaff(null);
-      await fetchStaff();
+      queryClient.invalidateQueries({ queryKey: queryKeys.staff.all(), refetchType: 'none' });
+      await fetchStaff({ force: true });
 
       if (selectedStaff?.id === deletedId) {
         setSelectedStaff(null);
