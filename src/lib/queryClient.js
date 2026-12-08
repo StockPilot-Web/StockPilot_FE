@@ -59,6 +59,10 @@ export const queryKeys = {
     all: () => scopedKey('analytics'),
     dashboard: (params = {}) => [...scopedKey('analytics'), 'dashboard', normalizeQueryParams(params)],
   },
+  staff: {
+    all: () => scopedKey('staff'),
+    list: () => [...scopedKey('staff'), 'list'],
+  },
 };
 
 export const queryClient = new QueryClient({

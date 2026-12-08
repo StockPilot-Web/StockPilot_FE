@@ -12,6 +12,7 @@ import { cn } from '../../components/lib/utils';
 import { useEnterSearch } from '../../hooks/useEnterSearch';
 import { formatVND, formatDateVN } from '../../utils/formatters';
 import { ErrorState } from '../../components/common/StandardUI';
+import { QUERY_STALE_TIME, queryClient, queryKeys } from '../../lib/queryClient';
 
 function getStaffInitials(fullName) {
   const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
@@ -25,8 +26,16 @@ export function StaffPage() {
   const isEn = language === 'en';
   const { toast } = useToast();
 
-  const [staffList, setStaffList] = useState([]);
-  const [loading, setLoading] = useState(false);
+  // Render the last successful roster immediately when the route is revisited.
+  // Without this initializer, the first render briefly shows the empty state before
+  // the effect can read the cache, which is the visible flicker on tab navigation.
+  const [staffList, setStaffList] = useState(() => {
+    const cachedStaff = queryClient.getQueryData(queryKeys.staff.list());
+    return Array.isArray(cachedStaff) ? cachedStaff : [];
+  });
+  const [loading, setLoading] = useState(() => (
+    !Array.isArray(queryClient.getQueryData(queryKeys.staff.list()))
+  ));
   const [fetchError, setFetchError] = useState(null);
   const { draft: searchDraft, query: searchQuery, setDraft: setSearchDraft, apply: applySearch, clear: clearSearch } = useEnterSearch();
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'locked'
@@ -64,12 +73,24 @@ export function StaffPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
-  const fetchStaff = async () => {
-    setLoading(true);
+  const fetchStaff = async ({ force = false } = {}) => {
+    const queryKey = queryKeys.staff.list();
+    const cachedStaff = queryClient.getQueryData(queryKey);
+    if (Array.isArray(cachedStaff)) {
+      setStaffList(cachedStaff);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setFetchError(null);
     try {
-      const data = await apiGetStaffList();
+      const data = await queryClient.fetchQuery({
+        queryKey,
+        queryFn: apiGetStaffList,
+        staleTime: force ? 0 : QUERY_STALE_TIME,
+      });
       const list = Array.isArray(data) ? [...data].sort((a, b) => (a.id || 0) - (b.id || 0)) : [];
+      queryClient.setQueryData(queryKey, list);
       setStaffList(list);
 
       setSelectedStaff((prev) => {
@@ -96,7 +117,7 @@ export function StaffPage() {
 
   useEffect(() => {
     fetchStaff();
-    const onProfileUpdated = () => fetchStaff();
+    const onProfileUpdated = () => fetchStaff({ force: true });
     window.addEventListener('stockpilot_profile_updated', onProfileUpdated);
     return () => window.removeEventListener('stockpilot_profile_updated', onProfileUpdated);
   }, []);
@@ -167,7 +188,8 @@ export function StaffPage() {
           : `Đã tạo tài khoản nhân viên ${created.fullName} thành công.`,
       });
 
-      await fetchStaff();
+      queryClient.invalidateQueries({ queryKey: queryKeys.staff.all(), refetchType: 'none' });
+      await fetchStaff({ force: true });
       setSelectedStaff(created);
       setPanelMode('edit');
       setPanelTab('general');
@@ -237,7 +259,8 @@ export function StaffPage() {
           : `Đã cập nhật thông tin nhân viên ${updated.fullName}.`,
       });
 
-      await fetchStaff();
+      queryClient.invalidateQueries({ queryKey: queryKeys.staff.all(), refetchType: 'none' });
+      await fetchStaff({ force: true });
       setSelectedStaff(updated);
     } catch (err) {
       console.error('Failed to update staff:', err);
@@ -267,7 +290,8 @@ export function StaffPage() {
 
       const deletedId = deletingStaff.id;
       setDeletingStaff(null);
-      await fetchStaff();
+      queryClient.invalidateQueries({ queryKey: queryKeys.staff.all(), refetchType: 'none' });
+      await fetchStaff({ force: true });
 
       if (selectedStaff?.id === deletedId) {
         setSelectedStaff(null);
