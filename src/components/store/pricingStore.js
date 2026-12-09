@@ -350,7 +350,19 @@ export const usePricingStore = create((set, get) => ({
     }
     set({ isCalculating: true });
     try {
-      await apiClient.post('/decision-engine/recalculate');
+      let afterId = null;
+      let pages = 0;
+      do {
+        if (expectedSessionKey && getPricingSessionKey(useAuthStore.getState()) !== expectedSessionKey) {
+          return false;
+        }
+        const res = await apiClient.post(
+          '/decision-engine/recalculate',
+          afterId ? { afterId } : {}
+        );
+        afterId = res?.data?.data?.nextCursor ?? null;
+        pages += 1;
+      } while (afterId && pages < 50);
       if (expectedSessionKey && getPricingSessionKey(useAuthStore.getState()) !== expectedSessionKey) {
         return false;
       }
