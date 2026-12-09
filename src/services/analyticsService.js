@@ -7,8 +7,10 @@ export async function apiGetAnalyticsSummary(params = {}) {
 }
 
 // GET /historical-sales — lịch sử bán hàng (bảng historical_sales)
-export async function apiGetHistoricalSales({ page = 1, limit = 50 } = {}) {
-  const { data } = await apiClient.get('/historical-sales', { params: { page, limit } });
+export async function apiGetHistoricalSales({ page = 1, limit = 50, sku = '' } = {}) {
+  const params = { page, limit };
+  if (sku && sku.trim()) params.sku = sku.trim();
+  const { data } = await apiClient.get('/historical-sales', { params });
   return data.data || data;
 }
 

@@ -49,6 +49,49 @@ function formatPricingReason(text, isEn) {
       (_, p1) => (p1 ? `Downward demand trend (${p1})` : 'Downward demand trend'));
 }
 
+function formatHistoryReason(text, isEn) {
+  const raw = String(text || '').trim();
+  if (!raw) return '—';
+
+  const acceptMatch = raw.match(/^Accepted pricing recommendation\s*\((INCREASE|DECREASE|MAINTAIN)\)$/i);
+  if (acceptMatch) {
+    const dir = acceptMatch[1].toUpperCase();
+    if (isEn) {
+      return dir === 'INCREASE'
+        ? 'Accepted pricing recommendation (Increase)'
+        : dir === 'DECREASE'
+        ? 'Accepted pricing recommendation (Decrease)'
+        : 'Accepted pricing recommendation (Maintain)';
+    }
+    return dir === 'INCREASE'
+      ? 'Chấp nhận đề xuất tăng giá'
+      : dir === 'DECREASE'
+      ? 'Chấp nhận đề xuất giảm giá'
+      : 'Chấp nhận đề xuất giữ nguyên giá';
+  }
+
+  const modifiedToMatch = raw.match(/^Owner modified pricing recommendation to\s+(.+)$/i);
+  if (modifiedToMatch) {
+    return isEn
+      ? `Customized price to ${modifiedToMatch[1]}`
+      : `Chủ shop tự điều chỉnh giá thành ${modifiedToMatch[1]}`;
+  }
+  if (/^Selling price updated from product management$/i.test(raw)) {
+    return isEn ? 'Selling price updated from Product Management' : 'Cập nhật giá bán từ Quản lý sản phẩm';
+  }
+  if (/^Modified pricing recommendation|^Customized by Store Owner$|^Chủ shop tự điều chỉnh$/i.test(raw)) {
+    return isEn ? 'Customized by Store Owner' : 'Chủ shop tự điều chỉnh giá';
+  }
+  if (/^Cập nhật giá theo đề xuất hệ thống\.?$/i.test(raw)) {
+    return isEn ? 'Updated based on system recommendation.' : 'Cập nhật giá theo đề xuất hệ thống.';
+  }
+  if (/^Manual price update$|^Cập nhật giá thủ công$/i.test(raw)) {
+    return isEn ? 'Manual price update' : 'Cập nhật giá thủ công';
+  }
+
+  return formatPricingReason(raw, isEn);
+}
+
 function formatFactorCategory(cat, isEn) {
   if (!cat || !isEn) return cat || '';
   const map = {
@@ -147,8 +190,8 @@ export function PricingPage() {
   } = usePricingStore();
 
   useEffect(() => {
-    fetchRecommendations();
-  }, [fetchRecommendations]);
+    fetchRecommendations({ force: true, silent: recommendations.length > 0 });
+  }, [fetchRecommendations]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [activeTab, setActiveTab] = useState('pending'); // pending | accepted | modified | rejected | history
   const { draft: searchDraft, query: searchQuery, setDraft: setSearchDraft, apply: applySearch } = useEnterSearch();
@@ -443,7 +486,7 @@ export function PricingPage() {
             <div>
               <p className="text-xs text-muted-foreground font-medium">{isEn ? 'Average Margin Change' : 'Biên lãi trung bình thay đổi'}</p>
               <h3 className={`text-xl sm:text-2xl font-bold ${pendingSummary.avgMarginChange < 0 ? 'text-red-600' : 'text-emerald-600'}`}>
-                {pendingSummary.avgMarginChange > 0 ? '+' : ''}{pendingSummary.avgMarginChange.toLocaleString('vi-VN')} {isEn ? 'pts' : 'điểm %'}
+                {pendingSummary.avgMarginChange > 0 ? '+' : ''}{pendingSummary.avgMarginChange.toLocaleString('vi-VN')}%
               </h3>
             </div>
           </div>
@@ -605,7 +648,7 @@ export function PricingPage() {
                     <div className="text-xs text-muted-foreground">
                       <span className="font-medium text-foreground">{h.decidedBy === 'Chủ shop' ? (isEn ? 'Store Owner' : 'Chủ shop') : h.decidedBy}</span>
                       {' · '}
-                      <span>{formatPricingReason(h.reason, isEn)}</span>
+                      <span>{formatHistoryReason(h.reason, isEn)}</span>
                     </div>
                   </div>
                 ))}
@@ -646,7 +689,7 @@ export function PricingPage() {
                         </span>
                       </td>
                       <td className="py-3 px-4 text-foreground whitespace-nowrap">{h.decidedBy === 'Chủ shop' ? (isEn ? 'Store Owner' : 'Chủ shop') : h.decidedBy}</td>
-                      <td className="py-3 px-4 text-muted-foreground max-w-xs truncate">{formatPricingReason(h.reason, isEn)}</td>
+                      <td className="py-3 px-4 text-muted-foreground max-w-xs truncate">{formatHistoryReason(h.reason, isEn)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -735,7 +778,7 @@ export function PricingPage() {
                   key={item.id}
                   className={`bg-white rounded-2xl border border-slate-200/90 border-l-4 ${accentClass} p-4 sm:px-5 sm:py-4 shadow-2xs hover:shadow-md hover:border-slate-300 transition-all`}
                 >
-                  <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_396px_348px] 2xl:grid-cols-[minmax(0,1fr)_420px_368px] xl:items-center gap-3.5 2xl:gap-4">
+                  <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_410px_336px] 2xl:grid-cols-[minmax(0,1fr)_440px_350px] xl:items-center gap-3.5 2xl:gap-4">
                     {/* Left: Product & Action Info */}
                     <div className="space-y-1.5 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -770,11 +813,11 @@ export function PricingPage() {
                       </div>
                     </div>
 
-                    {/* Middle: Aligned single-line Price Metrics Box */}
-                    <div className="grid grid-cols-1 sm:grid-cols-[1.22fr_1.08fr_0.9fr] items-center bg-slate-50/80 px-3.5 2xl:px-4 py-2.5 rounded-xl border border-slate-200/80 w-full">
-                      <div className="sm:pr-3 whitespace-nowrap min-w-0">
+                    {/* Middle: Price Metrics Box (wraps cleanly for large VND amounts) */}
+                    <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,0.85fr)] items-center bg-slate-50/80 px-3.5 2xl:px-4 py-2.5 rounded-xl border border-slate-200/80 w-full">
+                      <div className="sm:pr-3 min-w-0">
                         <span className="text-[11px] text-slate-500 block mb-0.5">{isEn ? 'Price change' : 'Giá điều chỉnh'}</span>
-                        <div className="flex items-baseline gap-1.5 tabular-nums whitespace-nowrap">
+                        <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 tabular-nums">
                           <span className="text-xs text-slate-400 line-through whitespace-nowrap">
                             {formatVND(item.currentPrice)}
                           </span>
@@ -784,15 +827,15 @@ export function PricingPage() {
                         </div>
                       </div>
 
-                      <div className="border-t sm:border-t-0 sm:border-l border-slate-200/80 pt-2 mt-2 sm:pt-0 sm:mt-0 sm:px-3 whitespace-nowrap min-w-0">
+                      <div className="border-t sm:border-t-0 sm:border-l border-slate-200/80 pt-2 mt-2 sm:pt-0 sm:mt-0 sm:px-3 min-w-0">
                         <span className="text-[11px] text-slate-500 block mb-0.5">{isEn ? 'Difference' : 'Chênh lệch'}</span>
-                        <span className={`font-bold text-xs tabular-nums whitespace-nowrap ${item.priceDiff > 0 ? 'text-emerald-600' : item.priceDiff < 0 ? 'text-amber-600' : 'text-slate-700'}`}>
-                          {item.priceDiff > 0 ? '+' : ''}{formatVND(item.priceDiff)}{' '}
-                          <span className="font-medium">({item.pctDiff > 0 ? '+' : ''}{item.pctDiff}%)</span>
-                        </span>
+                        <div className={`flex flex-wrap items-baseline gap-x-1 font-bold text-xs tabular-nums ${item.priceDiff > 0 ? 'text-emerald-600' : item.priceDiff < 0 ? 'text-amber-600' : 'text-slate-700'}`}>
+                          <span className="whitespace-nowrap">{item.priceDiff > 0 ? '+' : ''}{formatVND(item.priceDiff)}</span>
+                          <span className="font-medium whitespace-nowrap">({item.pctDiff > 0 ? '+' : ''}{item.pctDiff}%)</span>
+                        </div>
                       </div>
 
-                      <div className="border-t sm:border-t-0 sm:border-l border-slate-200/80 pt-2 mt-2 sm:pt-0 sm:mt-0 sm:pl-3 whitespace-nowrap min-w-0">
+                      <div className="border-t sm:border-t-0 sm:border-l border-slate-200/80 pt-2 mt-2 sm:pt-0 sm:mt-0 sm:pl-3 min-w-0">
                         <span className="text-[11px] text-slate-500 block mb-0.5">{isEn ? 'Gross margin' : 'Biên lợi nhuận'}</span>
                         <span className="text-xs font-semibold text-slate-600 tabular-nums whitespace-nowrap">
                           {item.marginBefore}% → <strong className="font-bold text-emerald-600">{item.marginAfter}%</strong>
@@ -1060,6 +1103,31 @@ export function PricingPage() {
                   onChange={(e) => setModifyPriceInput(e.target.value)}
                   className="w-full px-3 py-2 text-base font-bold border border-border rounded-lg bg-card focus:ring-2 focus:ring-blue-500"
                 />
+                {(() => {
+                  const costNum = Number(modifyModalItem.costPrice || 0);
+                  const prevEntry = history.find(
+                    (h) =>
+                      h.sku &&
+                      modifyModalItem.sku &&
+                      h.sku === modifyModalItem.sku &&
+                      Number(h.oldPrice) >= Number(modifyModalItem.minPrice || 0) &&
+                      Number(h.oldPrice) !== Number(modifyModalItem.currentPrice) &&
+                      (costNum <= 0 || Number(h.oldPrice) <= costNum * 11)
+                  );
+                  if (!prevEntry) return null;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setModifyPriceInput(String(prevEntry.oldPrice))}
+                      className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 cursor-pointer"
+                    >
+                      <History className="w-3.5 h-3.5" />
+                      {isEn
+                        ? `Restore previous price: ${formatVND(prevEntry.oldPrice)}`
+                        : `Khôi phục giá cũ: ${formatVND(prevEntry.oldPrice)}`}
+                    </button>
+                  );
+                })()}
               </div>
 
               {/* Live Simulation Box */}

@@ -14,13 +14,15 @@ import {
 
   Users, MapPin, AlertTriangle,
 
-  Copy, TrendingUp, ChevronLeft, ChevronRight, Calendar
+  Copy, TrendingUp, ChevronLeft, ChevronRight, Calendar, FileSpreadsheet
 
 } from 'lucide-react';
 
 import { useOrderStore } from '../../components/store/orderStore';
 
 import { apiCreateReturn } from '../../services/inventoryService';
+
+import { apiGetHistoricalSales } from '../../services/analyticsService';
 
 import { useProductStore } from '../../components/store/productStore';
 
@@ -471,6 +473,40 @@ export function OrdersPage() {
 
 
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const [listViewMode, setListViewMode] = useState('orders'); // 'orders' | 'imported'
+  const [importedSales, setImportedSales] = useState([]);
+  const [importedPagination, setImportedPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 0 });
+  const [importedLoading, setImportedLoading] = useState(false);
+  const [importedError, setImportedError] = useState(null);
+  const [importedPage, setImportedPage] = useState(1);
+  const [importedSkuInput, setImportedSkuInput] = useState('');
+  const [importedSkuQuery, setImportedSkuQuery] = useState('');
+
+  const loadImportedSales = async (page = importedPage, sku = importedSkuQuery) => {
+    setImportedLoading(true);
+    setImportedError(null);
+    try {
+      const res = await apiGetHistoricalSales({ page, limit: 20, sku });
+      setImportedSales(Array.isArray(res?.items) ? res.items : []);
+      if (res?.pagination) {
+        setImportedPagination(res.pagination);
+      }
+    } catch (err) {
+      setImportedError(
+        err?.response?.data?.error?.message ||
+          err?.message ||
+          (isEn ? 'Unable to load imported sales history' : 'Không thể tải lịch sử bán hàng đã nhập')
+      );
+    } finally {
+      setImportedLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadImportedSales(importedPage, importedSkuQuery);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [importedPage, importedSkuQuery]);
 
 
 
@@ -3011,6 +3047,241 @@ export function OrdersPage() {
 
 
 
+      {/* Orders / Imported History View Switcher */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="inline-flex items-center gap-1 p-1 bg-slate-100/90 border border-slate-200/80 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setListViewMode('orders')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+              listViewMode === 'orders'
+                ? 'bg-white text-blue-700 font-bold shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <ShoppingCart className="w-3.5 h-3.5" />
+            <span>{isEn ? 'StockPilot Orders' : 'Đơn hàng StockPilot'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setListViewMode('imported')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+              listViewMode === 'imported'
+                ? 'bg-white text-blue-700 font-bold shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>{isEn ? 'Imported Sales (Excel)' : 'Lịch sử đã nhập (Excel)'}</span>
+            {importedPagination.total > 0 && (
+              <span className={`px-1.5 py-0.5 rounded-md text-[10.5px] font-bold tabular-nums ${
+                listViewMode === 'imported' ? 'bg-blue-50 text-blue-600' : 'bg-slate-200/80 text-slate-600'
+              }`}>
+                {importedPagination.total.toLocaleString('vi-VN')}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {listViewMode === 'imported' && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setImportedPage(1);
+              setImportedSkuQuery(importedSkuInput.trim());
+            }}
+            className="flex items-center gap-2"
+          >
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={importedSkuInput}
+                onChange={(e) => setImportedSkuInput(e.target.value)}
+                placeholder={isEn ? 'Filter by SKU (e.g. SP001)...' : 'Lọc theo mã SKU (VD: SP001)...'}
+                className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-500 w-52"
+              />
+            </div>
+            <button
+              type="submit"
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
+            >
+              {isEn ? 'Search' : 'Tìm'}
+            </button>
+            {importedSkuQuery && (
+              <button
+                type="button"
+                onClick={() => {
+                  setImportedSkuInput('');
+                  setImportedSkuQuery('');
+                  setImportedPage(1);
+                }}
+                className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer"
+              >
+                {isEn ? 'Clear' : 'Xóa'}
+              </button>
+            )}
+          </form>
+        )}
+      </div>
+
+      {listViewMode === 'imported' ? (
+        <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
+          <div className="px-5 py-3 bg-slate-50/80 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+            <span>
+              {isEn
+                ? 'Read-only historical sales records imported from Excel/CSV (used for analytics and AI forecasting without affecting current stock).'
+                : 'Dữ liệu lịch sử bán hàng đã nhập từ Excel/CSV (chỉ đọc, phục vụ báo cáo doanh thu và phân tích AI mà không trừ tồn kho hiện tại).'}
+            </span>
+          </div>
+
+          {importedLoading && importedSales.length === 0 ? (
+            <LoadingState message={isEn ? 'Loading imported sales...' : 'Đang tải lịch sử đã nhập...'} />
+          ) : importedError ? (
+            <ErrorState
+              title={isEn ? 'Unable to load imported sales' : 'Không thể tải dữ liệu đã nhập'}
+              message={importedError}
+              onRetry={() => loadImportedSales(importedPage, importedSkuQuery)}
+              retryLabel={isEn ? 'Retry' : 'Thử lại'}
+            />
+          ) : importedSales.length === 0 ? (
+            <div className="py-14 px-4 text-center text-slate-400">
+              <FileSpreadsheet className="w-10 h-10 mx-auto mb-3 text-slate-300" />
+              <p className="text-sm font-bold text-slate-700">
+                {isEn ? 'No imported sales history found' : 'Chưa có dữ liệu bán hàng nào được nhập từ Excel'}
+              </p>
+              <p className="text-xs text-slate-500 mt-1 mb-4">
+                {isEn
+                  ? 'You can import historical sales files at the Import Data page.'
+                  : 'Bạn có thể tải lên file lịch sử bán hàng từ KiotViet/Excel tại trang Nhập dữ liệu.'}
+              </p>
+              {!staffMode && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/import')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  <span>{isEn ? 'Go to Import Data' : 'Đi tới Nhập dữ liệu'}</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="md:hidden divide-y divide-slate-100">
+                {importedSales.map((row) => (
+                  <div key={row.id} className="p-4 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100">
+                        {row.stockItem?.sku || row.externalSku}
+                      </span>
+                      <span className="text-[11px] text-slate-400 tabular-nums">
+                        {formatDateVN(row.soldAt)}
+                      </span>
+                    </div>
+                    <p className="text-xs font-semibold text-slate-900">
+                      {row.stockItem?.name || row.externalSku}
+                    </p>
+                    <div className="flex items-center justify-between text-xs pt-1">
+                      <span className="text-slate-500 tabular-nums">
+                        {row.quantity} × {formatVND(row.unitPrice)}
+                      </span>
+                      <span className="font-bold text-slate-900 tabular-nums">
+                        {formatVND(row.totalAmount)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-50/90 text-slate-500 uppercase tracking-wider text-[10.5px] font-bold border-b border-slate-200/80 whitespace-nowrap">
+                      <th className="py-3 pl-5 pr-3">{isEn ? 'Sale Date' : 'Ngày bán'}</th>
+                      <th className="py-3 px-3">{isEn ? 'External Order' : 'Mã đơn cũ'}</th>
+                      <th className="py-3 px-3">{isEn ? 'SKU' : 'Mã SKU'}</th>
+                      <th className="py-3 px-3">{isEn ? 'Product' : 'Sản phẩm'}</th>
+                      <th className="py-3 px-3 text-center">{isEn ? 'Qty' : 'SL'}</th>
+                      <th className="py-3 px-3 text-right">{isEn ? 'Unit Price' : 'Đơn giá'}</th>
+                      <th className="py-3 px-3 text-right">{isEn ? 'Total' : 'Thành tiền'}</th>
+                      <th className="py-3 pl-3 pr-5 text-center">{isEn ? 'Source' : 'Nguồn'}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {importedSales.map((row) => (
+                      <tr key={row.id} className="hover:bg-slate-50/70">
+                        <td className="py-3 pl-5 pr-3 whitespace-nowrap text-slate-600 tabular-nums">
+                          {formatDateVN(row.soldAt)}
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap font-mono text-[11px] text-slate-500">
+                          {row.externalOrderId || '—'}
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <span className="font-mono text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100">
+                            {row.stockItem?.sku || row.externalSku}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 font-medium text-slate-900 max-w-xs truncate">
+                          {row.stockItem?.name || row.externalSku}
+                        </td>
+                        <td className="py-3 px-3 text-center font-bold text-slate-700 tabular-nums">
+                          {row.quantity}
+                        </td>
+                        <td className="py-3 px-3 text-right text-slate-600 tabular-nums whitespace-nowrap">
+                          {formatVND(row.unitPrice)}
+                        </td>
+                        <td className="py-3 px-3 text-right font-bold text-slate-900 tabular-nums whitespace-nowrap">
+                          {formatVND(row.totalAmount)}
+                        </td>
+                        <td className="py-3 pl-3 pr-5 text-center whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                            {row.source || 'EXCEL_IMPORT'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {importedPagination.totalPages > 1 && (
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3.5 bg-slate-50/80 border-t border-slate-200/80 text-xs">
+                  <span className="text-slate-500 font-medium">
+                    {isEn
+                      ? `Showing ${((importedPagination.page - 1) * importedPagination.limit) + 1} - ${Math.min(importedPagination.page * importedPagination.limit, importedPagination.total)} of ${importedPagination.total.toLocaleString('vi-VN')} records`
+                      : `Hiển thị ${((importedPagination.page - 1) * importedPagination.limit) + 1} - ${Math.min(importedPagination.page * importedPagination.limit, importedPagination.total)} trong tổng số ${importedPagination.total.toLocaleString('vi-VN')} dòng`}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setImportedPage((p) => Math.max(1, p - 1))}
+                      disabled={importedPagination.page <= 1}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200/80 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-slate-700 shadow-sm cursor-pointer"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span>{isEn ? 'Prev' : 'Trước'}</span>
+                    </button>
+                    <span className="px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200/80 text-blue-700 font-bold">
+                      {isEn ? `Page ${importedPagination.page} / ${importedPagination.totalPages}` : `Trang ${importedPagination.page} / ${importedPagination.totalPages}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setImportedPage((p) => Math.min(importedPagination.totalPages, p + 1))}
+                      disabled={importedPagination.page >= importedPagination.totalPages}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200/80 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-slate-700 shadow-sm cursor-pointer"
+                    >
+                      <span>{isEn ? 'Next' : 'Sau'}</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      ) : (
+        <>
       {/* Orders Table */}
 
       {ordersError && filteredOrders.length > 0 && (
@@ -3755,6 +4026,8 @@ export function OrdersPage() {
         )}
 
       </div>
+        </>
+      )}
 
 
 

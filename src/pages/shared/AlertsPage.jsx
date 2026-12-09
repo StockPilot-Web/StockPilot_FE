@@ -4,7 +4,7 @@ import {
   AlertTriangle, ShieldAlert, ShieldCheck, XCircle,
   RefreshCw, Bot, Search, Filter, X, Check, CheckCircle2, Eye, Clock,
   Package, TrendingDown, Zap, Archive, BarChart3,
-  AlertCircle, Boxes, Loader2,
+  AlertCircle, Boxes, Loader2, DollarSign,
 } from 'lucide-react';
 import { useAlertsStore } from '../../components/store/alertsStore';
 import { useToast } from '../../components/common/Toast';
@@ -23,6 +23,7 @@ const TYPE_META = {
   SLOW_MOVING:    { labelVi: 'Bán chậm',         labelEn: 'Slow-Moving',    icon: Archive,      bg:'#eff6ff', border:'#bfdbfe', text:'#2563eb' },
   DEAD_STOCK:     { labelVi: 'Hàng ứ đọng',      labelEn: 'Dead Stock',     icon: Package,      bg:'#f9fafb', border:'#e5e7eb', text:'#4b5563' },
   UNUSUAL_DEMAND: { labelVi: 'Nhu cầu đột biến', labelEn: 'Unusual Demand', icon: Zap,          bg:'#fffbeb', border:'#fde68a', text:'#d97706' },
+  PRICE_ANOMALY:   { labelVi: 'Giá bán bất thường', labelEn: 'Price Anomaly', icon: DollarSign, bg:'#fdf2f8', border:'#fbcfe8', text:'#be185d' },
 };
 
 const SEV = {
@@ -54,6 +55,11 @@ const REASON_KEY_LABELS = {
   slowMovingRiskScore: { vi: 'Điểm rủi ro bán chậm', en: 'Slow-Moving Risk Score' },
   engineVersion: { vi: 'Phiên bản phân tích', en: 'Engine Version' },
   calculatedAt: { vi: 'Phân tích gần nhất', en: 'Last Analysis' },
+  costPrice: { vi: 'Giá nhập', en: 'Cost Price' },
+  sellingPrice: { vi: 'Giá bán', en: 'Selling Price' },
+  markupPct: { vi: 'Tỷ lệ markup', en: 'Markup Percentage' },
+  thresholdPrice: { vi: 'Ngưỡng rà soát', en: 'Review Threshold Price' },
+  maxCostMarkupPct: { vi: 'Markup tối đa cấu hình', en: 'Configured Maximum Markup' },
   deadStockSeverity: { vi: 'Mức độ ứ đọng', en: 'Dead Stock Severity' },
   isSlowMoving: { vi: 'Bán chậm', en: 'Slow-Moving Flag' },
   salesCount: { vi: 'Lượt bán', en: 'Sales Count' },
@@ -767,6 +773,7 @@ export function AlertsPage() {
     { key: 'SLOW_MOVING', label: isEn ? 'Slow-Moving' : 'Bán chậm' },
     { key: 'DEAD_STOCK', label: isEn ? 'Dead Stock' : 'Ứ đọng' },
     { key: 'UNUSUAL_DEMAND', label: isEn ? 'Unusual' : 'Đột biến' },
+    { key: 'PRICE_ANOMALY', label: isEn ? 'Price anomaly' : 'Giá bất thường' },
   ];
 
   const SEV_TABS = [

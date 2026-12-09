@@ -7,6 +7,22 @@ import { useProductStore, broadcastProductChange } from './productStore';
 const PRICING_PAGE_SIZE = 500;
 
 let pricingFetchSeq = 0;
+let delayedPricingSyncTimer = null;
+
+const scheduleDelayedPricingSync = (delayMs = 1200) => {
+  if (typeof window === 'undefined') return;
+  const scheduledSession = getPricingSessionKey(useAuthStore.getState());
+  if (!scheduledSession) return;
+  if (delayedPricingSyncTimer) {
+    clearTimeout(delayedPricingSyncTimer);
+  }
+  delayedPricingSyncTimer = setTimeout(() => {
+    delayedPricingSyncTimer = null;
+    if (getPricingSessionKey(useAuthStore.getState()) !== scheduledSession) return;
+    queryClient.invalidateQueries({ queryKey: queryKeys.pricing.all(), refetchType: 'none' });
+    usePricingStore.getState().fetchRecommendations({ silent: true, force: true }).catch(() => {});
+  }, delayMs);
+};
 
 // The automatic first calculation runs at most once per authenticated user/store session.
 const getPricingSessionKey = (authState) => {
@@ -190,18 +206,33 @@ export const usePricingStore = create((set, get) => ({
       let history = [];
       if (historyFetched) {
         const hItems = snapshot.history;
-        history = hItems.map((h) => ({
-          id: h.id,
-          recommendationId: h.recommendationId,
-          productName: h.stockItem?.name || `Mã hàng #${h.stockItemId}`,
-          sku: h.stockItem?.sku || '',
-          oldPrice: Number(h.oldPrice),
-          newPrice: Number(h.newPrice),
-          action: Number(h.newPrice) > Number(h.oldPrice) ? 'TĂNG_GIÁ' : 'GIẢM_GIÁ',
-          decidedAt: h.changedAt,
-          decidedBy: h.changedBy?.fullName || h.changedBy?.email || 'Chủ shop',
-          reason: h.reason || 'Cập nhật giá theo đề xuất hệ thống.',
-        }));
+        history = hItems.map((h) => {
+          const src = String(h.source || '').toUpperCase();
+          const reasonStr = String(h.reason || '');
+          let decision = 'accepted';
+          if (src === 'RECOMMENDATION_REJECT' || reasonStr.toLowerCase().includes('reject')) {
+            decision = 'rejected';
+          } else if (
+            src === 'RECOMMENDATION_MODIFY' ||
+            src === 'MANUAL_UPDATE' ||
+            reasonStr.toLowerCase().includes('modified')
+          ) {
+            decision = 'modified';
+          }
+          return {
+            id: h.id,
+            recommendationId: h.recommendationId,
+            productName: h.stockItem?.name || `Mã hàng #${h.stockItemId}`,
+            sku: h.stockItem?.sku || '',
+            oldPrice: Number(h.oldPrice),
+            newPrice: Number(h.newPrice),
+            action: Number(h.newPrice) > Number(h.oldPrice) ? 'TĂNG_GIÁ' : 'GIẢM_GIÁ',
+            decision,
+            decidedAt: h.changedAt,
+            decidedBy: h.changedBy?.fullName || h.changedBy?.email || 'Chủ shop',
+            reason: h.reason || 'Cập nhật giá theo đề xuất hệ thống.',
+          };
+        });
       }
 
       set({
@@ -258,8 +289,10 @@ export const usePricingStore = create((set, get) => ({
         ),
       }));
       await get().fetchRecommendations({ silent: true, force: true });
-      useProductStore.setState({ lastFetchedAt: 0 });
+      await useProductStore.getState().fetchProducts({ force: true }).catch(() => {});
+      queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all(), refetchType: 'none' });
       broadcastProductChange('PRICE_ACCEPTED', { id });
+      scheduleDelayedPricingSync(1200);
     } catch (err) {
       console.error('Error accepting recommendation:', err);
       throw err;
@@ -276,8 +309,10 @@ export const usePricingStore = create((set, get) => ({
         ),
       }));
       await get().fetchRecommendations({ silent: true, force: true });
-      useProductStore.setState({ lastFetchedAt: 0 });
+      await useProductStore.getState().fetchProducts({ force: true }).catch(() => {});
+      queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all(), refetchType: 'none' });
       broadcastProductChange('PRICE_ACCEPTED', { id });
+      scheduleDelayedPricingSync(1200);
     } catch (err) {
       console.error('Error rejecting recommendation:', err);
       throw err;
@@ -306,8 +341,10 @@ export const usePricingStore = create((set, get) => ({
         ),
       }));
       await get().fetchRecommendations({ silent: true, force: true });
-      useProductStore.setState({ lastFetchedAt: 0 });
+      await useProductStore.getState().fetchProducts({ force: true }).catch(() => {});
+      queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all(), refetchType: 'none' });
       broadcastProductChange('PRICE_ACCEPTED', { id });
+      scheduleDelayedPricingSync(1200);
     } catch (err) {
       console.error('Error modifying recommendation:', err);
       throw err;
@@ -356,6 +393,10 @@ useAuthStore.subscribe((state, previousState) => {
   autoRecalcSessionKey = nextSessionKey;
   autoRecalcTried = false;
   autoRecalcInFlight = false;
+  if (delayedPricingSyncTimer) {
+    clearTimeout(delayedPricingSyncTimer);
+    delayedPricingSyncTimer = null;
+  }
   pricingFetchSeq += 1;
   usePricingStore.setState({
     recommendations: [],
@@ -366,3 +407,11 @@ useAuthStore.subscribe((state, previousState) => {
     error: null,
   });
 });
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('stockpilot_pricing_sync', () => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.pricing.all(), refetchType: 'none' });
+    usePricingStore.getState().fetchRecommendations({ silent: true, force: true }).catch(() => {});
+    scheduleDelayedPricingSync(1200);
+  });
+}
