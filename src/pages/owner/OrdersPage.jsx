@@ -484,6 +484,7 @@ export function OrdersPage() {
   const [importedSkuQuery, setImportedSkuQuery] = useState('');
 
   const loadImportedSales = async (page = importedPage, sku = importedSkuQuery) => {
+    if (staffMode) return;
     setImportedLoading(true);
     setImportedError(null);
     try {
@@ -504,9 +505,13 @@ export function OrdersPage() {
   };
 
   useEffect(() => {
+    if (staffMode) {
+      if (listViewMode !== 'orders') setListViewMode('orders');
+      return;
+    }
     loadImportedSales(importedPage, importedSkuQuery);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [importedPage, importedSkuQuery]);
+  }, [staffMode, importedPage, importedSkuQuery]);
 
 
 
@@ -3047,7 +3052,8 @@ export function OrdersPage() {
 
 
 
-      {/* Orders / Imported History View Switcher */}
+      {/* Orders / Imported History View Switcher (Owner only) */}
+      {!staffMode && (
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
         <div className="inline-flex items-center gap-1 p-1 bg-slate-100/90 border border-slate-200/80 rounded-xl">
           <button
@@ -3124,8 +3130,9 @@ export function OrdersPage() {
           </form>
         )}
       </div>
+      )}
 
-      {listViewMode === 'imported' ? (
+      {!staffMode && listViewMode === 'imported' ? (
         <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
           <div className="px-5 py-3 bg-slate-50/80 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
             <span>
