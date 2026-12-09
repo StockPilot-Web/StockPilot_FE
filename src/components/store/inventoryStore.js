@@ -12,12 +12,9 @@ import {
   apiGetReturns,
   apiCreateReturn,
 } from '../../services/inventoryService';
-import { useProductStore, broadcastProductChange } from './productStore';
-import { useAlertsStore } from './alertsStore';
-import { usePricingStore } from './pricingStore';
 import { useAuthStore } from './authStore';
 import { QUERY_STALE_TIME, queryClient, queryKeys } from '../../lib/queryClient';
-import { canRunDecisionEngine } from '../../config/permissions.config';
+import { captureSyncScope, emitDomainChange } from '../../lib/syncBus';
 
 let balancesSeq = 0;
 let movementsSeq = 0;
@@ -44,33 +41,8 @@ const getInventorySessionKey = (authState) => {
   return userId == null || storeId == null ? null : `${userId}:${storeId}`;
 };
 
-async function runCrossStoreInventorySync(get) {
-  queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all(), refetchType: 'none' });
-  queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all(), refetchType: 'none' });
-  queryClient.invalidateQueries({ queryKey: queryKeys.pricing.all(), refetchType: 'none' });
-  queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all(), refetchType: 'none' });
-  useProductStore.setState({ lastFetchedAt: 0 });
-  useAlertsStore.setState({ lastFetchedAt: 0 });
-  usePricingStore.setState({ lastFetchedAt: 0 });
-
-  const role = useAuthStore.getState().user?.role;
-  const tasks = [
-    get().fetchMovements({ silent: true, force: true, throwOnError: true }),
-    get().fetchBalances({ silent: true, force: true, throwOnError: true }),
-    useProductStore.getState().fetchProducts({ force: true }),
-    useAlertsStore.getState().fetchAlerts({ silent: true, force: true }),
-  ];
-  if (canRunDecisionEngine(role)) {
-    tasks.push(usePricingStore.getState().fetchRecommendations({ silent: true, force: true }));
-  }
-
-  const results = await Promise.allSettled(tasks);
-  const failed = results.filter((r) => r.status === 'rejected');
-  if (failed.length > 0) {
-    const firstMsg = extractErrMsg(failed[0].reason, 'Đồng bộ dữ liệu nền thất bại');
-    console.warn('[inventoryStore.sync] Một số dữ liệu nền chưa đồng bộ được:', firstMsg);
-    return firstMsg;
-  }
+async function runCrossStoreInventorySync(domains, scope) {
+  emitDomainChange(domains, scope);
   return null;
 }
 
@@ -215,39 +187,39 @@ export const useInventoryStore = create((set, get) => ({
 
   // ─── Nhập kho ───
   stockIn: async (payload) => {
+    const scope = captureSyncScope();
     const result = await apiStockIn(payload);
-    const syncErr = await runCrossStoreInventorySync(get);
+    const syncErr = await runCrossStoreInventorySync(['inventory', 'products', 'alerts', 'pricing', 'dashboard'], scope);
     set({ syncError: syncErr });
-    broadcastProductChange('STOCK_IN', result);
     return result;
   },
 
   // ─── Xuất kho ───
   stockOut: async (payload) => {
+    const scope = captureSyncScope();
     const result = await apiStockOut(payload);
-    const syncErr = await runCrossStoreInventorySync(get);
+    const syncErr = await runCrossStoreInventorySync(['inventory', 'products', 'alerts', 'pricing', 'dashboard'], scope);
     set({ syncError: syncErr });
-    broadcastProductChange('STOCK_OUT', result);
     return result;
   },
 
   // ─── Kiểm kê / điều chỉnh (inventory/audit → stock_take_items) ───
   stockAdjustment: async (payload) => {
+    const scope = captureSyncScope();
     const result = await apiAdjustStock(payload);
-    const syncErr = await runCrossStoreInventorySync(get);
+    const syncErr = await runCrossStoreInventorySync(['inventory', 'products', 'alerts', 'pricing', 'dashboard'], scope);
     set({ syncError: syncErr });
-    broadcastProductChange('STOCK_ADJUST', result);
     return result;
   },
 
   // ─── Tạo đơn trả hàng ───
   createReturn: async (payload) => {
+    const scope = captureSyncScope();
     const result = await apiCreateReturn(payload);
     queryClient.invalidateQueries({ queryKey: queryKeys.inventory.returns(), refetchType: 'none' });
     await get().fetchReturns({ force: true });
-    const syncErr = await runCrossStoreInventorySync(get);
+    const syncErr = await runCrossStoreInventorySync(['orders', 'inventory', 'products', 'alerts', 'pricing', 'dashboard'], scope);
     set({ syncError: syncErr });
-    broadcastProductChange('RETURN', result);
     return result;
   },
 }));

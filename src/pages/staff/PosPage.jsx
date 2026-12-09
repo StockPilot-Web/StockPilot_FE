@@ -10,6 +10,7 @@ import { useAuthStore } from '../../components/store/authStore';
 import { isOwner } from '../../config/permissions.config';
 import { useTranslation } from '../../i18n/useTranslation';
 import { formatCategoryName } from '../../components/store/productStore';
+import { emitDomainChange } from '../../lib/syncBus';
 import { useEnterSearch } from '../../hooks/useEnterSearch';
 import { usePayosStatus, PAYMENT_SETTINGS_PATH } from '../../hooks/usePayosStatus';
 import { useNavigate } from 'react-router-dom';
@@ -642,21 +643,12 @@ export function PosPage() {
   useEffect(() => {
     loadProducts({ force: true });
 
-    // Tự động đồng bộ ngay khi trang Sản phẩm cập nhật (cùng cửa sổ hoặc khác tab)
-    const handleSync = () => {
-      loadProducts({ force: true });
+    const handleDomainChange = (event) => {
+      if (event.detail?.domains?.includes('products')) {
+        loadProducts({ force: true });
+      }
     };
-    window.addEventListener('stockpilot_product_updated', handleSync);
-
-    let bc = null;
-    try {
-      bc = new BroadcastChannel('stockpilot_channel');
-      bc.onmessage = (event) => {
-        if (event.data?.type === 'PRODUCTS_UPDATED') {
-          loadProducts({ force: true });
-        }
-      };
-    } catch  {}
+    window.addEventListener('stockpilot_domain_changed', handleDomainChange);
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -666,9 +658,8 @@ export function PosPage() {
     document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
-      window.removeEventListener('stockpilot_product_updated', handleSync);
+      window.removeEventListener('stockpilot_domain_changed', handleDomainChange);
       document.removeEventListener('visibilitychange', handleVisibility);
-      if (bc) bc.close();
     };
   }, []);
 
@@ -939,14 +930,7 @@ export function PosPage() {
 
   const broadcastOrderChange = () => {
     if (typeof window === 'undefined') return;
-    // Refresh this grid directly; the channel message reaches the sidebar and other tabs. The old
-    // extra window event made same-tab listeners (sidebar badges) reload twice per sale.
-    loadProducts({ force: true });
-    try {
-      const bc = new BroadcastChannel('stockpilot_channel');
-      bc.postMessage({ type: 'ORDERS_UPDATED' });
-      bc.close();
-    } catch  {}
+    emitDomainChange(['orders', 'inventory', 'products', 'alerts', 'pricing', 'dashboard']);
   };
 
 

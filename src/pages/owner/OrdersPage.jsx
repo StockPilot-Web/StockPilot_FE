@@ -1,4 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { QUERY_STALE_TIME, queryKeys } from '../../lib/queryClient';
+import { captureSyncScope, emitDomainChange } from '../../lib/syncBus';
 
 import { useNavigate } from 'react-router-dom';
 
@@ -23,6 +26,7 @@ import { useOrderStore } from '../../components/store/orderStore';
 import { apiCreateReturn } from '../../services/inventoryService';
 
 import { apiGetHistoricalSales } from '../../services/analyticsService';
+import { apiGetOrders } from '../../services/orderService';
 
 import { useProductStore } from '../../components/store/productStore';
 
@@ -294,29 +298,10 @@ export function OrdersPage() {
 
 
   const {
-
-    orders,
-
-    pagination,
-
-    metrics: backendMetrics,
-
-    timeframeCounts: backendTimeframeCounts,
-
-    isLoading,
-
-    error: ordersError,
-
-    fetchOrders,
-
     createOrder,
-
     confirmOrder,
-
     fulfillOrder,
-
     cancelOrder
-
   } = useOrderStore();
 
   const { products, fetchProducts } = useProductStore();
@@ -475,79 +460,69 @@ export function OrdersPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const [listViewMode, setListViewMode] = useState('orders'); // 'orders' | 'imported'
-  const [importedSales, setImportedSales] = useState([]);
-  const [importedPagination, setImportedPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 0 });
-  const [importedLoading, setImportedLoading] = useState(false);
-  const [importedError, setImportedError] = useState(null);
   const [importedPage, setImportedPage] = useState(1);
   const [importedSkuInput, setImportedSkuInput] = useState('');
   const [importedSkuQuery, setImportedSkuQuery] = useState('');
 
-  const loadImportedSales = async (page = importedPage, sku = importedSkuQuery) => {
-    if (staffMode) return;
-    setImportedLoading(true);
-    setImportedError(null);
-    try {
-      const res = await apiGetHistoricalSales({ page, limit: 20, sku });
-      setImportedSales(Array.isArray(res?.items) ? res.items : []);
-      if (res?.pagination) {
-        setImportedPagination(res.pagination);
-      }
-    } catch (err) {
-      setImportedError(
-        err?.response?.data?.error?.message ||
-          err?.message ||
-          (isEn ? 'Unable to load imported sales history' : 'Không thể tải lịch sử bán hàng đã nhập')
-      );
-    } finally {
-      setImportedLoading(false);
-    }
-  };
-
   useEffect(() => {
-    if (staffMode) {
-      if (listViewMode !== 'orders') setListViewMode('orders');
-      return;
+    if (staffMode && listViewMode !== 'orders') {
+      setListViewMode('orders');
     }
-    loadImportedSales(importedPage, importedSkuQuery);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [staffMode, importedPage, importedSkuQuery]);
+  }, [staffMode, listViewMode]);
 
-
-
-  const loadOrders = (
-
-    tab = activeTab,
-
-    page = currentPage,
-
-    search = searchQuery,
-
-    mode = customFilterMode,
-
-    dayStr = selectedCustomDate,
-
-    monthStr = selectedCustomMonth
-
-  ) => {
-
-    const { from, to } = getDateRangeForTab(tab, mode, dayStr, monthStr);
-
-    return fetchOrders({
-
-      page,
-
-      limit: 50,
-
-      search: search.trim() || undefined,
-
-      from,
-
-      to,
-
-    });
-
+  const orderRange = getDateRangeForTab(activeTab, customFilterMode, selectedCustomDate, selectedCustomMonth);
+  const orderQueryParams = {
+    page: currentPage,
+    limit: 50,
+    status: '',
+    search: searchQuery.trim(),
+    from: orderRange.from || '',
+    to: orderRange.to || '',
   };
+
+  const ordersQuery = useQuery({
+    queryKey: queryKeys.orders.list(orderQueryParams),
+    queryFn: ({ signal }) => apiGetOrders({ ...orderQueryParams, signal }),
+    enabled: user?.storeId != null,
+    staleTime: QUERY_STALE_TIME,
+    placeholderData: keepPreviousData,
+    refetchInterval: listViewMode === 'orders' ? 20_000 : false,
+    refetchIntervalInBackground: false,
+  });
+
+  const orders = ordersQuery.data?.items ?? [];
+  const pagination = ordersQuery.data?.pagination ?? { page: 1, limit: 50, total: 0, totalPages: 1 };
+  const backendMetrics = ordersQuery.data?.metrics ?? null;
+  const backendTimeframeCounts = ordersQuery.data?.timeframeCounts ?? null;
+  const isLoading = ordersQuery.isPending && !ordersQuery.data;
+  const ordersError = ordersQuery.error
+    ? (ordersQuery.error?.response?.data?.error?.message ||
+       ordersQuery.error?.message ||
+       (isEn ? 'Unable to load orders' : 'Không thể tải danh sách đơn hàng'))
+    : null;
+
+  const importedQuery = useQuery({
+    queryKey: queryKeys.historicalSales.list({ page: importedPage, limit: 20, sku: importedSkuQuery }),
+    queryFn: ({ signal }) => apiGetHistoricalSales({ page: importedPage, limit: 20, sku: importedSkuQuery, signal }),
+    enabled: !staffMode && user?.storeId != null,
+    staleTime: QUERY_STALE_TIME,
+    placeholderData: keepPreviousData,
+    refetchInterval: !staffMode && listViewMode === 'imported' ? 20_000 : false,
+    refetchIntervalInBackground: false,
+  });
+
+  const importedSales = importedQuery.data?.items ?? [];
+  const importedPagination = importedQuery.data?.pagination ?? { page: 1, limit: 20, total: 0, totalPages: 0 };
+  const importedLoading = importedQuery.isPending && !importedQuery.data;
+  const importedError = importedQuery.error
+    ? (importedQuery.error?.response?.data?.error?.message ||
+       importedQuery.error?.message ||
+       (isEn ? 'Unable to load imported sales history' : 'Không thể tải lịch sử bán hàng đã nhập'))
+    : null;
+
+  const loadImportedSales = () => importedQuery.refetch();
+
+  const loadOrders = () => ordersQuery.refetch();
 
 
 
@@ -604,76 +579,8 @@ export function OrdersPage() {
 
 
   useEffect(() => {
-
-    loadOrders('TODAY', 1, '');
-
     fetchProducts();
-
-
-
-    const handleSync = () => {
-
-      loadOrders();
-
-      fetchProducts({ force: true });
-
-    };
-
-    window.addEventListener('stockpilot_product_updated', handleSync);
-
-
-
-    let bc = null;
-
-    try {
-
-      bc = new BroadcastChannel('stockpilot_channel');
-
-      bc.onmessage = (event) => {
-
-        if (event.data?.type === 'PRODUCTS_UPDATED' || event.data?.type === 'ORDERS_UPDATED') {
-
-          loadOrders();
-
-          fetchProducts({ force: true });
-
-          if (!staffMode) loadImportedSales(importedPage, importedSkuQuery);
-
-        }
-
-      };
-
-    } catch {}
-
-
-
-    const handleVisibility = () => {
-
-      if (document.visibilityState === 'visible') {
-
-        loadOrders();
-
-        fetchProducts();
-
-      }
-
-    };
-
-    document.addEventListener('visibilitychange', handleVisibility);
-
-
-
-    return () => {
-
-      window.removeEventListener('stockpilot_product_updated', handleSync);
-
-      document.removeEventListener('visibilitychange', handleVisibility);
-
-      if (bc) bc.close();
-
-    };
-
-  }, []);
+  }, [fetchProducts]);
 
 
 
@@ -1067,79 +974,34 @@ export function OrdersPage() {
 
 
   const handleTabChange = (key) => {
-
     setActiveTab(key);
-
     setCurrentPage(1);
-
-    loadOrders(key, 1, searchQuery, customFilterMode, selectedCustomDate, selectedCustomMonth);
-
   };
-
-
 
   const handleCustomModeChange = (newMode) => {
-
     setCustomFilterMode(newMode);
-
     setIsMonthPickerOpen(false);
-
     setIsDayPickerOpen(false);
-
     setCurrentPage(1);
-
-    loadOrders('CUSTOM', 1, searchQuery, newMode, selectedCustomDate, selectedCustomMonth);
-
   };
-
-
 
   const handleCustomDateChange = (newDate) => {
-
     setSelectedCustomDate(newDate);
-
     setCurrentPage(1);
-
-    loadOrders('CUSTOM', 1, searchQuery, 'day', newDate, selectedCustomMonth);
-
   };
-
-
 
   const handleCustomMonthChange = (newMonth) => {
-
     setSelectedCustomMonth(newMonth);
-
     setCurrentPage(1);
-
-    loadOrders('CUSTOM', 1, searchQuery, 'month', selectedCustomDate, newMonth);
-
   };
-
-
 
   const handlePageChange = (newPage) => {
-
     setCurrentPage(newPage);
-
-    loadOrders(activeTab, newPage, searchQuery, customFilterMode, selectedCustomDate, selectedCustomMonth);
-
     window.scrollTo({ top: 350, behavior: 'smooth' });
-
   };
 
-
-
   useEffect(() => {
-
-    const timer = setTimeout(() => {
-
-      loadOrders(activeTab, 1, searchQuery, customFilterMode, selectedCustomDate, selectedCustomMonth);
-
-    }, 350);
-
-    return () => clearTimeout(timer);
-
+    setCurrentPage(1);
   }, [searchQuery]);
 
 
@@ -1476,47 +1338,20 @@ export function OrdersPage() {
 
 
     try {
-
+      const scope = captureSyncScope();
       const res = await apiCreateReturn({
-
         orderId: targetOrderId,
-
         reason,
-
         items: itemsToReturn,
-
       });
 
-
-
       const totalRefunded = safeNum(res?.totalRefundAmount);
-
       const totalQty = itemsToReturn.reduce((sum, i) => sum + i.quantity, 0);
-
       toast.success(
-
         `Đã tạo phiếu trả hàng #${res?.returnNumber || ''} thành công! Đã hoàn trả ${formatVND(totalRefunded)} cho khách và cộng lại ${totalQty} sản phẩm vào kho.`
-
       );
 
-
-
-      loadOrders(activeTab, pagination?.page || 1, searchQuery);
-
-      fetchProducts({ force: true });
-
-
-
-      try {
-
-        const bc = new BroadcastChannel('stockpilot_channel');
-
-        bc.postMessage({ type: 'PRODUCTS_UPDATED' });
-
-        bc.close();
-
-      } catch {}
-
+      emitDomainChange(['orders', 'inventory', 'products', 'alerts', 'pricing', 'dashboard'], scope);
     } catch (err) {
 
       toast.error(err?.response?.data?.error?.message || err?.message || 'Lỗi khi xử lý trả hàng');
@@ -1556,33 +1391,11 @@ export function OrdersPage() {
 
 
     try {
-
       await cancelOrder(targetOrderId, { reason });
-
       toast.success(`Đã hủy toàn bộ đơn hàng ${targetOrderNumber}. Hàng đã được tự động hoàn lại kho và trừ doanh thu!`);
-
-      loadOrders(activeTab, pagination?.page || 1, searchQuery);
-
-      fetchProducts({ force: true });
-
-
-
-      try {
-
-        const bc = new BroadcastChannel('stockpilot_channel');
-
-        bc.postMessage({ type: 'PRODUCTS_UPDATED' });
-
-        bc.close();
-
-      } catch {}
-
     } catch (err) {
-
       toast.error(err?.response?.data?.error?.message || err?.message || 'Lỗi khi hủy đơn hàng');
-
-      loadOrders(activeTab, pagination?.page || 1, searchQuery);
-
+      loadOrders();
     } finally {
 
       setActionLoading(false);

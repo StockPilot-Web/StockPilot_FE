@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState } from 'react';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
   Boxes, DollarSign, TrendingUp, AlertTriangle,
@@ -23,7 +24,7 @@ import { RevenueThresholdCard } from '../../features/tax-support/components/Reve
 import { formatVND } from '../../utils/formatters';
 import { ErrorState } from '../../components/common/StandardUI';
 import { PaymentSetupNotice } from '../../components/settings/PaymentSetupNotice';
-import { QUERY_STALE_TIME, queryClient, queryKeys } from '../../lib/queryClient';
+import { QUERY_STALE_TIME, queryKeys } from '../../lib/queryClient';
 
 function getDaysInMonth(year, monthIndex) {
   return new Date(year, monthIndex + 1, 0).getDate();
@@ -77,10 +78,6 @@ export function ProductionDashboard() {
 
   // API data state
   const storeId = useAuthStore((s) => s.user?.storeId);
-  const initialQueryKey = queryKeys.analytics.dashboard({ timeRange: 'today' });
-  const initialCached = queryClient.getQueryData(initialQueryKey);
-  const [metrics, setMetrics] = useState(initialCached ?? null);
-  const [loadingMetrics, setLoadingMetrics] = useState(!initialCached);
 
   // Filters & State
   const [timeRange, setTimeRange] = useState('today');
@@ -98,15 +95,7 @@ export function ProductionDashboard() {
   const [c3Tab, setC3Tab] = useState('best');
   const [hoveredPoint, setHoveredPoint] = useState(null);
   const [hoveredCatBar, setHoveredCatBar] = useState(null);
-
-  // Live timestamp & refresh
-  const [lastUpdated, setLastUpdated] = useState(() => {
-    const now = new Date();
-    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  });
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [metricsError, setMetricsError] = useState(null);
-  const metricsRequestRef = useRef(0);
 
   const getCustomRange = (mode = customFilterMode, dayStr = selectedCustomDate, monthStr = selectedCustomMonth) => {
     if (mode === 'day') {
@@ -127,67 +116,35 @@ export function ProductionDashboard() {
     return { from: undefined, to: undefined };
   };
 
-  // Fetch dashboard data from API
-  const fetchMetrics = useCallback(async (
-    range = 'today',
-    mode = customFilterMode,
-    dayStr = selectedCustomDate,
-    monthStr = selectedCustomMonth,
-    options = {}
-  ) => {
-    const { force = false } = options;
-    // Only the latest request may update the screen: a slow reply for an older period must not
-    // overwrite numbers shown under the newly selected period.
-    const requestId = ++metricsRequestRef.current;
-    let params = {};
-    if (range === 'custom') {
-      const { from, to } = getCustomRange(mode, dayStr, monthStr);
-      params = { timeRange: 'custom', from, to };
-    } else {
-      const rangeMap = { today: 'today', '7days': '7d', '30days': '30d' };
-      params = { timeRange: rangeMap[range] ?? range };
+  const analyticsParams = (() => {
+    if (timeRange === 'custom') {
+      const { from, to } = getCustomRange(customFilterMode, selectedCustomDate, selectedCustomMonth);
+      return { timeRange: 'custom', from, to };
     }
-    const queryKey = queryKeys.analytics.dashboard(params);
-    const cached = queryClient.getQueryData(queryKey);
-    const hasCachedData = cached !== undefined;
-    try {
-      setMetricsError(null);
-      if (hasCachedData) {
-        setMetrics(cached);
-      } else {
-        // Never show another period's numbers under this period's label while loading.
-        setMetrics(null);
-      }
-      setLoadingMetrics(!hasCachedData);
-      const data = await queryClient.fetchQuery({
-        queryKey,
-        queryFn: () => apiGetAnalyticsSummary(params),
-        staleTime: force ? 0 : QUERY_STALE_TIME,
-      });
-      if (requestId !== metricsRequestRef.current) return false;
-      setMetrics(data);
-      const now = new Date();
-      setLastUpdated(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
-      return true;
-    } catch (err) {
-      if (requestId !== metricsRequestRef.current) return false;
-      console.error('Dashboard fetch error:', err);
-      // Keep a cached report visible when a background refresh fails.
-      if (!hasCachedData) {
-        setMetrics(null);
-      }
-      setMetricsError(err?.response?.data?.error?.message || err?.message || (isEn ? 'Unable to load dashboard metrics' : 'Không thể tải dữ liệu tổng quan'));
-      return false;
-    } finally {
-      if (requestId === metricsRequestRef.current) {
-        setLoadingMetrics(false);
-        setIsRefreshing(false);
-      }
-    }
-  }, [customFilterMode, selectedCustomDate, selectedCustomMonth, storeId]);
+    const rangeMap = { today: 'today', '7days': '7d', '30days': '30d' };
+    return { timeRange: rangeMap[timeRange] ?? timeRange };
+  })();
 
-  // Handlers only change the filter; the effect below fetches once per change (fetchMetrics
-  // depends on the custom mode/day/month, timeRange is an effect dependency).
+  const dashboardQuery = useQuery({
+    queryKey: queryKeys.analytics.dashboard(analyticsParams),
+    queryFn: ({ signal }) => apiGetAnalyticsSummary(analyticsParams, { signal }),
+    enabled: storeId != null,
+    staleTime: QUERY_STALE_TIME,
+    placeholderData: keepPreviousData,
+    refetchInterval: 20_000,
+    refetchIntervalInBackground: false,
+  });
+
+  const metrics = dashboardQuery.data ?? null;
+  const loadingMetrics = dashboardQuery.isPending && !metrics;
+  const metricsError = dashboardQuery.error
+    ? (dashboardQuery.error?.response?.data?.error?.message ||
+       dashboardQuery.error?.message ||
+       (isEn ? 'Unable to load dashboard metrics' : 'Không thể tải dữ liệu tổng quan'))
+    : null;
+  const updatedAt = dashboardQuery.dataUpdatedAt ? new Date(dashboardQuery.dataUpdatedAt) : new Date();
+  const lastUpdated = `${String(updatedAt.getHours()).padStart(2, '0')}:${String(updatedAt.getMinutes()).padStart(2, '0')}`;
+
   const handleTimeRangeChange = (rangeId) => setTimeRange(rangeId);
   const handleCustomModeChange = (mode) => setCustomFilterMode(mode);
   const handleCustomDateChange = (dateStr) => {
@@ -199,46 +156,15 @@ export function ProductionDashboard() {
     setSelectedCustomMonth(monthStr);
   };
 
-  useEffect(() => {
-    fetchMetrics(timeRange);
-
-    const handleSync = () => {
-      fetchMetrics(timeRange, customFilterMode, selectedCustomDate, selectedCustomMonth, { force: true });
-    };
-    window.addEventListener('stockpilot_product_updated', handleSync);
-
-    let bc = null;
-    try {
-      bc = new BroadcastChannel('stockpilot_channel');
-      bc.onmessage = (event) => {
-        if (event.data?.type === 'PRODUCTS_UPDATED' || event.data?.type === 'ORDERS_UPDATED') {
-          fetchMetrics(timeRange, customFilterMode, selectedCustomDate, selectedCustomMonth, { force: true });
-        }
-      };
-    } catch {
-      // BroadcastChannel không có trên trình duyệt cũ → chỉ bỏ đồng bộ giữa các tab.
-    }
-
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        fetchMetrics(timeRange);
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-
-    return () => {
-      window.removeEventListener('stockpilot_product_updated', handleSync);
-      document.removeEventListener('visibilitychange', handleVisibility);
-      if (bc) bc.close();
-    };
-  }, [fetchMetrics, timeRange]);
-
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    const ok = await fetchMetrics(timeRange, customFilterMode, selectedCustomDate, selectedCustomMonth, { force: true });
-    setIsRefreshing(false);
-    if (ok) {
-      toast({ type: 'success', title: isEn ? 'Data refreshed' : 'Đã làm mới dữ liệu', message: isEn ? 'Latest store data loaded.' : 'Đã tải số liệu mới nhất của cửa hàng.' });
+    try {
+      const res = await dashboardQuery.refetch();
+      if (!res.error) {
+        toast({ type: 'success', title: isEn ? 'Data refreshed' : 'Đã làm mới dữ liệu', message: isEn ? 'Latest store data loaded.' : 'Đã tải số liệu mới nhất của cửa hàng.' });
+      }
+    } finally {
+      setIsRefreshing(false);
     }
   };
 
@@ -444,7 +370,7 @@ export function ProductionDashboard() {
         <ErrorState
           title={isEn ? 'Unable to load dashboard' : 'Không thể tải dữ liệu tổng quan'}
           message={metricsError}
-          onRetry={() => fetchMetrics(timeRange, customFilterMode, selectedCustomDate, selectedCustomMonth)}
+          onRetry={() => dashboardQuery.refetch()}
           retryLabel={isEn ? 'Retry' : 'Thử lại'}
         />
       </div>

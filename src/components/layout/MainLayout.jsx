@@ -1,5 +1,6 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { initSyncBusListener } from '../../lib/syncBus';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { MobileBottomNav } from './MobileBottomNav';
@@ -19,6 +20,10 @@ export function MainLayout() {
   const isAIAssistant = location.pathname.startsWith('/ai-assistant');
   const isPosPage = location.pathname.startsWith('/pos');
   const canUseAi = canUseAiAssistant(user?.role);
+
+  useEffect(() => {
+    return initSyncBusListener();
+  }, []);
 
   return (
     <div

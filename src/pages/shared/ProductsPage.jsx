@@ -1150,21 +1150,6 @@ export function ProductsPage() {
   useEffect(() => {
     fetchProducts({ force: true });
 
-    const handleSync = () => {
-      fetchProducts({ force: true });
-    };
-    window.addEventListener('stockpilot_product_updated', handleSync);
-
-    let bc = null;
-    try {
-      bc = new BroadcastChannel('stockpilot_channel');
-      bc.onmessage = (event) => {
-        if (event.data?.type === 'PRODUCTS_UPDATED') {
-          fetchProducts({ force: true });
-        }
-      };
-    } catch  {}
-
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
         fetchProducts({ force: true });
@@ -1173,9 +1158,7 @@ export function ProductsPage() {
     document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
-      window.removeEventListener('stockpilot_product_updated', handleSync);
       document.removeEventListener('visibilitychange', handleVisibility);
-      if (bc) bc.close();
     };
   }, []);
 

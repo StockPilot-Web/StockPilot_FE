@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import {
   TrendingUp, DollarSign, ShoppingBag, ShoppingCart,
   Download, BarChart3,
@@ -13,7 +14,7 @@ import { formatCategoryName } from '../../components/store/productStore';
 import { formatVND } from '../../utils/formatters';
 import { ErrorState } from '../../components/common/StandardUI';
 import { useAuthStore } from '../../components/store/authStore';
-import { QUERY_STALE_TIME, queryClient, queryKeys } from '../../lib/queryClient';
+import { QUERY_STALE_TIME, queryKeys } from '../../lib/queryClient';
 
 function formatTag(tag, isEn) {
   if (!tag || !isEn) return tag || '';
@@ -71,76 +72,37 @@ export function AnalyticsPage() {
 
   const storeId = useAuthStore((s) => s.user?.storeId);
   const [timeRange, setTimeRange] = useState('today');
-  const initialQueryKey = queryKeys.analytics.dashboard(rangeToParams('today'));
-  const [data, setData] = useState(() => queryClient.getQueryData(initialQueryKey) ?? null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [fetchError, setFetchError] = useState(null);
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(() => new Date(Date.now() + 7 * 3600 * 1000).getUTCFullYear());
-  const requestRef = useRef(0);
 
-  const fetchAnalytics = async (selectedRange = timeRange, options = {}) => {
-    const { force = false } = options;
-    const requestId = ++requestRef.current;
-    const rangeParams = rangeToParams(selectedRange);
-    const queryKey = queryKeys.analytics.dashboard(rangeParams);
-    const cachedData = queryClient.getQueryData(queryKey);
-    const hasCachedData = cachedData !== undefined;
-    // Cached → show it now; not cached → clear so another period's numbers never show under this label.
-    setData(cachedData ?? null);
-    setIsLoading(!hasCachedData);
-    setFetchError(null);
-    try {
-      const summary = await queryClient.fetchQuery({
-        queryKey,
-        queryFn: () => apiGetAnalyticsSummary(rangeParams),
-        staleTime: force ? 0 : QUERY_STALE_TIME,
-      });
-      if (requestId !== requestRef.current) return;
-      setData(summary);
-    } catch (err) {
-      if (requestId !== requestRef.current) return;
-      console.warn('Lỗi khi tải báo cáo từ database:', err?.message);
-      const errMsg = err?.response?.data?.error?.message || (isEn ? 'Database connection error' : 'Không thể kết nối cơ sở dữ liệu');
-      setFetchError(errMsg);
+  const rangeParams = rangeToParams(timeRange);
+  const analyticsQuery = useQuery({
+    queryKey: queryKeys.analytics.dashboard(rangeParams),
+    queryFn: ({ signal }) => apiGetAnalyticsSummary(rangeParams, { signal }),
+    enabled: storeId != null,
+    staleTime: QUERY_STALE_TIME,
+    placeholderData: keepPreviousData,
+  });
+
+  const data = analyticsQuery.data ?? null;
+  const isLoading = analyticsQuery.isPending && !data;
+  const fetchError = analyticsQuery.error
+    ? (analyticsQuery.error?.response?.data?.error?.message ||
+       analyticsQuery.error?.message ||
+       (isEn ? 'Database connection error' : 'Không thể kết nối cơ sở dữ liệu'))
+    : null;
+
+  const fetchAnalytics = async () => {
+    const res = await analyticsQuery.refetch();
+    if (res.error) {
+      const errMsg = res.error?.response?.data?.error?.message || res.error?.message || (isEn ? 'Database connection error' : 'Không thể kết nối cơ sở dữ liệu');
       toast({
         title: isEn ? 'Failed to load analytics' : 'Lỗi tải báo cáo',
         description: errMsg,
         type: 'error',
       });
-      // A background refresh must not blank a report that is already visible.
-      if (!hasCachedData) setData(null);
-    } finally {
-      if (requestId === requestRef.current) setIsLoading(false);
     }
   };
-
-  useEffect(() => {
-    setData(null);
-    setFetchError(null);
-  }, [storeId]);
-
-  useEffect(() => {
-    fetchAnalytics(timeRange);
-
-    const handleSync = () => fetchAnalytics(timeRange, { force: true });
-    window.addEventListener('stockpilot_product_updated', handleSync);
-
-    let bc = null;
-    try {
-      bc = new BroadcastChannel('stockpilot_channel');
-      bc.onmessage = (event) => {
-        if (event.data?.type === 'PRODUCTS_UPDATED' || event.data?.type === 'ORDERS_UPDATED') {
-          fetchAnalytics(timeRange, { force: true });
-        }
-      };
-      } catch {}
-
-    return () => {
-      window.removeEventListener('stockpilot_product_updated', handleSync);
-      if (bc) bc.close();
-    };
-  }, [timeRange, storeId]);
 
   const handleRangeChange = (rangeKey) => {
     setTimeRange(rangeKey);

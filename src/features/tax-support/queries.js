@@ -19,8 +19,10 @@ export function useRevenueThreshold() {
   return useQuery({
     queryKey: taxSupportKeys.threshold(userId, storeId),
     queryFn: ({ signal }) => apiGetRevenueThreshold({ signal }),
-    enabled: owner && userId != null,
+    enabled: owner && userId != null && storeId != null,
     staleTime: 5 * 60_000,
+    refetchInterval: 20_000,
+    refetchIntervalInBackground: false,
   });
 }
 
@@ -29,7 +31,7 @@ export function useRevenueBookPreview(params) {
   return useQuery({
     queryKey: taxSupportKeys.bookPreview(userId, storeId, params),
     queryFn: ({ signal }) => apiPreviewRevenueBook(params, { signal }),
-    enabled: owner && userId != null,
+    enabled: owner && userId != null && storeId != null,
     staleTime: 60_000,
     placeholderData: (prev) => prev,
   });

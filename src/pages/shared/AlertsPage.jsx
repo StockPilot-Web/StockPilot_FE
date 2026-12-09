@@ -652,20 +652,12 @@ export function AlertsPage() {
 
     const intervalId = setInterval(() => {
       if (document.visibilityState === 'visible') {
-        fetchAlerts();
+        fetchAlerts({ silent: true, force: true });
       }
-    }, 8000);
-
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        fetchAlerts();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
+    }, 20_000);
 
     return () => {
       clearInterval(intervalId);
-      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [fetchAlerts]);
 

@@ -11,11 +11,7 @@ import {
   parseCsv, buildTemplateCsv, findCostSheet, buildCostLookup, applyCostLookup,
 } from '../../lib/spreadsheetImport';
 import { apiPreviewProductImport, apiCommitProductImport, apiPreviewSalesImport, apiCommitSalesImport } from '../../services/importService';
-import { useProductStore, broadcastProductChange } from '../../components/store/productStore';
-import { useAlertsStore } from '../../components/store/alertsStore';
-import { usePricingStore } from '../../components/store/pricingStore';
-import { useInventoryStore } from '../../components/store/inventoryStore';
-import { queryClient } from '../../lib/queryClient';
+import { captureSyncScope, emitDomainChange } from '../../lib/syncBus';
 import { adminStyles as ui } from '../admin/adminStyles';
 
 const SALES_BATCH = 5000;
@@ -462,6 +458,7 @@ export function ImportDataPage() {
 
   const handleCommit = async () => {
     if (commitLockRef.current || busy === 'commit') return;
+    const scope = captureSyncScope();
     commitLockRef.current = true;
     setBusy('commit');
     try {
@@ -485,26 +482,13 @@ export function ImportDataPage() {
             : `Đã nhập ${preview.valid.toLocaleString('vi-VN')} dòng lịch sử bán hàng.`
         );
       }
-      useProductStore.setState({ lastFetchedAt: 0 });
-      useAlertsStore.setState({ lastFetchedAt: 0 });
-      usePricingStore.setState({ lastFetchedAt: 0 });
-      useInventoryStore.setState({ lastFetchedAt: 0 });
-      queryClient.invalidateQueries();
-      useProductStore.getState().fetchProducts({ force: true }).catch(() => {});
-      useAlertsStore.getState().fetchAlerts({ silent: true, force: true }).catch(() => {});
-      usePricingStore.getState().fetchRecommendations({ silent: true, force: true }).catch(() => {});
-      useInventoryStore.getState().fetchBalances({ silent: true, force: true }).catch(() => {});
+      const affected = kind === IMPORT_KINDS.PRODUCTS
+        ? ['products', 'inventory', 'alerts', 'pricing', 'dashboard']
+        : ['orders', 'historicalSales', 'alerts', 'pricing', 'dashboard'];
+      emitDomainChange(affected, scope);
       setTimeout(() => {
-        queryClient.invalidateQueries();
-        useAlertsStore.getState().fetchAlerts({ silent: true, force: true }).catch(() => {});
-        usePricingStore.getState().fetchRecommendations({ silent: true, force: true }).catch(() => {});
+        emitDomainChange(affected, { ...scope, localOnly: true });
       }, 1500);
-      broadcastProductChange('IMPORT', { kind });
-      try {
-        const bc = new BroadcastChannel('stockpilot_channel');
-        bc.postMessage({ type: 'ORDERS_UPDATED' });
-        bc.close();
-      } catch {}
       toast({ type: 'success', title: isEn ? 'Data imported successfully' : 'Nhập dữ liệu thành công' });
     } catch (err) {
       toast({

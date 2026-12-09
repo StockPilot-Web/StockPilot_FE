@@ -11,13 +11,16 @@ function stableKey(operation, payload) {
 }
 
 // GET /orders — backend trả { success, items, pagination, metrics, timeframeCounts }
-export async function apiGetOrders({ page = 1, limit = 50, status = '', search = '', from = '', to = '' } = {}) {
+export async function apiGetOrders({ page = 1, limit = 50, status = '', search = '', from = '', to = '', signal } = {}) {
   const params = { page, limit };
   if (status && status !== 'ALL') params.status = status;
   if (search && search.trim()) params.search = search.trim();
   if (from) params.from = from;
   if (to) params.to = to;
-  const { data } = await apiClient.get('/orders', { params });
+  const { data } = await apiClient.get('/orders', {
+    params,
+    ...(signal ? { signal } : {}),
+  });
   return {
     items: data.items || data.data || [],
     pagination: data.pagination || { page: 1, limit, total: 0, totalPages: 1 },

@@ -152,19 +152,15 @@ export function notifyPricingSync(reason = 'PRODUCT_CHANGED') {
   } catch {}
 }
 
-export function broadcastProductChange(action, data) {
+import { captureSyncScope, emitDomainChange } from '../../lib/syncBus';
+import { useAuthStore } from './authStore';
+
+export function broadcastProductChange(action, _data, scope) {
   if (typeof window === 'undefined') return;
-  // BroadcastChannel also reaches the listeners in this same tab, so also firing the window event
-  // made every listener reload twice. The window event is only the fallback for old browsers.
-  try {
-    const bc = new BroadcastChannel('stockpilot_channel');
-    bc.postMessage({ type: 'PRODUCTS_UPDATED', action, data });
-    bc.close();
-  } catch {
-    try {
-      window.dispatchEvent(new CustomEvent('stockpilot_product_updated', { detail: { action, data } }));
-    } catch {}
-  }
+  emitDomainChange(['products', 'inventory', 'alerts', 'pricing', 'dashboard'], {
+    ...scope,
+    reason: action,
+  });
 }
 
 export const useProductStore = create((set, get) => ({
@@ -237,8 +233,12 @@ export const useProductStore = create((set, get) => ({
 
   // ─── Thêm sản phẩm ───
   addProduct: async (payload) => {
+    const scope = captureSyncScope();
     const data = await apiCreateProduct(payload);
     const item = normalizeProduct(data) || data;
+    if (String(useAuthStore.getState().user?.storeId ?? '') !== String(scope.storeId ?? '')) {
+      return item;
+    }
     try { localStorage.removeItem('stockpilot_overrides'); } catch  {}
     set((state) => {
       const exists = state.products.some((p) => p.id === item?.id);
@@ -254,17 +254,18 @@ export const useProductStore = create((set, get) => ({
         },
       };
     });
-    broadcastProductChange('CREATE', item);
-    notifyPricingSync('PRODUCT_CREATED');
-    // Silent background sync để đồng bộ các trường tính toán từ server
-    get().fetchProducts({ force: true }).catch(() => {});
+    broadcastProductChange('CREATE', item, scope);
     return item;
   },
 
   // ─── Cập nhật sản phẩm ───
   updateProduct: async (id, payload) => {
+    const scope = captureSyncScope();
     try { localStorage.removeItem('stockpilot_overrides'); } catch  {}
     const updated = await apiUpdateProduct(id, payload);
+    if (String(useAuthStore.getState().user?.storeId ?? '') !== String(scope.storeId ?? '')) {
+      return updated;
+    }
     const normalized = normalizeProduct(updated);
     if (normalized) {
       set((state) => ({
@@ -293,20 +294,20 @@ export const useProductStore = create((set, get) => ({
         ),
       }));
     }
-    broadcastProductChange('UPDATE', { id, payload });
-    notifyPricingSync('PRODUCT_UPDATED');
-    get().fetchProducts({ force: true }).catch(() => {});
+    broadcastProductChange('UPDATE', { id, payload }, scope);
     return updated;
   },
 
   // ─── Xóa sản phẩm (optimistic) ───
   removeProduct: (id) => {
+    const scope = captureSyncScope();
     set((state) => ({ products: state.products.filter((p) => p.id !== id) }));
-    broadcastProductChange('DELETE', { id });
+    broadcastProductChange('DELETE', { id }, scope);
   },
 
   // ─── Aliases tương thích với code cũ (rollback đúng item theo mutationId, không ghi đè thao tác mới hơn) ───
   deleteProduct: async (id) => {
+    const scope = captureSyncScope();
     const currentList = get().products;
     const targetIndex = currentList.findIndex((p) => p.id === id);
     const targetSnapshot = targetIndex >= 0 ? currentList[targetIndex] : null;
@@ -326,11 +327,13 @@ export const useProductStore = create((set, get) => ({
       if (activeItemMutations.get(id) === mutationId) {
         activeItemMutations.delete(id);
       }
-      broadcastProductChange('DELETE', { id });
-      notifyPricingSync('PRODUCT_DELETED');
+      broadcastProductChange('DELETE', { id }, scope);
     } catch (e) {
       // Chỉ rollback đúng item này nếu chưa có mutation mới hơn tác động lên chính item id này
-      if (activeItemMutations.get(id) === mutationId) {
+      if (
+        activeItemMutations.get(id) === mutationId &&
+        String(useAuthStore.getState().user?.storeId ?? '') === String(scope.storeId ?? '')
+      ) {
         activeItemMutations.delete(id);
         if (targetSnapshot) {
           set((state) => {
@@ -353,6 +356,7 @@ export const useProductStore = create((set, get) => ({
   },
 
   toggleProductStatus: async (id) => {
+    const scope = captureSyncScope();
     const p = get().products.find((item) => item.id === id);
     if (!p) return;
     const prevIsActive = p.isActive ?? (p.status === 'active');
@@ -378,11 +382,13 @@ export const useProductStore = create((set, get) => ({
       if (activeItemMutations.get(id) === mutationId) {
         activeItemMutations.delete(id);
       }
-      broadcastProductChange('UPDATE', { id, isActive: nextActive, status: nextActive ? 'active' : 'inactive' });
-      notifyPricingSync('PRODUCT_TOGGLED');
+      broadcastProductChange('UPDATE', { id, isActive: nextActive, status: nextActive ? 'active' : 'inactive' }, scope);
     } catch (e) {
       // Chỉ rollback đúng item id nếu mutationId vẫn là mới nhất cho item đó
-      if (activeItemMutations.get(id) === mutationId) {
+      if (
+        activeItemMutations.get(id) === mutationId &&
+        String(useAuthStore.getState().user?.storeId ?? '') === String(scope.storeId ?? '')
+      ) {
         activeItemMutations.delete(id);
         set((state) => ({
           products: state.products.map((item) =>
@@ -404,3 +410,19 @@ export const useProductStore = create((set, get) => ({
     get().fetchProducts();
   },
 }));
+
+useAuthStore.subscribe((state, prevState) => {
+  const nextKey = `${state.user?.id ?? ''}:${state.user?.storeId ?? ''}`;
+  const prevKey = `${prevState.user?.id ?? ''}:${prevState.user?.storeId ?? ''}`;
+  if (nextKey === prevKey) return;
+  productMutationSeq += 1;
+  activeItemMutations.clear();
+  useProductStore.setState({
+    products: [],
+    categories: [],
+    isLoading: false,
+    error: null,
+    lastFetchedAt: 0,
+    pagination: { page: 1, limit: 500, total: 0 },
+  });
+});
