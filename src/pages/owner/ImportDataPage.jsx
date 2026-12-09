@@ -12,6 +12,10 @@ import {
 } from '../../lib/spreadsheetImport';
 import { apiPreviewProductImport, apiCommitProductImport, apiPreviewSalesImport, apiCommitSalesImport } from '../../services/importService';
 import { useProductStore, broadcastProductChange } from '../../components/store/productStore';
+import { useAlertsStore } from '../../components/store/alertsStore';
+import { usePricingStore } from '../../components/store/pricingStore';
+import { useInventoryStore } from '../../components/store/inventoryStore';
+import { queryClient } from '../../lib/queryClient';
 import { adminStyles as ui } from '../admin/adminStyles';
 
 const SALES_BATCH = 5000;
@@ -482,7 +486,19 @@ export function ImportDataPage() {
         );
       }
       useProductStore.setState({ lastFetchedAt: 0 });
+      useAlertsStore.setState({ lastFetchedAt: 0 });
+      usePricingStore.setState({ lastFetchedAt: 0 });
+      useInventoryStore.setState({ lastFetchedAt: 0 });
+      queryClient.invalidateQueries();
       useProductStore.getState().fetchProducts({ force: true }).catch(() => {});
+      useAlertsStore.getState().fetchAlerts({ silent: true, force: true }).catch(() => {});
+      usePricingStore.getState().fetchRecommendations({ silent: true, force: true }).catch(() => {});
+      useInventoryStore.getState().fetchBalances({ silent: true, force: true }).catch(() => {});
+      setTimeout(() => {
+        queryClient.invalidateQueries();
+        useAlertsStore.getState().fetchAlerts({ silent: true, force: true }).catch(() => {});
+        usePricingStore.getState().fetchRecommendations({ silent: true, force: true }).catch(() => {});
+      }, 1500);
       broadcastProductChange('IMPORT', { kind });
       try {
         const bc = new BroadcastChannel('stockpilot_channel');

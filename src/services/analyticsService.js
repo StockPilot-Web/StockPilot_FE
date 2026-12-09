@@ -11,7 +11,18 @@ export async function apiGetHistoricalSales({ page = 1, limit = 50, sku = '' } =
   const params = { page, limit };
   if (sku && sku.trim()) params.sku = sku.trim();
   const { data } = await apiClient.get('/historical-sales', { params });
-  return data.data || data;
+  const items = Array.isArray(data?.data)
+    ? data.data
+    : Array.isArray(data?.items)
+      ? data.items
+      : [];
+  const pagination = data?.pagination || {
+    page,
+    limit,
+    total: items.length,
+    totalPages: items.length > 0 ? 1 : 0,
+  };
+  return { items, pagination };
 }
 
 // GET /recommendations — gợi ý giá (bảng pricing_recommendations)
