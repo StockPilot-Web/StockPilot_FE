@@ -563,6 +563,8 @@ export function OrdersPage() {
 
         fetchProducts({ force: true }),
 
+        ...(!staffMode ? [loadImportedSales(importedPage, importedSkuQuery)] : []),
+
       ]);
 
       toast({
@@ -634,6 +636,8 @@ export function OrdersPage() {
           loadOrders();
 
           fetchProducts({ force: true });
+
+          if (!staffMode) loadImportedSales(importedPage, importedSkuQuery);
 
         }
 
