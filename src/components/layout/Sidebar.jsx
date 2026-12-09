@@ -81,22 +81,6 @@ export function Sidebar() {
     };
 
     refreshBadges();
-    window.addEventListener('stockpilot_product_updated', refreshBadges);
-
-    let bc = null;
-    try {
-      bc = new BroadcastChannel('stockpilot_channel');
-      bc.onmessage = (event) => {
-        if (event.data?.type === 'PRODUCTS_UPDATED' || event.data?.type === 'ORDERS_UPDATED') {
-          refreshBadges();
-        }
-      };
-    } catch  {}
-
-    return () => {
-      window.removeEventListener('stockpilot_product_updated', refreshBadges);
-      if (bc) bc.close();
-    };
   }, [fetchAlerts, fetchRecommendations, currentRole]);
 
   // Số đếm cần chú ý: admin = phiếu có tin mới từ cửa hàng + khách tiềm năng mới;

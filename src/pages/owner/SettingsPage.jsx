@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../components/store/authStore';
+import { captureSyncScope, emitDomainChange } from '../../lib/syncBus';
 import { useTranslation } from '../../i18n/useTranslation';
 import { StockPilotAILogo } from '../../components/common/StockPilotAILogo';
 import { formatDateVN } from '../../utils/formatters';
@@ -545,6 +546,7 @@ export function SettingsPage() {
     e.preventDefault();
     setSaving(true);
     try {
+      const scope = captureSyncScope();
       await apiUpdateDecisionConfig({
         leadTimeDays: salesWindow,
         safetyDays: minDOI,
@@ -554,6 +556,7 @@ export function SettingsPage() {
         maxMarkdownPct: maxPriceChange / 100,
       });
       setEngineDirty(false);
+      emitDomainChange(['alerts', 'pricing'], scope);
       toast({ title: isEn ? 'Engine Parameters Saved' : 'Đã lưu tham số', description: isEn ? 'Alerts and price suggestions will be recalculated in a moment.' : 'Cảnh báo và gợi ý giá sẽ được tính lại trong giây lát.', type: 'success' });
     } catch (err) {
       toast({ title: isEn ? 'Save Failed' : 'Lỗi lưu tham số', description: err?.response?.data?.error?.message || (isEn ? 'Could not save parameters.' : 'Không thể lưu tham số.'), type: 'error' });

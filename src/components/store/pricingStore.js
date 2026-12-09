@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { apiClient } from '../../lib/apiClient';
 import { QUERY_STALE_TIME, queryClient, queryKeys } from '../../lib/queryClient';
 import { useAuthStore } from './authStore';
-import { useProductStore, broadcastProductChange } from './productStore';
+import { captureSyncScope, emitDomainChange } from '../../lib/syncBus';
 
 const PRICING_PAGE_SIZE = 500;
 
@@ -273,6 +273,7 @@ export const usePricingStore = create((set, get) => ({
       }
       return recommendationsFetched;
     } catch (err) {
+      if (seq !== pricingFetchSeq) return false;
       console.warn('Could not fetch pricing recommendations from backend:', err?.message);
       set({ isLoading: false, error: err?.response?.data?.error?.message || err?.message || 'Lỗi tải đề xuất giá' });
       return false;
@@ -280,18 +281,15 @@ export const usePricingStore = create((set, get) => ({
   },
 
   acceptRecommendation: async (id) => {
+    const scope = captureSyncScope();
     try {
       await apiClient.post(`/pricing/${id}/accept`, { applyToStockItem: true });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pricing.all(), refetchType: 'none' });
       set((state) => ({
         recommendations: state.recommendations.map((r) =>
           r.id === id ? { ...r, status: 'accepted', decidedAt: new Date().toISOString() } : r
         ),
       }));
-      await get().fetchRecommendations({ silent: true, force: true });
-      await useProductStore.getState().fetchProducts({ force: true }).catch(() => {});
-      queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all(), refetchType: 'none' });
-      broadcastProductChange('PRICE_ACCEPTED', { id });
+      emitDomainChange(['pricing', 'products', 'alerts', 'dashboard'], scope);
       scheduleDelayedPricingSync(1200);
     } catch (err) {
       console.error('Error accepting recommendation:', err);
@@ -300,18 +298,15 @@ export const usePricingStore = create((set, get) => ({
   },
 
   rejectRecommendation: async (id, reason = '') => {
+    const scope = captureSyncScope();
     try {
       await apiClient.post(`/pricing/${id}/reject`, { reason });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pricing.all(), refetchType: 'none' });
       set((state) => ({
         recommendations: state.recommendations.map((r) =>
           r.id === id ? { ...r, status: 'rejected', rejectReason: reason, decidedAt: new Date().toISOString() } : r
         ),
       }));
-      await get().fetchRecommendations({ silent: true, force: true });
-      await useProductStore.getState().fetchProducts({ force: true }).catch(() => {});
-      queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all(), refetchType: 'none' });
-      broadcastProductChange('PRICE_ACCEPTED', { id });
+      emitDomainChange(['pricing', 'products', 'alerts', 'dashboard'], scope);
       scheduleDelayedPricingSync(1200);
     } catch (err) {
       console.error('Error rejecting recommendation:', err);
@@ -320,13 +315,13 @@ export const usePricingStore = create((set, get) => ({
   },
 
   modifyRecommendation: async (id, customPrice, overrideMinMargin = false, reason = '') => {
+    const scope = captureSyncScope();
     try {
       await apiClient.post(`/pricing/${id}/modify`, {
         customPrice: Number(customPrice),
         overrideMinMargin,
         reason,
       });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pricing.all(), refetchType: 'none' });
       set((state) => ({
         recommendations: state.recommendations.map((r) =>
           r.id === id
@@ -340,10 +335,7 @@ export const usePricingStore = create((set, get) => ({
             : r
         ),
       }));
-      await get().fetchRecommendations({ silent: true, force: true });
-      await useProductStore.getState().fetchProducts({ force: true }).catch(() => {});
-      queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all(), refetchType: 'none' });
-      broadcastProductChange('PRICE_ACCEPTED', { id });
+      emitDomainChange(['pricing', 'products', 'alerts', 'dashboard'], scope);
       scheduleDelayedPricingSync(1200);
     } catch (err) {
       console.error('Error modifying recommendation:', err);

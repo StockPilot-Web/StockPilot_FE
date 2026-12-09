@@ -11,6 +11,7 @@ import {
 } from '../../services/inventoryService';
 import { useAuthStore } from './authStore';
 import { QUERY_STALE_TIME, queryClient, queryKeys } from '../../lib/queryClient';
+import { captureSyncScope, emitDomainChange } from '../../lib/syncBus';
 import { canRunDecisionEngine } from '../../config/permissions.config';
 
 const mayRunEngine = () => canRunDecisionEngine(useAuthStore.getState().user?.role);
@@ -138,6 +139,7 @@ export const useAlertsStore = create((set, get) => ({
           .catch(() => {});
       }
     } catch (err) {
+      if (seq !== alertsFetchSeq) return;
       set({ error: err?.response?.data?.error?.message || err?.message || 'Lỗi tải cảnh báo', isLoading: false });
     }
   },
@@ -181,8 +183,8 @@ export const useAlertsStore = create((set, get) => ({
 
   // acknowledgeAlert / resolveAlert ném lỗi API ra ngoài để trang báo đúng kết quả.
   acknowledgeAlert: async (id) => {
+    const scope = captureSyncScope();
     const updated = await apiAcknowledgeAlert(id);
-    queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all(), refetchType: 'none' });
     set((state) => ({
       alerts: state.alerts.map((a) => (a.id === id ? { ...a, status: 'ACKNOWLEDGED', ...updated } : a)),
       stats: {
@@ -191,11 +193,12 @@ export const useAlertsStore = create((set, get) => ({
         acknowledgedCount: state.stats.acknowledgedCount + 1,
       },
     }));
+    emitDomainChange(['alerts', 'pricing', 'dashboard'], scope);
   },
 
   resolveAlert: async (id) => {
+    const scope = captureSyncScope();
     await apiResolveAlert(id);
-    queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all(), refetchType: 'none' });
     set((state) => {
       const wasOpen = state.alerts.find((a) => a.id === id)?.status === 'OPEN';
       return {
@@ -209,6 +212,7 @@ export const useAlertsStore = create((set, get) => ({
         },
       };
     });
+    emitDomainChange(['alerts', 'pricing', 'dashboard'], scope);
   },
 
   dismissAlert: (id) => {

@@ -43,6 +43,14 @@ export const queryKeys = {
     all: () => scopedKey('orders'),
     list: (params = {}) => [...scopedKey('orders'), 'list', normalizeQueryParams(params)],
   },
+  historicalSales: {
+    all: () => scopedKey('historical-sales'),
+    list: (params = {}) => [...scopedKey('historical-sales'), 'list', normalizeQueryParams(params)],
+  },
+  products: {
+    all: () => scopedKey('products'),
+    list: (params = {}) => [...scopedKey('products'), 'list', normalizeQueryParams(params)],
+  },
   alerts: {
     all: () => scopedKey('alerts'),
     list: (params = {}) => [...scopedKey('alerts'), 'list', normalizeQueryParams(params)],
@@ -63,6 +71,9 @@ export const queryKeys = {
     all: () => scopedKey('staff'),
     list: () => [...scopedKey('staff'), 'list'],
   },
+  tax: {
+    all: () => ['tax-support', ...Object.values(getQueryScope())],
+  },
 };
 
 export const queryClient = new QueryClient({
@@ -71,7 +82,8 @@ export const queryClient = new QueryClient({
       staleTime: QUERY_STALE_TIME,
       gcTime: QUERY_GC_TIME,
       retry: shouldRetry,
-      refetchOnWindowFocus: false,
+      refetchOnWindowFocus: true,
+      refetchOnReconnect: true,
     },
     mutations: {
       retry: false,

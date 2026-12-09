@@ -1,16 +1,22 @@
 import { apiClient } from '../lib/apiClient';
 
 // GET /analytics/dashboard — tổng quan doanh thu, tồn kho theo bộ lọc thời gian
-export async function apiGetAnalyticsSummary(params = {}) {
-  const { data } = await apiClient.get('/analytics/dashboard', { params });
+export async function apiGetAnalyticsSummary(params = {}, options = {}) {
+  const { data } = await apiClient.get('/analytics/dashboard', {
+    params,
+    ...(options?.signal ? { signal: options.signal } : {}),
+  });
   return data.data;
 }
 
 // GET /historical-sales — lịch sử bán hàng (bảng historical_sales)
-export async function apiGetHistoricalSales({ page = 1, limit = 50, sku = '' } = {}) {
+export async function apiGetHistoricalSales({ page = 1, limit = 50, sku = '', signal } = {}) {
   const params = { page, limit };
   if (sku && sku.trim()) params.sku = sku.trim();
-  const { data } = await apiClient.get('/historical-sales', { params });
+  const { data } = await apiClient.get('/historical-sales', {
+    params,
+    ...(signal ? { signal } : {}),
+  });
   const items = Array.isArray(data?.data)
     ? data.data
     : Array.isArray(data?.items)
