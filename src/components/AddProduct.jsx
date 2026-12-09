@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from "react";
 import {
   Package, Upload, X, AlertTriangle,
   DollarSign, FileText, CheckCircle2, ArrowLeft, Save,
-  Camera, Layers, TrendingUp, Plus,
+  Camera, Layers, TrendingUp, TrendingDown, Plus,
   Loader2, ScanLine
 } from "lucide-react";
 import { useProductStore, CATEGORIES, UNITS, formatUnit, formatCategoryName, getCategoryCanonical } from "./store/productStore";
@@ -40,7 +40,10 @@ function calcMargin(cost, sale) {
   const c = parseFloat(String(cost).replace(/\./g, "").replace(",", "."));
   const s = parseFloat(String(sale).replace(/\./g, "").replace(",", "."));
   if (!c || !s || s === 0) return null;
-  return (((s - c) / s) * 100).toFixed(1);
+  const raw = ((s - c) / s) * 100;
+  // Khi giá vốn > 0, biên lợi nhuận gộp không thể đạt 100.0%; tránh làm tròn 99.999 -> 100.0
+  if (c > 0 && raw >= 99.95) return "99.9";
+  return raw.toFixed(1);
 }
 
 /**
@@ -712,31 +715,75 @@ export function AddProduct({ onBack }) {
               </div>
 
               {/* Box hiển thị lợi nhuận tính tự động */}
-              {margin !== null && (
-                <div className={`p-4 rounded-xl border flex items-center justify-between text-xs ${Number(margin) >= 25
-                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                  : Number(margin) >= 15
-                    ? "bg-amber-50 border-amber-200 text-amber-800"
-                    : "bg-rose-50 border-rose-200 text-rose-800"
-                  }`}>
-                  <div className="flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 shrink-0" />
-                    <div>
-                      <span className="font-bold">{isEn ? "Gross Margin: " : "Biên lợi nhuận gộp: "}</span>
-                      <span className="font-extrabold text-sm">+{margin}%</span>
-                      <span className="text-[11px] block text-slate-500 mt-0.5">
-                        {isEn
-                          ? `Profit ${(parseInt(form.salePrice) - parseInt(form.costPrice)).toLocaleString("vi-VN")} đ per ${formatUnit(form.unit, isEn)}`
-                          : `Lãi ${(parseInt(form.salePrice) - parseInt(form.costPrice)).toLocaleString("vi-VN")} đ trên mỗi ${form.unit}`}
+              {margin !== null && (() => {
+                const marginNum = Number(margin);
+                const costNum = Number(form.costPrice) || 0;
+                const saleNum = Number(form.salePrice) || 0;
+                const profitDiff = saleNum - costNum;
+                const isLoss = profitDiff < 0;
+                const isBreakEven = profitDiff === 0;
+                // Khớp ngưỡng maxCostMarkupPct = 1000% (giá bán > 11x giá vốn) của PriceAnomaly backend
+                const isAnomalyHigh = costNum > 0 && saleNum > costNum * 11;
+                const priceMultiple = costNum > 0 ? Math.round(saleNum / costNum) : 0;
+                const unitLabel = isEn ? formatUnit(form.unit, true) : form.unit;
+                const boxClass = isLoss
+                  ? "bg-rose-50 border-rose-200 text-rose-800"
+                  : isAnomalyHigh
+                    ? "bg-amber-50 border-amber-300 text-amber-900"
+                    : marginNum >= 25
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                      : marginNum >= 15
+                        ? "bg-amber-50 border-amber-200 text-amber-800"
+                        : "bg-rose-50 border-rose-200 text-rose-800";
+                const badgeClass = isLoss || marginNum < 15
+                  ? "bg-rose-200/80 text-rose-900"
+                  : isAnomalyHigh
+                    ? "bg-amber-200 text-amber-950"
+                    : marginNum >= 25
+                      ? "bg-emerald-200/80 text-emerald-900"
+                      : "bg-amber-200/80 text-amber-900";
+                const badgeText = isLoss
+                  ? (isEn ? "Selling at a loss" : "Bán lỗ vốn")
+                  : isAnomalyHigh
+                    ? (isEn ? "Abnormal Price" : "Giá bất thường")
+                    : marginNum >= 25
+                      ? (isEn ? "Good Margin" : "Tỷ suất tốt")
+                      : marginNum >= 15
+                        ? (isEn ? "Average Margin" : "Biên trung bình")
+                        : (isEn ? "Low Margin" : "Biên độ thấp");
+                const formattedMargin = marginNum > 0 ? `+${margin}%` : `${margin}%`;
+                const diffFormatted = Math.abs(profitDiff).toLocaleString("vi-VN");
+                const subText = isLoss
+                  ? (isEn ? `Loss ${diffFormatted} đ per ${unitLabel}` : `Lỗ ${diffFormatted} đ trên mỗi ${unitLabel}`)
+                  : isBreakEven
+                    ? (isEn ? `Break-even (0 đ) per ${unitLabel}` : `Hòa vốn (0 đ) trên mỗi ${unitLabel}`)
+                    : (isEn ? `Profit ${diffFormatted} đ per ${unitLabel}` : `Lãi ${diffFormatted} đ trên mỗi ${unitLabel}`);
+
+                return (
+                  <div className={`p-4 rounded-xl border space-y-2 text-xs ${boxClass}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        {isLoss ? <TrendingDown className="w-4 h-4 shrink-0" /> : isAnomalyHigh ? <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" /> : <TrendingUp className="w-4 h-4 shrink-0" />}
+                        <div>
+                          <span className="font-bold">{isEn ? "Gross Margin: " : "Biên lợi nhuận gộp: "}</span>
+                          <span className="font-extrabold text-sm">{formattedMargin}</span>
+                          <span className="text-[11px] block text-slate-600 mt-0.5">{subText}</span>
+                        </div>
+                      </div>
+                      <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${badgeClass}`}>
+                        {badgeText}
                       </span>
                     </div>
+                    {isAnomalyHigh && (
+                      <p className="text-[11px] font-medium text-amber-800 pt-1.5 border-t border-amber-200/80">
+                        {isEn
+                          ? `Selling price is ~${priceMultiple.toLocaleString("en-US")}x higher than cost — please double-check for extra zeros.`
+                          : `Giá bán đang cao gấp ~${priceMultiple.toLocaleString("vi-VN")} lần giá vốn — vui lòng kiểm tra lại tránh nhập thừa số 0.`}
+                      </p>
+                    )}
                   </div>
-                  <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${Number(margin) >= 25 ? "bg-emerald-200/80 text-emerald-900" : "bg-amber-200/80 text-amber-900"
-                    }`}>
-                    {Number(margin) >= 25 ? (isEn ? "Good Margin" : "Tỷ suất tốt") : (isEn ? "Low Margin" : "Biên độ thấp")}
-                  </span>
-                </div>
-              )}
+                );
+              })()}
             </div>
 
             {/* QUẢN LÝ TỒN KHO & CẢNH BÁO */}
