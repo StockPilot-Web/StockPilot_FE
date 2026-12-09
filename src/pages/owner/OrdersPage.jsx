@@ -463,12 +463,50 @@ export function OrdersPage() {
   const [importedPage, setImportedPage] = useState(1);
   const [importedSkuInput, setImportedSkuInput] = useState('');
   const [importedSkuQuery, setImportedSkuQuery] = useState('');
+  const [importedDateMode, setImportedDateMode] = useState('ALL'); // 'ALL' | 'DAY' | 'MONTH' | 'YEAR'
+  const [importedDateValue, setImportedDateValue] = useState(() => getTodayVN().dateStr);
+  const [importedMonthValue, setImportedMonthValue] = useState(() => getTodayVN().monthStr);
+  const [importedYearValue, setImportedYearValue] = useState(() => String(getTodayVN().year));
 
   useEffect(() => {
     if (staffMode && listViewMode !== 'orders') {
       setListViewMode('orders');
     }
   }, [staffMode, listViewMode]);
+
+  const importedDateRange = useMemo(() => {
+    if (importedDateMode === 'DAY' && importedDateValue) {
+      const [y, m, d] = importedDateValue.split('-').map(Number);
+      if (y && m && d) {
+        return {
+          from: new Date(Date.UTC(y, m - 1, d, -7, 0, 0, 0)).toISOString(),
+          to: new Date(Date.UTC(y, m - 1, d, 16, 59, 59, 999)).toISOString(),
+        };
+      }
+    }
+    if (importedDateMode === 'MONTH' && importedMonthValue) {
+      const [y, m] = importedMonthValue.split('-').map(Number);
+      if (y && m) {
+        const lastDay = new Date(y, m, 0).getDate();
+        return {
+          from: new Date(Date.UTC(y, m - 1, 1, -7, 0, 0, 0)).toISOString(),
+          to: new Date(Date.UTC(y, m - 1, lastDay, 16, 59, 59, 999)).toISOString(),
+        };
+      }
+    }
+    if (importedDateMode === 'YEAR' && importedYearValue) {
+      const y = Number(importedYearValue);
+      if (y >= 2000 && y <= 2100) {
+        return {
+          from: new Date(Date.UTC(y, 0, 1, -7, 0, 0, 0)).toISOString(),
+          to: new Date(Date.UTC(y, 11, 31, 16, 59, 59, 999)).toISOString(),
+        };
+      }
+    }
+    return { from: '', to: '' };
+  }, [importedDateMode, importedDateValue, importedMonthValue, importedYearValue]);
+
+  const importedHasActiveFilter = Boolean(importedSkuQuery || importedDateMode !== 'ALL');
 
   const orderRange = getDateRangeForTab(activeTab, customFilterMode, selectedCustomDate, selectedCustomMonth);
   const orderQueryParams = {
@@ -502,8 +540,22 @@ export function OrdersPage() {
     : null;
 
   const importedQuery = useQuery({
-    queryKey: queryKeys.historicalSales.list({ page: importedPage, limit: 20, sku: importedSkuQuery }),
-    queryFn: ({ signal }) => apiGetHistoricalSales({ page: importedPage, limit: 20, sku: importedSkuQuery, signal }),
+    queryKey: queryKeys.historicalSales.list({
+      page: importedPage,
+      limit: 20,
+      sku: importedSkuQuery,
+      from: importedDateRange.from,
+      to: importedDateRange.to,
+    }),
+    queryFn: ({ signal }) =>
+      apiGetHistoricalSales({
+        page: importedPage,
+        limit: 20,
+        sku: importedSkuQuery,
+        from: importedDateRange.from,
+        to: importedDateRange.to,
+        signal,
+      }),
     enabled: !staffMode && user?.storeId != null,
     staleTime: QUERY_STALE_TIME,
     placeholderData: keepPreviousData,
@@ -2907,44 +2959,117 @@ export function OrdersPage() {
         </div>
 
         {listViewMode === 'imported' && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setImportedPage(1);
-              setImportedSkuQuery(importedSkuInput.trim());
-            }}
-            className="flex items-center gap-2"
-          >
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={importedSkuInput}
-                onChange={(e) => setImportedSkuInput(e.target.value)}
-                placeholder={isEn ? 'Filter by SKU (e.g. SP001)...' : 'Lọc theo mã SKU (VD: SP001)...'}
-                className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-500 w-52"
-              />
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Date / Month / Year filter */}
+            <div className="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-xl p-1">
+              {[
+                { id: 'ALL', label: isEn ? 'All' : 'Tất cả' },
+                { id: 'DAY', label: isEn ? 'Day' : 'Ngày' },
+                { id: 'MONTH', label: isEn ? 'Month' : 'Tháng' },
+                { id: 'YEAR', label: isEn ? 'Year' : 'Năm' },
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => {
+                    setImportedDateMode(m.id);
+                    setImportedPage(1);
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition-all cursor-pointer ${
+                    importedDateMode === m.id
+                      ? 'bg-blue-600 text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
             </div>
-            <button
-              type="submit"
-              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
-            >
-              {isEn ? 'Search' : 'Tìm'}
-            </button>
-            {importedSkuQuery && (
-              <button
-                type="button"
-                onClick={() => {
-                  setImportedSkuInput('');
-                  setImportedSkuQuery('');
+
+            {importedDateMode === 'DAY' && (
+              <input
+                type="date"
+                aria-label={isEn ? 'Filter by date' : 'Lọc theo ngày'}
+                value={importedDateValue}
+                onChange={(e) => {
+                  setImportedDateValue(e.target.value);
                   setImportedPage(1);
                 }}
-                className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer"
-              >
-                {isEn ? 'Clear' : 'Xóa'}
-              </button>
+                className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
+              />
             )}
-          </form>
+
+            {importedDateMode === 'MONTH' && (
+              <input
+                type="month"
+                aria-label={isEn ? 'Filter by month' : 'Lọc theo tháng'}
+                value={importedMonthValue}
+                onChange={(e) => {
+                  setImportedMonthValue(e.target.value);
+                  setImportedPage(1);
+                }}
+                className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
+              />
+            )}
+
+            {importedDateMode === 'YEAR' && (
+              <select
+                aria-label={isEn ? 'Filter by year' : 'Lọc theo năm'}
+                value={importedYearValue}
+                onChange={(e) => {
+                  setImportedYearValue(e.target.value);
+                  setImportedPage(1);
+                }}
+                className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-500 cursor-pointer"
+              >
+                {Array.from({ length: 7 }, (_, idx) => String(getTodayVN().year - idx)).map((yr) => (
+                  <option key={yr} value={yr}>
+                    {yr}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setImportedPage(1);
+                setImportedSkuQuery(importedSkuInput.trim());
+              }}
+              className="flex items-center gap-2"
+            >
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={importedSkuInput}
+                  onChange={(e) => setImportedSkuInput(e.target.value)}
+                  placeholder={isEn ? 'Filter by SKU (e.g. SP001)...' : 'Lọc theo mã SKU (VD: SP001)...'}
+                  className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-500 w-44 sm:w-52"
+                />
+              </div>
+              <button
+                type="submit"
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
+              >
+                {isEn ? 'Search' : 'Tìm'}
+              </button>
+              {importedHasActiveFilter && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImportedSkuInput('');
+                    setImportedSkuQuery('');
+                    setImportedDateMode('ALL');
+                    setImportedPage(1);
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer"
+                >
+                  {isEn ? 'Clear' : 'Xóa'}
+                </button>
+              )}
+            </form>
+          </div>
         )}
       </div>
       )}
@@ -2965,21 +3090,38 @@ export function OrdersPage() {
             <ErrorState
               title={isEn ? 'Unable to load imported sales' : 'Không thể tải dữ liệu đã nhập'}
               message={importedError}
-              onRetry={() => loadImportedSales(importedPage, importedSkuQuery)}
+              onRetry={() => loadImportedSales()}
               retryLabel={isEn ? 'Retry' : 'Thử lại'}
             />
           ) : importedSales.length === 0 ? (
             <div className="py-14 px-4 text-center text-slate-400">
               <FileSpreadsheet className="w-10 h-10 mx-auto mb-3 text-slate-300" />
               <p className="text-sm font-bold text-slate-700">
-                {isEn ? 'No imported sales history found' : 'Chưa có dữ liệu bán hàng nào được nhập từ Excel'}
+                {importedHasActiveFilter
+                  ? (isEn ? 'No imported sales match your filter' : 'Không có dữ liệu Excel khớp bộ lọc')
+                  : (isEn ? 'No imported sales history found' : 'Chưa có dữ liệu bán hàng nào được nhập từ Excel')}
               </p>
               <p className="text-xs text-slate-500 mt-1 mb-4">
-                {isEn
-                  ? 'You can import historical sales files at the Import Data page.'
-                  : 'Bạn có thể tải lên file lịch sử bán hàng từ KiotViet/Excel tại trang Nhập dữ liệu.'}
+                {importedHasActiveFilter
+                  ? (isEn ? 'Try another date, month, year, or SKU filter.' : 'Hãy thử chọn ngày/tháng/năm khác hoặc xóa bộ lọc để xem toàn bộ.')
+                  : (isEn
+                    ? 'You can import historical sales files at the Import Data page.'
+                    : 'Bạn có thể tải lên file lịch sử bán hàng từ KiotViet/Excel tại trang Nhập dữ liệu.')}
               </p>
-              {!staffMode && (
+              {importedHasActiveFilter ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImportedSkuInput('');
+                    setImportedSkuQuery('');
+                    setImportedDateMode('ALL');
+                    setImportedPage(1);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer"
+                >
+                  <span>{isEn ? 'Clear filters' : 'Xóa bộ lọc'}</span>
+                </button>
+              ) : !staffMode && (
                 <button
                   type="button"
                   onClick={() => navigate('/import')}

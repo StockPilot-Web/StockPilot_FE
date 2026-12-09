@@ -10,9 +10,11 @@ export async function apiGetAnalyticsSummary(params = {}, options = {}) {
 }
 
 // GET /historical-sales — lịch sử bán hàng (bảng historical_sales)
-export async function apiGetHistoricalSales({ page = 1, limit = 50, sku = '', signal } = {}) {
+export async function apiGetHistoricalSales({ page = 1, limit = 50, sku = '', from = '', to = '', signal } = {}) {
   const params = { page, limit };
   if (sku && sku.trim()) params.sku = sku.trim();
+  if (from) params.from = from;
+  if (to) params.to = to;
   const { data } = await apiClient.get('/historical-sales', {
     params,
     ...(signal ? { signal } : {}),
