@@ -4,6 +4,7 @@
  */
 import { create } from 'zustand';
 import { apiGetProducts, apiGetCategories, apiCreateProduct, apiUpdateProduct, apiDeleteProduct } from '../../services/productService';
+import { queryClient, queryKeys } from '../../lib/queryClient';
 
 // ─── Categories matching Database & UI (Chính xác 7 danh mục chuẩn) ───
 export const CATEGORIES = [
@@ -142,6 +143,15 @@ export function normalizeProduct(p) {
   };
 }
 
+export function notifyPricingSync(reason = 'PRODUCT_CHANGED') {
+  if (typeof window === 'undefined') return;
+  queryClient.invalidateQueries({ queryKey: queryKeys.pricing.all(), refetchType: 'none' });
+  queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all(), refetchType: 'none' });
+  try {
+    window.dispatchEvent(new CustomEvent('stockpilot_pricing_sync', { detail: { reason } }));
+  } catch {}
+}
+
 export function broadcastProductChange(action, data) {
   if (typeof window === 'undefined') return;
   // BroadcastChannel also reaches the listeners in this same tab, so also firing the window event
@@ -245,6 +255,7 @@ export const useProductStore = create((set, get) => ({
       };
     });
     broadcastProductChange('CREATE', item);
+    notifyPricingSync('PRODUCT_CREATED');
     // Silent background sync để đồng bộ các trường tính toán từ server
     get().fetchProducts({ force: true }).catch(() => {});
     return item;
@@ -283,6 +294,8 @@ export const useProductStore = create((set, get) => ({
       }));
     }
     broadcastProductChange('UPDATE', { id, payload });
+    notifyPricingSync('PRODUCT_UPDATED');
+    get().fetchProducts({ force: true }).catch(() => {});
     return updated;
   },
 
@@ -314,6 +327,7 @@ export const useProductStore = create((set, get) => ({
         activeItemMutations.delete(id);
       }
       broadcastProductChange('DELETE', { id });
+      notifyPricingSync('PRODUCT_DELETED');
     } catch (e) {
       // Chỉ rollback đúng item này nếu chưa có mutation mới hơn tác động lên chính item id này
       if (activeItemMutations.get(id) === mutationId) {
@@ -365,6 +379,7 @@ export const useProductStore = create((set, get) => ({
         activeItemMutations.delete(id);
       }
       broadcastProductChange('UPDATE', { id, isActive: nextActive, status: nextActive ? 'active' : 'inactive' });
+      notifyPricingSync('PRODUCT_TOGGLED');
     } catch (e) {
       // Chỉ rollback đúng item id nếu mutationId vẫn là mới nhất cho item đó
       if (activeItemMutations.get(id) === mutationId) {

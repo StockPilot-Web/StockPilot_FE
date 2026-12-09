@@ -1216,6 +1216,7 @@ export function ProductsPage() {
     imageUrl: "",
   });
   const [isSaving, setIsSaving] = useState(false);
+  const [confirmBelowCost, setConfirmBelowCost] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   const handleOpenEdit = (prod) => {
@@ -1232,6 +1233,7 @@ export function ProductsPage() {
       isActive: prod.status !== "inactive" && prod.isActive !== false,
       imageUrl: prod.imageUrl || "",
     });
+    setConfirmBelowCost(false);
   };
 
   const handleSaveEdit = async (e) => {
@@ -1244,6 +1246,19 @@ export function ProductsPage() {
     // An emptied price field must not silently save a 0 đ selling price (POS would sell it for free).
     if (canSeeCost && !(Number(editForm.salePrice) > 0)) {
       toast({ type: "warning", title: "Giá bán chưa hợp lệ", message: "Vui lòng nhập giá bán lớn hơn 0." });
+      return;
+    }
+    if (
+      canSeeCost &&
+      Number(editForm.costPrice) > 0 &&
+      Number(editForm.salePrice) < Number(editForm.costPrice) &&
+      !confirmBelowCost
+    ) {
+      toast({
+        type: "warning",
+        title: "Giá bán thấp hơn giá vốn",
+        message: "Vui lòng tick xác nhận bán dưới giá nhập trước khi lưu.",
+      });
       return;
     }
     setIsSaving(true);
@@ -2352,7 +2367,10 @@ export function ProductsPage() {
                     required
                     disabled={!canSeeCost}
                     value={editForm.salePrice}
-                    onChange={(e) => setEditForm({ ...editForm, salePrice: e.target.value })}
+                    onChange={(e) => {
+                      setEditForm({ ...editForm, salePrice: e.target.value });
+                      setConfirmBelowCost(false);
+                    }}
                     style={{
                       width: "100%",
                       padding: "10px 14px",
@@ -2382,7 +2400,10 @@ export function ProductsPage() {
                       min="0"
                       step="any"
                       value={editForm.costPrice}
-                      onChange={(e) => setEditForm({ ...editForm, costPrice: e.target.value })}
+                      onChange={(e) => {
+                        setEditForm({ ...editForm, costPrice: e.target.value });
+                        setConfirmBelowCost(false);
+                      }}
                       style={{
                         width: "100%",
                         padding: "10px 14px",
@@ -2401,6 +2422,57 @@ export function ProductsPage() {
                   </div>
                 )}
               </div>
+
+              {canSeeCost && Number(editForm.salePrice) > 0 && Number(editForm.costPrice) > 0 && (() => {
+                const sp = Number(editForm.salePrice);
+                const cp = Number(editForm.costPrice);
+                const marginPctEdit = Number((((sp - cp) / sp) * 100).toFixed(1));
+                if (sp < cp) {
+                  return (
+                    <div
+                      role="alert"
+                      style={{
+                        padding: "10px 12px",
+                        borderRadius: 12,
+                        background: "#fef2f2",
+                        border: "1px solid #fecaca",
+                        color: "#b91c1c",
+                        fontSize: 12,
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, marginBottom: 4 }}>
+                        Cảnh báo: Giá bán đang thấp hơn giá nhập (lỗ {formatVND(cp - sp)}/sp, biên {marginPctEdit}%)
+                      </div>
+                      <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontWeight: 600, color: "#991b1b" }}>
+                        <input
+                          type="checkbox"
+                          checked={confirmBelowCost}
+                          onChange={(e) => setConfirmBelowCost(e.target.checked)}
+                        />
+                        <span>Tôi xác nhận lưu giá bán thấp hơn giá nhập (thanh lý / xả lỗ)</span>
+                      </label>
+                    </div>
+                  );
+                }
+                if (marginPctEdit < 20) {
+                  return (
+                    <div
+                      style={{
+                        padding: "9px 12px",
+                        borderRadius: 12,
+                        background: "#fffbeb",
+                        border: "1px solid #fde68a",
+                        color: "#92400e",
+                        fontSize: 12,
+                        fontWeight: 600,
+                      }}
+                    >
+                      Lưu ý: Biên lợi nhuận (+{marginPctEdit}%) đang thấp hơn ngưỡng tham chiếu mặc định 20%.
+                    </div>
+                  );
+                }
+                return null;
+              })()}
 
               {/* 5. Ngưỡng cảnh báo & Mô tả sản phẩm */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
