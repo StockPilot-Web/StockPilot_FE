@@ -1231,6 +1231,10 @@ export function ProductsPage() {
       toast({ type: "warning", title: "Giá bán chưa hợp lệ", message: "Vui lòng nhập giá bán lớn hơn 0." });
       return;
     }
+    if (canSeeCost && Number(editForm.salePrice) > 1_000_000_000) {
+      toast({ type: "warning", title: "Giá bán vượt giới hạn", message: "Giá bán tối đa cho phép là 1.000.000.000 đ." });
+      return;
+    }
     if (
       canSeeCost &&
       Number(editForm.costPrice) > 0 &&
@@ -2409,7 +2413,17 @@ export function ProductsPage() {
               {canSeeCost && Number(editForm.salePrice) > 0 && Number(editForm.costPrice) > 0 && (() => {
                 const sp = Number(editForm.salePrice);
                 const cp = Number(editForm.costPrice);
-                const marginPctEdit = Number((((sp - cp) / sp) * 100).toFixed(1));
+                const rawMargin = ((sp - cp) / sp) * 100;
+                const marginPctEdit = cp > 0 && rawMargin >= 99.95 ? 99.9 : Number(rawMargin.toFixed(1));
+                if (sp > 1_000_000_000) {
+                  return (
+                    <p role="alert" style={{ fontSize: 12, fontWeight: 600, color: "#dc2626", margin: 0 }}>
+                      {isEn
+                        ? "Selling price exceeds maximum limit of 1,000,000,000 đ — please double-check."
+                        : "Giá bán vượt quá giới hạn tối đa 1.000.000.000 đ — vui lòng kiểm tra lại."}
+                    </p>
+                  );
+                }
                 if (sp < cp) {
                   return (
                     <div
@@ -2435,6 +2449,16 @@ export function ProductsPage() {
                         <span>Tôi xác nhận lưu giá bán thấp hơn giá nhập (thanh lý / xả lỗ)</span>
                       </label>
                     </div>
+                  );
+                }
+                if (sp > cp * 11) {
+                  const multiple = Math.round(sp / cp);
+                  return (
+                    <p role="alert" style={{ fontSize: 12, fontWeight: 600, color: "#dc2626", margin: 0 }}>
+                      {isEn
+                        ? `Warning: Selling price (+${marginPctEdit}%) is ~${multiple.toLocaleString("en-US")}x higher than cost — check for extra zeros.`
+                        : `Cảnh báo: Giá bán (+${marginPctEdit}%) đang cao gấp ~${multiple.toLocaleString("vi-VN")} lần giá vốn — kiểm tra tránh nhập thừa số 0.`}
+                    </p>
                   );
                 }
                 if (marginPctEdit < 20) {

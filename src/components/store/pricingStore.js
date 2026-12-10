@@ -110,6 +110,7 @@ const PRICING_FACTOR_META = {
   TREND_DOWN: { category: 'Xu hướng nhu cầu', name: 'Nhu cầu giảm' },
   TREND_UP: { category: 'Xu hướng nhu cầu', name: 'Nhu cầu tăng' },
   HIGH_DEMAND_LOW_STOCK: { category: 'Cung – Cầu & Tồn kho', name: 'Nhu cầu cao – Tồn kho thấp' },
+  SELLING_AT_LOSS: { category: 'Biên lợi nhuận', name: 'Đang bán dưới giá vốn' },
   BELOW_MINIMUM_MARGIN: { category: 'Biên lợi nhuận', name: 'Dưới biên lợi nhuận tối thiểu' },
   INSUFFICIENT_DATA: { category: 'Độ tin cậy dữ liệu', name: 'Chưa đủ dữ liệu lịch sử' },
   LOW_CONFIDENCE: { category: 'Độ tin cậy dữ liệu', name: 'Độ tin cậy dữ liệu thấp' },
@@ -191,8 +192,18 @@ export const usePricingStore = create((set, get) => ({
             action: item.action || 'MAINTAIN',
             priceDiff: suggestedPrice - currentPrice,
             pctDiff: currentPrice > 0 ? Number((((suggestedPrice - currentPrice) / currentPrice) * 100).toFixed(1)) : 0,
-            marginBefore: currentPrice > 0 ? Number((((currentPrice - costPrice) / currentPrice) * 100).toFixed(1)) : 0,
-            marginAfter: suggestedPrice > 0 ? Number((((suggestedPrice - costPrice) / suggestedPrice) * 100).toFixed(1)) : 0,
+            marginBefore: currentPrice > 0
+              ? (() => {
+                  const raw = ((currentPrice - costPrice) / currentPrice) * 100;
+                  return costPrice > 0 && raw >= 99.95 ? 99.9 : Number(raw.toFixed(1));
+                })()
+              : 0,
+            marginAfter: suggestedPrice > 0
+              ? (() => {
+                  const raw = ((suggestedPrice - costPrice) / suggestedPrice) * 100;
+                  return costPrice > 0 && raw >= 99.95 ? 99.9 : Number(raw.toFixed(1));
+                })()
+              : 0,
             confidence: Math.round(Number(item.confidence || 100)),
             status: String(item.status || 'PENDING').toLowerCase(),
             engineVersion: item.engineVersion || 'DecisionEngine',
