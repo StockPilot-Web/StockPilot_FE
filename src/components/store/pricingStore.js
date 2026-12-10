@@ -18,9 +18,14 @@ const scheduleDelayedPricingSync = (delayMs = 1200) => {
   }
   delayedPricingSyncTimer = setTimeout(() => {
     delayedPricingSyncTimer = null;
-    if (getPricingSessionKey(useAuthStore.getState()) !== scheduledSession) return;
-    queryClient.invalidateQueries({ queryKey: queryKeys.pricing.all(), refetchType: 'none' });
-    usePricingStore.getState().fetchRecommendations({ silent: true, force: true }).catch(() => {});
+    const authState = useAuthStore.getState();
+    if (getPricingSessionKey(authState) !== scheduledSession) return;
+    // Backend DecisionRecomputeQueue has a 500ms debounce before updating alerts & pricing in DB,
+    // so re-emit alerts + pricing + dashboard after it settles to keep Zero-F5 in sync.
+    emitDomainChange(['pricing', 'alerts', 'dashboard'], {
+      storeId: authState?.user?.storeId,
+      userId: authState?.user?.id,
+    });
   }, delayMs);
 };
 
