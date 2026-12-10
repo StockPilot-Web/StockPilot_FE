@@ -29,19 +29,33 @@ function formatPricingReason(text, isEn) {
       'Historical data confidence ($1) insufficient for safe price adjustment.')
     .replace(/Đề xuất tối ưu giá từ thuật toán định giá kho hàng\./i,
       'Algorithmic pricing optimization based on inventory and velocity.')
+    .replace(/Sản phẩm đang bán dưới giá vốn\s*\(Giá bán:\s*([^<]+?)\s*<\s*Giá vốn:\s*([^)]+)\)\.\s*Cần điều chỉnh để bảo toàn vốn\.?/gi,
+      'Product is selling below cost (Price: $1 < Cost: $2). Increase price to protect margin.')
+    .replace(/Giá sàn bảo đảm biên lợi nhuận tối thiểu\s*([^:]+):\s*(.+)$/gi,
+      'Price floor protecting minimum $1 margin: $2')
+    .replace(/Nhu cầu tăng cao trong khi tồn kho khan hiếm\s*\(Stockout Risk:\s*([^)]+)\)/gi,
+      'High demand with low inventory (Stockout Risk: $1)')
+    .replace(/Hàng ứ đọng trên\s*(\d+)\s*ngày\s*\((\d+)\s*ngày không bán\)/gi,
+      'Dead stock over $1 days ($2 days without sales)')
     .replace(/Hàng ứ đọng nghiêm trọng(?:\s*\(([^)]+)\))?/gi,
       (_, p1) => (p1 ? `Critical dead stock (${p1})` : 'Critical dead stock'))
     .replace(/Cảnh báo hàng ứ đọng(?:\s*\(([^)]+)\))?/gi,
       (_, p1) => (p1 ? `Dead stock warning (${p1})` : 'Dead stock warning'))
+    .replace(/Hàng chậm luân chuyển\s*\((\d+)\s*ngày không bán\)/gi,
+      'Slow-moving inventory ($1 days without sales)')
     .replace(/Hàng chậm luân chuyển(?:\s*\(([^)]+)\))?/gi,
       (_, p1) => (p1 ? `Slow-moving inventory (${p1})` : 'Slow-moving inventory'))
+    .replace(/Tồn kho dư thừa cao(?:\s*\(([^)]+)\))?/gi,
+      (_, p1) => (p1 ? `High overstock (${p1})` : 'High overstock'))
     .replace(/Rủi ro tồn kho cao(?:\s*\(([^)]+)\))?/gi,
       (_, p1) => (p1 ? `High overstock risk (${p1})` : 'High overstock risk'))
     .replace(/Tồn kho dư thừa(?:\s*\(([^)]+)\))?/gi,
       (_, p1) => (p1 ? `Overstock (${p1})` : 'Overstock'))
     .replace(/Yếu tố bảo vệ giá sàn|Bảo vệ giá sàn/gi, 'Price floor guard')
+    .replace(/Nhu cầu đang có xu hướng tăng/gi, 'Demand is trending upward')
     .replace(/Nhu cầu giảm mạnh(?:\s*\(([^)]+)\))?/gi,
       (_, p1) => (p1 ? `Sharp demand decline (${p1})` : 'Sharp demand decline'))
+    .replace(/Xu hướng nhu cầu giảm mạnh/gi, 'Sharp downward demand trend')
     .replace(/Nhu cầu giảm(?:\s*\(([^)]+)\))?/gi,
       (_, p1) => (p1 ? `Declining demand (${p1})` : 'Declining demand'))
     .replace(/Nhu cầu cao\s*[–-]\s*Tồn kho thấp(?:\s*\(([^)]+)\))?/gi,
@@ -154,6 +168,7 @@ function formatFactorImpact(impact, isEn) {
   const codeMap = {
     'BẢO_VỆ_GIÁ_SÀN': isEn ? 'Price Floor Guard' : 'Bảo vệ giá sàn',
     'TĂNG_GIÁ_ĐẠT_BIÊN': isEn ? 'Raise to Min Margin' : 'Tăng giá đạt biên',
+    'CẦN_TĂNG_GIÁ_NGAY': isEn ? 'Raise Above Cost' : 'Cần tăng giá ngay',
     'GIỮ_NGUYÊN_GIÁ': isEn ? 'Keep Current Price' : 'Giữ nguyên giá',
   };
   if (codeMap[raw.toUpperCase()]) {
@@ -332,13 +347,16 @@ export function PricingPage() {
   };
 
   const handleSaveModify = async () => {
+    const MAX_RETAIL_PRICE = 1_000_000_000;
     if (!modifyModalItem) return;
     const finalPriceNum = Number(String(modifyPriceInput).replace(/\D/g, '') || 0);
 
-    if (finalPriceNum <= 0) {
+    if (finalPriceNum <= 0 || finalPriceNum > MAX_RETAIL_PRICE) {
       toast({
         title: isEn ? 'Invalid price' : 'Giá không hợp lệ',
-        description: isEn ? 'Please enter a selling price greater than 0.' : 'Vui lòng nhập giá bán lớn hơn 0.',
+        description: isEn
+          ? 'Please enter a selling price between 1 đ and 1,000,000,000 đ.'
+          : 'Giá bán phải từ 1 đ đến tối đa 1.000.000.000 đ.',
         type: 'error'
       });
       return;
@@ -379,12 +397,18 @@ export function PricingPage() {
     setModifyModalItem(null);
   };
 
+  const parsedModifyPrice = useMemo(
+    () => Number(String(modifyPriceInput || '').replace(/\D/g, '')) || 0,
+    [modifyPriceInput]
+  );
+
   const simulatedMargin = useMemo(() => {
-    if (!modifyModalItem) return 0;
-    const priceNum = Number(String(modifyPriceInput).replace(/\D/g, '') || 0);
-    if (priceNum <= 0) return 0;
-    return Number((((priceNum - modifyModalItem.costPrice) / priceNum) * 100).toFixed(1));
-  }, [modifyModalItem, modifyPriceInput]);
+    if (!modifyModalItem || parsedModifyPrice <= 0) return 0;
+    const costNum = Number(modifyModalItem.costPrice || 0);
+    const raw = ((parsedModifyPrice - costNum) / parsedModifyPrice) * 100;
+    if (costNum > 0 && raw >= 99.95) return 99.9;
+    return Number(raw.toFixed(1));
+  }, [modifyModalItem, parsedModifyPrice]);
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
@@ -475,7 +499,7 @@ export function PricingPage() {
             </div>
             <div>
               <p className="text-xs text-muted-foreground font-medium">{isEn ? 'Pending Approval' : 'Chờ phê duyệt'}</p>
-              <h3 className="text-xl sm:text-2xl font-bold text-blue-600">{pendingItems.length} SP</h3>
+              <h3 className="text-xl sm:text-2xl font-bold text-blue-600">{pendingItems.length} {isEn ? 'SKUs' : 'SP'}</h3>
             </div>
           </div>
           <span className="kpi-extra text-xs bg-blue-50 text-blue-700 font-semibold px-2 py-1 rounded">
@@ -491,7 +515,7 @@ export function PricingPage() {
             <div>
               <p className="text-xs text-muted-foreground font-medium">{isEn ? 'Average Margin Change' : 'Biên lãi trung bình thay đổi'}</p>
               <h3 className={`text-xl sm:text-2xl font-bold ${pendingSummary.avgMarginChange < 0 ? 'text-red-600' : 'text-emerald-600'}`}>
-                {pendingSummary.avgMarginChange > 0 ? '+' : ''}{pendingSummary.avgMarginChange.toLocaleString('vi-VN')}%
+                {pendingSummary.avgMarginChange > 0 ? '+' : ''}{pendingSummary.avgMarginChange.toLocaleString(isEn ? 'en-US' : 'vi-VN')}%
               </h3>
             </div>
           </div>
@@ -1144,24 +1168,38 @@ export function PricingPage() {
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">{isEn ? 'Profit per SP:' : 'Lợi nhuận trên mỗi SP:'}</span>
+                  <span className="text-muted-foreground">{isEn ? 'Profit per unit:' : 'Lợi nhuận trên mỗi SP:'}</span>
                   <span className="font-bold text-foreground">
-                    {formatVND(Number(modifyPriceInput || 0) - modifyModalItem.costPrice)}
+                    {formatVND(parsedModifyPrice - modifyModalItem.costPrice)}
                   </span>
                 </div>
               </div>
 
-              {/* Warning if below min margin */}
-              {Number(modifyPriceInput || 0) < modifyModalItem.minPrice && (
-                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 space-y-2">
-                  <p className="font-semibold flex items-center gap-1.5">
-                    <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
-                    {isEn
-                      ? `This price is below the minimum price ${formatVND(modifyModalItem.minPrice)} (store's minimum margin). It cannot be saved.`
-                      : `Mức giá này thấp hơn giá sàn ${formatVND(modifyModalItem.minPrice)} (biên lãi tối thiểu của cửa hàng) nên không lưu được.`}
+              {(() => {
+                const MAX_RETAIL_PRICE = 1_000_000_000;
+                const costNum = Number(modifyModalItem.costPrice || 0);
+                let redNote = '';
+                if (parsedModifyPrice <= 0 || parsedModifyPrice > MAX_RETAIL_PRICE) {
+                  redNote = isEn
+                    ? 'Selling price must be between 1 đ and 1,000,000,000 đ.'
+                    : 'Giá bán phải từ 1 đ đến tối đa 1.000.000.000 đ.';
+                } else if (parsedModifyPrice < modifyModalItem.minPrice) {
+                  redNote = isEn
+                    ? `Below minimum floor ${formatVND(modifyModalItem.minPrice)} — cannot be saved.`
+                    : `Mức giá này thấp hơn giá sàn ${formatVND(modifyModalItem.minPrice)} nên không lưu được.`;
+                } else if (costNum > 0 && parsedModifyPrice > costNum * 11) {
+                  const multiple = Math.round(parsedModifyPrice / costNum);
+                  redNote = isEn
+                    ? `Warning: Selling price is ~${multiple.toLocaleString('en-US')}x higher than cost — check for extra zeros.`
+                    : `Cảnh báo: Giá bán cao gấp ~${multiple.toLocaleString('vi-VN')} lần giá vốn — kiểm tra tránh nhập thừa số 0.`;
+                }
+                if (!redNote) return null;
+                return (
+                  <p role="alert" className="text-xs font-semibold text-red-600">
+                    {redNote}
                   </p>
-                </div>
-              )}
+                );
+              })()}
 
               <div>
                 <label className="text-xs font-semibold text-foreground block mb-1">

@@ -274,7 +274,11 @@ export function AddProduct({ onBack }) {
 
     if (!form.category) errs.category = isEn ? "Please select a category" : "Vui lòng chọn danh mục";
     if (!form.costPrice) errs.costPrice = isEn ? "Please enter cost price" : "Vui lòng nhập giá nhập";
-    if (!form.salePrice) errs.salePrice = isEn ? "Please enter selling price" : "Vui lòng nhập giá bán";
+    if (!form.salePrice) {
+      errs.salePrice = isEn ? "Please enter selling price" : "Vui lòng nhập giá bán";
+    } else if (Number(form.salePrice) > 1_000_000_000) {
+      errs.salePrice = isEn ? "Selling price cannot exceed 1,000,000,000 đ" : "Giá bán tối đa không vượt quá 1.000.000.000 đ";
+    }
     if (form.costPrice && form.salePrice && parseInt(form.salePrice) < parseInt(form.costPrice)) {
       errs.salePrice = isEn ? "Selling price cannot be lower than cost price" : "Giá bán không được thấp hơn giá nhập";
     }

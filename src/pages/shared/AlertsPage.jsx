@@ -73,6 +73,7 @@ const REASON_KEY_LABELS = {
   unitsAboveMax: { vi: 'Vượt tồn tối đa', en: 'Units Above Max' },
   unitsBeyondTargetCover: { vi: 'Dư so với mục tiêu', en: 'Units Beyond Target' },
   trendRatio: { vi: 'Tỷ lệ xu hướng (7/30 ngày)', en: 'Trend Ratio (7d/30d)' },
+  reviewOnly: { vi: 'Chỉ xem xét', en: 'Review Only' },
 };
 
 // Trường nội bộ của quy trình xử lý (ai tiếp nhận/đóng, lúc nào): đã hiện ở dòng thời gian, không phải chỉ số.
@@ -100,6 +101,7 @@ function reasonMetrics(reason) {
 
 const REASON_VAL_LABELS = {
   HIGH_SPIKE: { vi: 'Tăng đột biến', en: 'High Spike' },
+  DEMAND_DROP: { vi: 'Giảm đột ngột', en: 'Demand Drop' },
   LOW_SPIKE: { vi: 'Giảm đột ngột', en: 'Sharp Decline' },
   CRITICAL_SPIKE: { vi: 'Đột biến nghiêm trọng', en: 'Critical Spike' },
   NEW_DEMAND_SPIKE: { vi: 'Bán mới trở lại', en: 'Renewed Demand' },
@@ -127,6 +129,10 @@ function cleanAlertText(str, isEn) {
       .replace(/^(?:Cảnh báo hàng bán chậm|Hàng bán chậm|Cảnh báo bán chậm|Bán chậm):\s*/i, 'Slow-Moving Alert: ')
       .replace(/^(?:Hàng tồn kho ứ đọng|Cảnh báo hàng tồn kho ứ đọng|Cảnh báo hàng ứ đọng|Hàng ứ đọng|Hàng tồn ứ đọng):\s*/i, 'Dead Stock Alert: ')
       .replace(/^(?:Cảnh báo biến động nhu cầu|Biến động nhu cầu|Cảnh báo nhu cầu bất thường|Nhu cầu bất thường):\s*/i, 'Unusual Demand: ')
+      .replace(/^Giá bán bất thường:\s*/i, 'Abnormal Price: ')
+
+      // Price anomaly descriptions
+      .replace(/^Giá bán\s+([^\s]+)\s+\(([^)]+)\)\s+cao hơn đáng kể so với giá nhập\s+\(([^)]+)\)\s+—\s+markup\s+([^%]+%),\s+vượt ngưỡng\s+([^.]+)\.?\s*Vui lòng kiểm tra lại\.?/i, 'Selling price of $1 ($2) is significantly higher than cost ($3) — markup $4, exceeding review threshold $5. Please double-check.')
 
       // Out of stock descriptions
       .replace(/^(?:Sản phẩm\s+)?(\S+)\s+(?:hiện\s+)?có sẵn\s+(\d+)\s*(?:sản phẩm|đơn vị)?\s*trong kho[.\s]*Cần nhập hàng khẩn cấp\.?/i, 'Product $1 currently has $2 available units in stock. Urgent replenishment required.')
@@ -404,7 +410,7 @@ function AlertCard({ alert, onView, isEn }) {
 }
 
 /* ═══ DETAIL MODAL ═══════════════════════════════════════════════ */
-function AlertDetailModal({ alert, onClose, onResolve, onAskAI, isEn }) {
+function AlertDetailModal({ alert, onClose, onAcknowledge, onResolve, onAskAI, isEn }) {
   if (!alert) return null;
   const meta = getMeta(alert.type, isEn);
   const sevCfg = getSev(alert.severity, isEn);
@@ -565,7 +571,7 @@ function AlertDetailModal({ alert, onClose, onResolve, onAskAI, isEn }) {
                   {isEn ? 'Resolution Summary' : 'Cách đã xử lý'}
                 </div>
                 <div className="text-xs text-green-800 font-semibold">
-                  {alert.reasonJson?.lifecycle?.resolvedBy === 'ENGINE'
+                  {reason?.lifecycle?.resolvedBy === 'ENGINE'
                     ? (isEn
                         ? 'Automatically closed by the system after stock returned to a safe level.'
                         : 'Hệ thống tự động đóng sau khi tồn kho quay về ngưỡng an toàn.')
@@ -573,9 +579,9 @@ function AlertDetailModal({ alert, onClose, onResolve, onAskAI, isEn }) {
                         ? 'Manually confirmed as resolved by the store owner.'
                         : 'Chủ cửa hàng đã xác nhận xử lý thủ công.')}
                 </div>
-                {alert.reasonJson?.lifecycle?.ackNote && (
+                {(reason?.lifecycle?.acknowledgementNote || reason?.lifecycle?.ackNote) && (
                   <div className="text-[11px] text-green-700 mt-1">
-                    {isEn ? 'Note: ' : 'Ghi chú: '}{alert.reasonJson.lifecycle.ackNote}
+                    {isEn ? 'Note: ' : 'Ghi chú: '}{reason.lifecycle.acknowledgementNote || reason.lifecycle.ackNote}
                   </div>
                 )}
               </div>
@@ -611,14 +617,27 @@ function AlertDetailModal({ alert, onClose, onResolve, onAskAI, isEn }) {
               >
                 {isEn ? 'Close' : 'Đóng'}
               </button>
-            ) : onResolve && (
-              <button
-                type="button"
-                onClick={() => { onResolve(alert.id); onClose(); }}
-                className="min-h-11 px-4 py-2.5 w-full sm:w-auto justify-center inline-flex items-center gap-1.5 text-xs font-bold rounded-xl bg-green-600 text-white hover:bg-green-700 transition-colors cursor-pointer"
-              >
-                <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> {isEn ? 'Confirm Resolved' : 'Xác nhận đã xử lý'}
-              </button>
+            ) : (
+              <>
+                {status === 'OPEN' && onAcknowledge && (
+                  <button
+                    type="button"
+                    onClick={() => { onAcknowledge(alert.id); onClose(); }}
+                    className="min-h-11 px-4 py-2.5 w-full sm:w-auto justify-center inline-flex items-center gap-1.5 text-xs font-bold rounded-xl bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors cursor-pointer"
+                  >
+                    {isEn ? 'Acknowledge' : 'Tiếp nhận'}
+                  </button>
+                )}
+                {onResolve && (
+                  <button
+                    type="button"
+                    onClick={() => { onResolve(alert.id); onClose(); }}
+                    className="min-h-11 px-4 py-2.5 w-full sm:w-auto justify-center inline-flex items-center gap-1.5 text-xs font-bold rounded-xl bg-green-600 text-white hover:bg-green-700 transition-colors cursor-pointer"
+                  >
+                    <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> {isEn ? 'Confirm Resolved' : 'Xác nhận đã xử lý'}
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>
