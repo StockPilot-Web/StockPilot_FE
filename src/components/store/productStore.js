@@ -155,12 +155,28 @@ export function notifyPricingSync(reason = 'PRODUCT_CHANGED') {
 import { captureSyncScope, emitDomainChange } from '../../lib/syncBus';
 import { useAuthStore } from './authStore';
 
+let delayedProductDecisionSyncTimer = null;
+
 export function broadcastProductChange(action, _data, scope) {
   if (typeof window === 'undefined') return;
   emitDomainChange(['products', 'inventory', 'alerts', 'pricing', 'dashboard'], {
     ...scope,
     reason: action,
   });
+  const scheduledStoreId = scope?.storeId ?? useAuthStore.getState()?.user?.storeId;
+  if (delayedProductDecisionSyncTimer) {
+    clearTimeout(delayedProductDecisionSyncTimer);
+  }
+  delayedProductDecisionSyncTimer = setTimeout(() => {
+    delayedProductDecisionSyncTimer = null;
+    const currentStoreId = useAuthStore.getState()?.user?.storeId;
+    if (scheduledStoreId != null && String(currentStoreId ?? '') !== String(scheduledStoreId)) return;
+    emitDomainChange(['alerts', 'pricing', 'dashboard'], {
+      ...scope,
+      storeId: currentStoreId,
+      reason: `${action}_delayed`,
+    });
+  }, 1200);
 }
 
 export const useProductStore = create((set, get) => ({
