@@ -14,8 +14,13 @@ import { formatVND, formatDateTimeVN } from '../../utils/formatters';
 import { LoadingState, ErrorState } from '../../components/common/StandardUI';
 
 function formatPricingReason(text, isEn) {
-  if (!text || !isEn) return text || '';
-  return String(text)
+  if (!text) return '';
+  const cleaned = String(text).replace(/Độ phủ:\s*N\/A\s*ngày/gi, 'Chưa có lượt bán gần đây');
+  if (!isEn) return cleaned;
+  return cleaned
+    .replace(/Chưa có lượt bán gần đây/gi, 'No recent sales')
+    .replace(/Điểm rủi ro:\s*/gi, 'Risk score: ')
+    .replace(/Độ phủ:\s*(\d+(?:\.\d+)?)\s*ngày/gi, 'Cover: $1 days')
     .replace(/Biên lợi nhuận gộp hiện tại \(([^)]+)\) thấp hơn mục tiêu tối thiểu \(([^)]+)\)\.\s*Đề xuất tăng giá lên mức an toàn\./i,
       'Current gross margin ($1) is below minimum target ($2). Suggested price increase to safe margin.')
     .replace(/Chưa đủ số ngày lịch sử bán hàng để đề xuất thay đổi giá theo nhu cầu/i,
