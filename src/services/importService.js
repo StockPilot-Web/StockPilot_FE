@@ -4,7 +4,11 @@ import { apiClient } from '../lib/apiClient';
 
 // POST /import/preview ({ items, mode }) → { jobId, totalRows, validRows, invalidRows, warningRows, issues, previewItems }
 export async function apiPreviewProductImport(items, mode = 'CREATE_ONLY') {
-  const { data } = await apiClient.post('/import/preview', { items, mode });
+  const { data } = await apiClient.post('/import/preview', {
+    items,
+    mode,
+    ...(mode === 'CREATE_ONLY' ? { autoAssignSpCodes: true } : {}),
+  });
   return data;
 }
 
