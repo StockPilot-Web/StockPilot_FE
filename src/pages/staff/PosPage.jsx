@@ -213,7 +213,7 @@ export function PosPage() {
   const momoTimerRef = useRef(null);
 
   // ── Scanner state ──────────────────────────────────────────────
-  const EXPO_CLOUD_URL = 'exp://u.expo.dev/d110abc6-8b30-4959-8df7-7528b7134272/group/4c8aabf6-e12d-416b-84d9-333973265acf';
+  const EXPO_CLOUD_URL = 'exp://u.expo.dev/d110abc6-8b30-4959-8df7-7528b7134272/group/4cd6e171-aa28-402b-af6f-0a48be3c4b47';
   const isLocalWebHost =
     typeof window !== 'undefined' &&
     window.location &&
@@ -243,7 +243,9 @@ export function PosPage() {
         !saved.includes('8d04261a-3ed1-4970-a849-ceb11d92065a') &&
         !saved.includes('5decd7cf-d656-425c-ba40-c35e5631264c') &&
         !saved.includes('6079f94a-5e93-4cf9-b2a2-6cb0847bd082') &&
-        !saved.includes('50a48cb3-82d1-47eb-b1d1-b2383b94d857')
+        !saved.includes('50a48cb3-82d1-47eb-b1d1-b2383b94d857') &&
+        !saved.includes('4c8aabf6-e12d-416b-84d9-333973265acf') &&
+        !saved.includes('b5d545d2-f519-4d29-906e-d3b029fab708')
       ) {
         return saved;
       }
