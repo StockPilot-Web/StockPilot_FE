@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { apiLogin, apiLogout, apiGetMe, getApiError } from '../../services/authService';
+import { setMemoryAuthTokens } from '../../lib/apiClient';
 
 // Đọc đồng bộ từ localStorage ngay khi khởi tạo store để tránh flash hoặc redirect nhầm ra login khi F5
 const getInitialStoredAuth = () => {
@@ -21,6 +22,7 @@ const getInitialStoredAuth = () => {
 };
 
 const initialAuth = getInitialStoredAuth();
+setMemoryAuthTokens(initialAuth.token, initialAuth.refreshToken);
 
 export const useAuthStore = create(
   persist(
@@ -40,6 +42,7 @@ export const useAuthStore = create(
         set({ isLoading: true, error: null });
         try {
           const { user, token, refreshToken } = await apiLogin({ email, password, otpCode });
+          setMemoryAuthTokens(token, refreshToken);
           set({ user, token, refreshToken, rememberMe, isLoading: false, error: null });
           return { success: true, user };
         } catch (err) {
@@ -59,6 +62,7 @@ export const useAuthStore = create(
         try {
           localStorage.removeItem('stockpilot_pos_scanner_code');
         } catch  {}
+        setMemoryAuthTokens(null, null);
         set({ user: null, token: null, refreshToken: null });
       },
 
@@ -73,6 +77,7 @@ export const useAuthStore = create(
         } catch (err) {
           // Chỉ xóa phiên nếu thực sự là 401 unauthenticated
           if (err?.response?.status === 401) {
+            setMemoryAuthTokens(null, null);
             set({ user: null, token: null, refreshToken: null });
           }
           return null;
@@ -80,14 +85,23 @@ export const useAuthStore = create(
       },
 
       // ─── Cập nhật token sau khi refresh ───
-      setToken: (token, refreshToken) => set({ token, refreshToken }),
+      setToken: (token, refreshToken) => {
+        setMemoryAuthTokens(token, refreshToken);
+        set({ token, refreshToken });
+      },
 
       // Establish the authenticated session returned by registration without
       // issuing a second login request and creating a duplicate session.
-      setSession: ({ user, token, refreshToken }) => set({ user, token, refreshToken, rememberMe: true, isLoading: false, error: null }),
+      setSession: ({ user, token, refreshToken }) => {
+        setMemoryAuthTokens(token, refreshToken);
+        set({ user, token, refreshToken, rememberMe: true, isLoading: false, error: null });
+      },
 
       // ─── Xóa state ───
-      clearUser: () => set({ user: null, token: null, refreshToken: null }),
+      clearUser: () => {
+        setMemoryAuthTokens(null, null);
+        set({ user: null, token: null, refreshToken: null });
+      },
 
       // ─── Getter tiện ích ───
       get currentRole() { return get().user?.role || null; },

@@ -47,6 +47,38 @@ function normalizeApiUrl(raw) {
 
 const API_URL = normalizeApiUrl(import.meta.env.VITE_API_URL);
 
+// Giữ token trong bộ nhớ cho phiên không chọn "Ghi nhớ đăng nhập" (localStorage sẽ lưu null)
+let memoryAuth = { token: null, refreshToken: null };
+
+export function setMemoryAuthTokens(token, refreshToken) {
+  memoryAuth = {
+    token: token || null,
+    refreshToken: refreshToken || null,
+  };
+}
+
+export function getStoredAccessToken() {
+  if (memoryAuth.token) return memoryAuth.token;
+  try {
+    const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('stockpilot-auth') : null;
+    if (stored) {
+      return JSON.parse(stored)?.state?.token || null;
+    }
+  } catch {}
+  return null;
+}
+
+export function getStoredRefreshToken() {
+  if (memoryAuth.refreshToken) return memoryAuth.refreshToken;
+  try {
+    const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('stockpilot-auth') : null;
+    if (stored) {
+      return JSON.parse(stored)?.state?.refreshToken || null;
+    }
+  } catch {}
+  return null;
+}
+
 export const apiClient = axios.create({
   baseURL: API_URL,
   headers: {
@@ -58,15 +90,9 @@ export const apiClient = axios.create({
 // ─── Request Interceptor: gắn access token vào mọi request ───
 apiClient.interceptors.request.use(
   (config) => {
-    const stored = localStorage.getItem('stockpilot-auth');
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        const token = parsed?.state?.token;
-        if (token) {
-          config.headers.Authorization = `Bearer ${token}`;
-        }
-      } catch  {}
+    const token = getStoredAccessToken();
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
@@ -85,6 +111,66 @@ apiClient.interceptors.request.use(async (config) => {
 
 // ─── Response Interceptor: tự động refresh khi 401 ───
 let refreshPromise = null;
+
+export async function refreshAuthSession() {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      const stored = localStorage.getItem('stockpilot-auth');
+      const parsed = stored ? JSON.parse(stored) : null;
+      const refreshToken = getStoredRefreshToken();
+
+      if (!refreshToken) {
+        throw new Error('NO_REFRESH_TOKEN');
+      }
+
+      const { data } = await axios.post(`${API_URL}/auth/refresh`, { refreshToken }, { timeout: 20000 });
+      const newAccessToken = data.data.accessToken;
+      const newRefreshToken = data.data.refreshToken;
+
+      setMemoryAuthTokens(newAccessToken, newRefreshToken);
+
+      // Cập nhật token trong localStorage nếu đang bật Ghi nhớ đăng nhập
+      if (parsed?.state && parsed.state.rememberMe !== false) {
+        parsed.state.token = newAccessToken;
+        parsed.state.refreshToken = newRefreshToken;
+        localStorage.setItem('stockpilot-auth', JSON.stringify(parsed));
+      }
+
+      // Bắn sự kiện cập nhật authStore trong bộ nhớ
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('stockpilot-auth-refresh', {
+            detail: { token: newAccessToken, refreshToken: newRefreshToken },
+          })
+        );
+      }
+
+      apiClient.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
+      return newAccessToken;
+    })()
+      .catch((refreshError) => {
+        const status = refreshError.response?.status;
+        // Chỉ xóa phiên và chuyển về login khi refreshToken thực sự không hợp lệ hoặc hết hạn (401 / 403)
+        // Tuyệt đối không đăng xuất khi gặp lỗi mạng, timeout, hoặc lỗi 500 / 429 tạm thời!
+        if (status === 401 || status === 403 || refreshError.message === 'NO_REFRESH_TOKEN') {
+          console.warn('[StockPilot Auth] Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Điều hướng về /login.');
+          setMemoryAuthTokens(null, null);
+          localStorage.removeItem('stockpilot-auth');
+          if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+            window.location.href = '/login';
+          }
+        } else {
+          console.warn('[StockPilot Auth] Refresh token gặp lỗi tạm thời (mạng/timeout/server):', refreshError.message);
+        }
+        throw refreshError;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  return refreshPromise;
+}
 
 apiClient.interceptors.response.use(
   (response) => response,
@@ -123,61 +209,8 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
       originalRequest._retry = true;
 
-      if (!refreshPromise) {
-        refreshPromise = (async () => {
-          const stored = localStorage.getItem('stockpilot-auth');
-          const parsed = stored ? JSON.parse(stored) : null;
-          const refreshToken = parsed?.state?.refreshToken;
-
-          if (!refreshToken) {
-            throw new Error('NO_REFRESH_TOKEN');
-          }
-
-          const { data } = await axios.post(`${API_URL}/auth/refresh`, { refreshToken }, { timeout: 20000 });
-          const newAccessToken = data.data.accessToken;
-          const newRefreshToken = data.data.refreshToken;
-
-          // Cập nhật token trong localStorage
-          if (parsed?.state) {
-            parsed.state.token = newAccessToken;
-            parsed.state.refreshToken = newRefreshToken;
-            localStorage.setItem('stockpilot-auth', JSON.stringify(parsed));
-          }
-
-          // Bắn sự kiện cập nhật authStore trong bộ nhớ
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(
-              new CustomEvent('stockpilot-auth-refresh', {
-                detail: { token: newAccessToken, refreshToken: newRefreshToken },
-              })
-            );
-          }
-
-          apiClient.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
-          return newAccessToken;
-        })()
-          .catch((refreshError) => {
-            const status = refreshError.response?.status;
-            // Chỉ xóa phiên và chuyển về login khi refreshToken thực sự không hợp lệ hoặc hết hạn (401 / 403)
-            // Tuyệt đối không đăng xuất khi gặp lỗi mạng, timeout, hoặc lỗi 500 / 429 tạm thời!
-            if (status === 401 || status === 403 || refreshError.message === 'NO_REFRESH_TOKEN') {
-              console.warn('[StockPilot Auth] Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Điều hướng về /login.');
-              localStorage.removeItem('stockpilot-auth');
-              if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-                window.location.href = '/login';
-              }
-            } else {
-              console.warn('[StockPilot Auth] Refresh token gặp lỗi tạm thời (mạng/timeout/server):', refreshError.message);
-            }
-            throw refreshError;
-          })
-          .finally(() => {
-            refreshPromise = null;
-          });
-      }
-
       try {
-        const token = await refreshPromise;
+        const token = await refreshAuthSession();
         originalRequest.headers.Authorization = `Bearer ${token}`;
         return apiClient(originalRequest);
       } catch (err) {

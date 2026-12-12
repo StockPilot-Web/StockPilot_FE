@@ -23,7 +23,8 @@ import {
   apiCheckMomoStatus,
   apiConfirmMomoSuccess
 } from '../../services/posService';
-import { apiClient } from '../../lib/apiClient';
+import { apiClient, getStoredAccessToken, refreshAuthSession } from '../../lib/apiClient';
+import { apiCancelOrder } from '../../services/orderService';
 import { resolveProductImage, handleProductImageError } from '../../utils/productImage';
 import { BrowserQRCodeSvgWriter } from '@zxing/library';
 import { docSoThanhChu } from '../../utils/numberToWordsVN';
@@ -363,6 +364,12 @@ export function PosPage() {
   }, [activeTabId, products, isEn, toast]);
 
   const sseReaderRef = useRef(null);
+  const addScannedItemToCartRef = useRef(addScannedItemToCart);
+  addScannedItemToCartRef.current = addScannedItemToCart;
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+  const isEnRef = useRef(isEn);
+  isEnRef.current = isEn;
 
   const closeSseStream = useCallback(() => {
     if (reconnectTimeoutRef.current) {
@@ -386,15 +393,13 @@ export function PosPage() {
     if (!code) return;
     closeSseStream();
 
-    const stored = localStorage.getItem('stockpilot-auth');
-    let token = '';
-    try { token = JSON.parse(stored)?.state?.token || ''; } catch  {}
+    const token = getStoredAccessToken();
     if (!token) {
       setScannerStatus('idle');
       return;
     }
 
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+    const API_URL = apiClient.defaults.baseURL || 'http://localhost:5000/api/v1';
     const ctrl = new AbortController();
     sseRef.current = ctrl;
     setScannerStatus('connecting');
@@ -411,12 +416,20 @@ export function PosPage() {
           setScannerStatus('idle');
           return;
         }
+        if (res.status === 401) {
+          try {
+            await refreshAuthSession();
+          } catch {
+            setScannerStatus('error');
+            return;
+          }
+        }
         setScannerStatus('error');
         // Schedule auto-reconnect
         reconnectTimeoutRef.current = setTimeout(() => {
           const currentSaved = localStorage.getItem(scannerStorageKey);
           if (currentSaved) openSseStream(currentSaved);
-        }, 5000);
+        }, res.status === 401 ? 500 : 5000);
         return;
       }
 
@@ -442,9 +455,9 @@ export function PosPage() {
             try {
               const payload = JSON.parse(rawData);
               if (eventName === 'scan') {
-                addScannedItemToCart(payload);
+                addScannedItemToCartRef.current(payload);
                 setLastScan(payload);
-                toast({ title: `✓ ${isEn ? 'Scanned' : 'Quét'}: ${payload.name}`, description: `${payload.sku} — ${Number(payload.sellingPrice).toLocaleString('vi-VN')} đ`, type: 'success' });
+                toastRef.current({ title: `✓ ${isEnRef.current ? 'Scanned' : 'Quét'}: ${payload.name}`, description: `${payload.sku} — ${Number(payload.sellingPrice).toLocaleString('vi-VN')} đ`, type: 'success' });
               } else if (eventName === 'expired' || eventName === 'closed') {
                 try { localStorage.removeItem(scannerStorageKey); } catch  {}
                 setScannerStatus('idle');
@@ -478,7 +491,7 @@ export function PosPage() {
         }
       }
     });
-  }, [addScannedItemToCart, closeSseStream, scannerStorageKey]);
+  }, [closeSseStream, scannerStorageKey]);
 
   // Create a pairing session and open SSE stream
   const startScannerSession = async (showToast = false) => {
@@ -894,6 +907,27 @@ export function PosPage() {
     }
     payosPollInFlightRef.current = false;
   }, []);
+
+  const handleClosePayosModal = async () => {
+    if (autoPrintTimerRef.current) {
+      clearInterval(autoPrintTimerRef.current);
+      autoPrintTimerRef.current = null;
+    }
+    setAutoPrintCountdown(null);
+    stopPayosPolling();
+    const pendingOrderId = payosStatus === 'WAITING' ? payosData?.orderId : null;
+    setPayosModalOpen(false);
+    if (pendingOrderId) {
+      try {
+        await apiCancelOrder(pendingOrderId, {
+          reason: isEn ? 'Cashier cancelled PayOS QR' : 'Thu ngân hủy thanh toán VietQR',
+        });
+        broadcastOrderChange();
+      } catch (err) {
+        console.warn('Cancel pending PayOS order:', err?.message || err);
+      }
+    }
+  };
 
   const stopMomoPolling = useCallback(() => {
     if (momoPollRef.current) {
@@ -2577,12 +2611,7 @@ export function PosPage() {
 
               <button
                 type="button"
-                onClick={() => {
-                  if (autoPrintTimerRef.current) clearInterval(autoPrintTimerRef.current);
-                  setAutoPrintCountdown(null);
-                  stopPayosPolling();
-                  setPayosModalOpen(false);
-                }}
+                onClick={handleClosePayosModal}
                 className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                 title={isEn ? 'Close' : 'Đóng cửa sổ'}
               >
@@ -2842,10 +2871,7 @@ export function PosPage() {
                 )}
                 <button
                   type="button"
-                  onClick={() => {
-                    stopPayosPolling();
-                    setPayosModalOpen(false);
-                  }}
+                  onClick={handleClosePayosModal}
                   className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 font-semibold text-xs ml-auto cursor-pointer"
                 >
                   {isEn ? 'Cancel' : 'Hủy bỏ'}

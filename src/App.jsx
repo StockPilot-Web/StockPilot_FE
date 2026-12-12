@@ -212,6 +212,8 @@ export default function App() {
                 </RequireRole>
               }
             />
+            <Route path="/pos/success" element={<Navigate to="/pos" replace />} />
+            <Route path="/pos/cancel" element={<Navigate to="/pos" replace />} />
             <Route path="/categories" element={<Navigate to="/pos" replace />} />
             <Route
               path="/orders"
