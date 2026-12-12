@@ -271,7 +271,6 @@ export function PosPage() {
     };
   }, [isLocalWebHost, expoQrOpen, EXPO_STORAGE_KEY]);
   const scannerStorageKey = user?.id ? `stockpilot_pos_scanner_code_${user.id}` : 'stockpilot_pos_scanner_code';
-  const [showScannerCode, setShowScannerCode] = useState(false);
   const [scannerCode, setScannerCode] = useState(() => {
     try {
       return localStorage.getItem(scannerStorageKey) || null;
@@ -1450,7 +1449,6 @@ export function PosPage() {
             <button
               type="button"
               onClick={() => {
-                setShowScannerCode(true);
                 regenerateScannerSession();
               }}
               title={isEn ? 'Click to generate a new pairing code' : 'Bấm để tạo mã mới'}
@@ -1463,8 +1461,8 @@ export function PosPage() {
               }`}
             >
               {scannerStatus === 'connected' ? <Wifi className="w-3.5 h-3.5" /> : scannerStatus === 'connecting' ? <Wifi className="w-3.5 h-3.5" /> : <Scan className="w-3.5 h-3.5" />}
-              <span className={`hidden sm:inline ${showScannerCode && scannerCode ? 'font-mono tracking-wider' : ''}`}>
-                {showScannerCode && scannerCode ? scannerCode : (isEn ? 'Generate Code' : 'Tạo mã')}
+              <span className={`hidden sm:inline ${scannerCode ? 'font-mono tracking-wider' : ''}`}>
+                {scannerCode || (isEn ? 'Generate Code' : 'Tạo mã')}
               </span>
             </button>
 
@@ -2538,16 +2536,6 @@ export function PosPage() {
                   ? 'Scan with iPhone Camera or Expo Go to open the app, then sign in with your Shop Owner or Staff account — it will automatically pair to your own POS screen.'
                   : 'Quét bằng Camera điện thoại hoặc Expo Go để mở App, sau đó đăng nhập bằng tài khoản Chủ shop hoặc Nhân viên — hệ thống sẽ tự ghép nối vào đúng màn hình POS của tài khoản đó.'}
               </p>
-              {scannerCode && (
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-blue-200/80 shadow-2xs text-[11px]">
-                  <span className="text-slate-500 font-medium">
-                    {isEn ? 'Active POS session:' : 'Phiên POS riêng:'}
-                  </span>
-                  <span className="font-mono font-bold text-blue-700 tracking-wider">
-                    {scannerCode}
-                  </span>
-                </div>
-              )}
             </div>
           </div>
         </div>
