@@ -18,6 +18,7 @@ import { RedLightningLogo } from "../../components/common/RedLightningLogo";
 import { useEnterSearch } from '../../hooks/useEnterSearch';
 import { formatVND as sharedFormatVND } from '../../utils/formatters';
 import { ErrorState } from '../../components/common/StandardUI';
+import { MAX_PRODUCT_PRICE } from '../../utils/priceValidation';
 import { resolveProductImage, handleProductImageError } from '../../utils/productImage';
 
 function safeNum(val) {
@@ -1231,8 +1232,16 @@ export function ProductsPage() {
       toast({ type: "warning", title: "Giá bán chưa hợp lệ", message: "Vui lòng nhập giá bán lớn hơn 0." });
       return;
     }
-    if (canSeeCost && Number(editForm.salePrice) > 1_000_000_000) {
+    if (canSeeCost && Number(editForm.salePrice) > MAX_PRODUCT_PRICE) {
       toast({ type: "warning", title: "Giá bán vượt giới hạn", message: "Giá bán tối đa cho phép là 1.000.000.000 đ." });
+      return;
+    }
+    if (canSeeCost && Number(editForm.costPrice) > MAX_PRODUCT_PRICE) {
+      toast({
+        type: "warning",
+        title: "Giá vốn vượt giới hạn",
+        message: "Giá vốn tối đa cho phép là 1.000.000.000 đ (kiểm tra lại nếu dán nhầm mã vạch).",
+      });
       return;
     }
     if (
@@ -2410,12 +2419,19 @@ export function ProductsPage() {
                 )}
               </div>
 
-              {canSeeCost && Number(editForm.salePrice) > 0 && Number(editForm.costPrice) > 0 && (() => {
-                const sp = Number(editForm.salePrice);
-                const cp = Number(editForm.costPrice);
-                const rawMargin = ((sp - cp) / sp) * 100;
-                const marginPctEdit = cp > 0 && rawMargin >= 99.95 ? 99.9 : Number(rawMargin.toFixed(1));
-                if (sp > 1_000_000_000) {
+              {canSeeCost && (Number(editForm.salePrice) > 0 || Number(editForm.costPrice) > MAX_PRODUCT_PRICE) && (() => {
+                const sp = Number(editForm.salePrice) || 0;
+                const cp = Number(editForm.costPrice) || 0;
+                if (cp > MAX_PRODUCT_PRICE) {
+                  return (
+                    <p role="alert" style={{ fontSize: 12, fontWeight: 600, color: "#dc2626", margin: 0 }}>
+                      {isEn
+                        ? "Cost price exceeds maximum limit of 1,000,000,000 đ — check for accidental barcode paste."
+                        : "Giá vốn vượt quá giới hạn tối đa 1.000.000.000 đ — kiểm tra lại nếu dán nhầm mã vạch."}
+                    </p>
+                  );
+                }
+                if (sp > MAX_PRODUCT_PRICE) {
                   return (
                     <p role="alert" style={{ fontSize: 12, fontWeight: 600, color: "#dc2626", margin: 0 }}>
                       {isEn
@@ -2424,6 +2440,9 @@ export function ProductsPage() {
                     </p>
                   );
                 }
+                if (!(sp > 0 && cp > 0)) return null;
+                const rawMargin = ((sp - cp) / sp) * 100;
+                const marginPctEdit = cp > 0 && rawMargin >= 99.95 ? 99.9 : Number(rawMargin.toFixed(1));
                 if (sp < cp) {
                   return (
                     <div
