@@ -89,7 +89,7 @@ export function ForgotPasswordPage() {
     }
   };
 
-  // STEP 1: Gửi mã OTP về Gmail hoặc Số điện thoại (SMS)
+  // STEP 1: Gửi mã OTP về Gmail đăng ký tài khoản (tra cứu qua Gmail hoặc Số điện thoại)
   const handleSendOtp = async (e) => {
     e.preventDefault();
     setIsLoading(true);
@@ -110,10 +110,10 @@ export function ForgotPasswordPage() {
         result = await apiForgotPassword({ phone: targetPhone });
         toast({
           type: 'success',
-          title: isEn ? 'OTP Sent to Phone!' : 'Đã gửi mã OTP đến số điện thoại!',
+          title: isEn ? 'OTP Sent to Registered Email!' : 'Đã gửi mã OTP về Gmail đăng ký!',
           message: isEn
-            ? `A 6-digit OTP code has been sent to ${phoneNumber.trim()}. Please check SMS to get your code.`
-            : `Hệ thống đã gửi mã OTP 6 số đến ${phoneNumber.trim()}. Vui lòng kiểm tra tin nhắn SMS để lấy mã.`,
+            ? `If an account matches ${phoneNumber.trim()}, a 6-digit OTP has been sent to its registered Gmail inbox.`
+            : `Nếu tài khoản khớp số ${phoneNumber.trim()}, hệ thống đã gửi mã OTP 6 số về hộp thư Gmail đăng ký của tài khoản (kiểm tra cả mục Spam).`,
         });
       } else {
         const targetEmail = email.trim();
@@ -167,10 +167,10 @@ export function ForgotPasswordPage() {
         result = await apiForgotPassword({ phone: targetPhone });
         toast({
           type: 'success',
-          title: isEn ? 'SMS OTP Resent!' : 'Đã gửi lại mã OTP SMS!',
+          title: isEn ? 'Email OTP Resent!' : 'Đã gửi lại mã OTP về Gmail!',
           message: isEn
-            ? `A new verification code has been resent to ${phoneNumber.trim()}.`
-            : `Mã xác thực mới đã được gửi lại tới ${phoneNumber.trim()}.`,
+            ? `A new verification code has been sent to the registered Gmail for ${phoneNumber.trim()}.`
+            : `Mã xác thực mới đã được gửi lại về hộp thư Gmail đăng ký của số ${phoneNumber.trim()}.`,
         });
       } else {
         result = await apiForgotPassword({ email: email.trim() });
@@ -345,8 +345,8 @@ export function ForgotPasswordPage() {
             {
               icon: ShieldCheck,
               text: isEn
-                ? '2-Factor OTP verification via phone & SMS'
-                : 'Xác thực OTP 2 lớp qua SMS / Zalo ZNS chính chủ',
+                ? 'Time-limited 6-digit HMAC-signed OTP verification (15 min)'
+                : 'Xác thực mã OTP 6 số ký bảo mật HMAC hiệu lực 15 phút',
             },
             {
               icon: Mail,
@@ -465,8 +465,8 @@ export function ForgotPasswordPage() {
                   </div>
                   <p className="text-[11px] text-slate-400 mt-1.5">
                     {isEn
-                      ? 'A 6-digit OTP code will be sent via SMS message.'
-                      : 'Mã xác thực OTP gồm 6 chữ số sẽ được gửi qua tin nhắn SMS hoặc Zalo ZNS.'}
+                      ? 'A 6-digit OTP code will be sent to the registered Gmail address of this account.'
+                      : 'Mã xác thực OTP gồm 6 chữ số sẽ được gửi về hộp thư Gmail đăng ký của tài khoản gắn với SĐT này.'}
                   </p>
                 </div>
               ) : (
@@ -506,7 +506,7 @@ export function ForgotPasswordPage() {
                   <>
                     <span>
                       {method === 'phone_otp'
-                        ? (isEn ? 'Send OTP to Phone Number' : 'Gửi Mã OTP Đến Số Điện Thoại')
+                        ? (isEn ? 'Send OTP to Registered Email' : 'Tra Cứu SĐT & Gửi OTP Về Gmail')
                         : (isEn ? 'Send OTP to Email' : 'Gửi Mã OTP Về Hòm Thư Gmail')}
                     </span>
                     <ArrowRight className="w-4 h-4" />
@@ -523,7 +523,7 @@ export function ForgotPasswordPage() {
                 <p className="text-xs text-slate-600 font-medium">
                   {method === 'phone_otp' ? (
                     <>
-                      {isEn ? 'OTP code sent via SMS to: ' : 'Mã OTP đã gửi qua SMS tới: '}
+                      {isEn ? 'OTP sent to the registered Gmail for phone: ' : 'Đã gửi OTP về Gmail đăng ký của SĐT: '}
                       <strong className="text-blue-700">{phoneNumber}</strong>
                     </>
                   ) : (
@@ -547,8 +547,8 @@ export function ForgotPasswordPage() {
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-2 text-center">
                   {isEn
-                    ? 'Enter the 6-digit OTP verification code:'
-                    : `Nhập mã OTP gồm 6 chữ số ${method === 'email_otp' ? 'trong Gmail' : 'trong tin nhắn'}`}
+                    ? 'Enter the 6-digit OTP verification code from your email:'
+                    : 'Nhập mã OTP gồm 6 chữ số trong hộp thư Gmail'}
                 </label>
 
                 {/* 6 Digit Inputs */}

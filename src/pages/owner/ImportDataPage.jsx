@@ -399,6 +399,9 @@ export function ImportDataPage() {
           invalid: res.invalidRows,
           warnings: res.warningRows,
           issues: (res.issues || []).map((issue) => ({ ...issue, row: toExcelRow(issue.row) })),
+          assignedSkus: (res.previewItems || [])
+            .filter((p) => !p.isExistingInDb && p.autoAssignedSp && p.sku)
+            .map((p) => p.sku),
           stockChanges: productMode === PRODUCT_IMPORT_MODES.REPLACE_STOCK ? stockChangesOf(res, toExcelRow) : null,
         });
       } else {
@@ -735,8 +738,10 @@ export function ImportDataPage() {
                 {[
                   [
                     PRODUCT_IMPORT_MODES.CREATE_ONLY,
-                    isEn ? 'Add new items only' : 'Chỉ thêm mã hàng mới',
-                    isEn ? 'Existing SKUs in StockPilot are reported as errors, not overwritten.' : 'Mã đã có trong StockPilot được báo lỗi, không bị ghi đè.',
+                    isEn ? 'Add new items (auto SP1, SP2…)' : 'Chỉ thêm mã hàng mới (tự đánh SP1, SP2…)',
+                    isEn
+                      ? 'Assigns SP1, SP2… in row order; fills any empty SP slots first, then continues after the highest SP.'
+                      : 'Tự xếp mã SP1, SP2… theo thứ tự dòng nhập; ưu tiên lấp chỗ mã SP còn trống rồi nối tiếp mã lớn nhất.',
                   ],
                   [
                     PRODUCT_IMPORT_MODES.UPSERT_METADATA,
@@ -823,6 +828,15 @@ export function ImportDataPage() {
                     </div>
                   ))}
                 </div>
+                {preview.assignedSkus?.length > 0 && (
+                  <p className="text-[13px] text-emerald-800 px-3 py-2 rounded-lg border border-emerald-200 bg-emerald-50/70">
+                    {isEn ? 'Auto-assigned product codes in import order: ' : 'Mã sản phẩm tự động xếp theo thứ tự nhập: '}
+                    <b className="font-mono">
+                      {preview.assignedSkus.slice(0, 10).join(', ')}
+                      {preview.assignedSkus.length > 10 ? `, … (${preview.assignedSkus.length} mã)` : ''}
+                    </b>
+                  </p>
+                )}
                 {preview.stockChanges && <StockChangeSummary changes={preview.stockChanges} isEn={isEn} />}
                 {preview.duplicates > 0 && preview.valid === 0 && preview.invalid === 0 && (
                   <p className="text-[13px] text-[#334155] p-3 rounded-lg border border-[#E5E7EB] bg-[#F8FAFC]">

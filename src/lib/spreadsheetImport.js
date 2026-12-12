@@ -72,7 +72,7 @@ export const FIELD_LABELS = {
 };
 
 const REQUIRED = {
-  PRODUCTS: ['sku', 'productName'],
+  PRODUCTS: ['productName'],
   SALES: ['sku', 'quantity', 'soldAt'],
 };
 
@@ -256,8 +256,8 @@ export function toProductItems(rows, detection) {
 
     const sku = text(cell(row, mapping, 'sku'));
     const productName = text(cell(row, mapping, 'productName'));
-    if (!sku || !productName) {
-      skipped.push({ row: excelRow, reason: 'Thiếu mã hàng hoặc tên hàng' });
+    if (!productName) {
+      skipped.push({ row: excelRow, reason: 'Thiếu tên hàng' });
       return;
     }
     const type = normalizeHeader(cell(row, mapping, 'productType'));

@@ -47,7 +47,7 @@ function getPosProductsCacheKey() {
 }
 
 
-function _buildPairingQrPayload(code) {
+function buildPairingQrPayload(code) {
   const baseUrl = apiClient.defaults?.baseURL || '';
   if (baseUrl && !baseUrl.includes('localhost') && !baseUrl.includes('127.0.0.1')) {
     return JSON.stringify({ code, serverUrl: baseUrl });
@@ -227,7 +227,7 @@ export function PosPage() {
   const momoTimerRef = useRef(null);
 
   // ── Scanner state ──────────────────────────────────────────────
-  const EXPO_CLOUD_URL = 'exp://u.expo.dev/d110abc6-8b30-4959-8df7-7528b7134272/group/5decd7cf-d656-425c-ba40-c35e5631264c';
+  const EXPO_CLOUD_URL = 'exp://u.expo.dev/d110abc6-8b30-4959-8df7-7528b7134272/group/50a48cb3-82d1-47eb-b1d1-b2383b94d857';
   const isLocalWebHost =
     typeof window !== 'undefined' &&
     window.location &&
@@ -239,6 +239,7 @@ export function PosPage() {
   const EXPO_STORAGE_KEY = isLocalWebHost ? 'stockpilot_expo_metro_url_local' : 'stockpilot_expo_metro_url_cloud';
 
   const [expoQrOpen, setExpoQrOpen] = useState(false);
+  const [expoQrTab, setExpoQrTab] = useState('expo'); // 'expo' | 'pair'
   const [expoMetroUrl, setExpoMetroUrl] = useState(() => {
     try {
       const saved = localStorage.getItem(EXPO_STORAGE_KEY);
@@ -254,7 +255,9 @@ export function PosPage() {
         !saved.includes('6e99e6e6-e918-4053-ae62-ef339f0293ba') &&
         !saved.includes('80620358-4eab-4a05-8581-9f89d4bea9aa') &&
         !saved.includes('a9d7552b-7d97-43ba-928f-7653ff45f36d') &&
-        !saved.includes('8d04261a-3ed1-4970-a849-ceb11d92065a')
+        !saved.includes('8d04261a-3ed1-4970-a849-ceb11d92065a') &&
+        !saved.includes('5decd7cf-d656-425c-ba40-c35e5631264c') &&
+        !saved.includes('6079f94a-5e93-4cf9-b2a2-6cb0847bd082')
       ) {
         return saved;
       }
@@ -1482,8 +1485,14 @@ export function PosPage() {
             {/* Connect Expo App (Open in Expo Go QR) button */}
             <button
               type="button"
-              onClick={() => setExpoQrOpen(true)}
-              title={isEn ? 'Open StockPilot App in Expo Go via QR Code' : 'Mở App trên Expo Go qua mã QR'}
+              onClick={() => {
+                setExpoQrTab('expo');
+                setExpoQrOpen(true);
+                if (!scannerCode) {
+                  startScannerSession();
+                }
+              }}
+              title={isEn ? 'Open & pair StockPilot App via QR Code' : 'Mở & ghép nối App qua mã QR'}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100"
             >
               <QrCode className="w-3.5 h-3.5" />
@@ -2525,10 +2534,10 @@ export function PosPage() {
                 </div>
                 <div>
                   <h2 className="font-bold text-slate-800 text-base">
-                    {isEn ? 'Open in Expo Go' : 'Mở App bằng Expo Go'}
+                    {isEn ? 'Connect Mobile App' : 'Kết nối App Mobile (QR)'}
                   </h2>
                   <p className="text-xs text-slate-500">
-                    {isEn ? 'Scan the QR code below with your phone' : 'Quét mã QR dưới đây để mở trên Expo Go'}
+                    {isEn ? 'Scan barcode & receive stock alerts' : 'Quét mã sản phẩm & nhận cảnh báo kho'}
                   </p>
                 </div>
               </div>
@@ -2537,14 +2546,66 @@ export function PosPage() {
               </button>
             </div>
 
-            <div className="border-2 border-blue-100 rounded-2xl p-4 bg-slate-50/50 flex flex-col items-center gap-3">
-              <PairingQrSvg value={expoMetroUrl.trim() || EXPO_CLOUD_URL} size={200} />
-              <p className="text-[11px] font-medium text-slate-500 text-center">
-                {isEn
-                  ? 'Point your iPhone Camera or Expo Go scanner at this QR code.'
-                  : 'Dùng Camera iPhone hoặc ứng dụng Expo Go quét mã QR này.'}
-              </p>
+            <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
+              <button
+                type="button"
+                onClick={() => setExpoQrTab('expo')}
+                className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  expoQrTab === 'expo'
+                    ? 'bg-white text-blue-700 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {isEn ? '1. Open Expo Go' : '1. Mở App Expo Go'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setExpoQrTab('pair')}
+                className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  expoQrTab === 'pair'
+                    ? 'bg-white text-blue-700 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {isEn ? '2. Pair POS QR' : '2. Ghép nối POS'}
+              </button>
             </div>
+
+            {expoQrTab === 'expo' ? (
+              <div className="border-2 border-blue-100 rounded-2xl p-4 bg-slate-50/50 flex flex-col items-center gap-3">
+                <PairingQrSvg value={expoMetroUrl.trim() || EXPO_CLOUD_URL} size={200} />
+                <p className="text-[11px] font-medium text-slate-500 text-center">
+                  {isEn
+                    ? 'Step 1: Scan with iPhone Camera or Expo Go to open StockPilot App.'
+                    : 'Bước 1: Dùng Camera điện thoại hoặc ứng dụng Expo Go quét mã này để mở App.'}
+                </p>
+              </div>
+            ) : (
+              <div className="border-2 border-emerald-100 rounded-2xl p-4 bg-emerald-50/30 flex flex-col items-center gap-3">
+                {scannerCode ? (
+                  <>
+                    <PairingQrSvg value={buildPairingQrPayload(scannerCode)} size={200} />
+                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-emerald-200 shadow-2xs">
+                      <span className="text-[11px] font-semibold text-slate-500">
+                        {isEn ? 'Session Code:' : 'Mã phiên:'}
+                      </span>
+                      <span className="font-mono font-black text-sm tracking-widest text-emerald-700">
+                        {scannerCode}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="h-50 flex items-center justify-center text-xs font-semibold text-slate-500">
+                    {isEn ? 'Creating pairing session...' : 'Đang tạo mã ghép nối...'}
+                  </div>
+                )}
+                <p className="text-[11px] font-medium text-slate-600 text-center">
+                  {isEn
+                    ? 'Step 2: In the StockPilot App, tap "Quick Pair via POS QR" and scan this QR to sync alerts & barcode scans.'
+                    : 'Bước 2: Mở App StockPilot → chọn "Ghép nối qua QR POS" và quét mã này để nhận cảnh báo & quét mã hàng.'}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       )}

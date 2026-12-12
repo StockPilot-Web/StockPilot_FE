@@ -10,7 +10,7 @@ import { useAlertsStore } from '../../components/store/alertsStore';
 import { useToast } from '../../components/common/Toast';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useAuthStore } from '../../components/store/authStore';
-import { canResolveAlerts, canRunDecisionEngine, canUseAiAssistant } from '../../config/permissions.config';
+import { canResolveAlerts, canRunDecisionEngine, canUseAiAssistant, canViewCostPrice } from '../../config/permissions.config';
 import { useEnterSearch } from '../../hooks/useEnterSearch';
 import { formatVND, formatDateTimeVN, formatNumber } from '../../utils/formatters';
 import { ErrorState } from '../../components/common/StandardUI';
@@ -658,6 +658,7 @@ export function AlertsPage() {
   const canResolve = canResolveAlerts(role);
   const canAnalyze = canRunDecisionEngine(role);
   const canAskAI = canUseAiAssistant(role);
+  const canSeeCost = canViewCostPrice(role);
 
   const [activeTab, setActiveTab] = useState('ALL');
   const [selType, setSelType] = useState('ALL');
@@ -680,15 +681,26 @@ export function AlertsPage() {
     };
   }, [fetchAlerts]);
 
-  const critCount = useMemo(() => alerts.filter(a => ['OPEN', 'open'].includes(a.status) && a.severity === 'CRITICAL').length, [alerts]);
-  const warnCount = useMemo(() => alerts.filter(a => ['OPEN', 'open'].includes(a.status) && a.severity === 'WARNING').length, [alerts]);
-  const infoCount = useMemo(() => alerts.filter(a => ['OPEN', 'open'].includes(a.status) && (a.severity || '').toUpperCase() === 'INFO').length, [alerts]);
-  const openCount = useMemo(() => alerts.filter(a => ['OPEN', 'open'].includes(a.status)).length, [alerts]);
-  const ackCount = useMemo(() => alerts.filter(a => a.status === 'ACKNOWLEDGED').length, [alerts]);
-  const resolvedCount = useMemo(() => alerts.filter(a => (a.status || '').toUpperCase() === 'RESOLVED').length, [alerts]);
+  const visibleAlerts = useMemo(
+    () => (canSeeCost ? alerts : alerts.filter((a) => a.type !== 'PRICE_ANOMALY')),
+    [alerts, canSeeCost]
+  );
+
+  useEffect(() => {
+    if (!canSeeCost && selType === 'PRICE_ANOMALY') {
+      setSelType('ALL');
+    }
+  }, [canSeeCost, selType]);
+
+  const critCount = useMemo(() => visibleAlerts.filter(a => ['OPEN', 'open'].includes(a.status) && a.severity === 'CRITICAL').length, [visibleAlerts]);
+  const warnCount = useMemo(() => visibleAlerts.filter(a => ['OPEN', 'open'].includes(a.status) && a.severity === 'WARNING').length, [visibleAlerts]);
+  const infoCount = useMemo(() => visibleAlerts.filter(a => ['OPEN', 'open'].includes(a.status) && (a.severity || '').toUpperCase() === 'INFO').length, [visibleAlerts]);
+  const openCount = useMemo(() => visibleAlerts.filter(a => ['OPEN', 'open'].includes(a.status)).length, [visibleAlerts]);
+  const ackCount = useMemo(() => visibleAlerts.filter(a => a.status === 'ACKNOWLEDGED').length, [visibleAlerts]);
+  const resolvedCount = useMemo(() => visibleAlerts.filter(a => (a.status || '').toUpperCase() === 'RESOLVED').length, [visibleAlerts]);
 
   const filtered = useMemo(() => {
-    return alerts.filter(a => {
+    return visibleAlerts.filter(a => {
       const st = (a.status || '').toUpperCase();
       if (activeTab === 'ALL' && st === 'RESOLVED') return false;
       if (activeTab === 'OPEN' && st !== 'OPEN') return false;
@@ -708,7 +720,7 @@ export function AlertsPage() {
       }
       return true;
     });
-  }, [alerts, activeTab, selType, selSev, search]);
+  }, [visibleAlerts, activeTab, selType, selSev, search]);
 
   const apiErrorMessage = (err) =>
     err?.response?.data?.error?.message || (isEn ? 'Could not reach the server.' : 'Không kết nối được máy chủ.');
@@ -784,7 +796,7 @@ export function AlertsPage() {
     { key: 'SLOW_MOVING', label: isEn ? 'Slow-Moving' : 'Bán chậm' },
     { key: 'DEAD_STOCK', label: isEn ? 'Dead Stock' : 'Ứ đọng' },
     { key: 'UNUSUAL_DEMAND', label: isEn ? 'Unusual' : 'Đột biến' },
-    { key: 'PRICE_ANOMALY', label: isEn ? 'Price anomaly' : 'Giá bất thường' },
+    ...(canSeeCost ? [{ key: 'PRICE_ANOMALY', label: isEn ? 'Price anomaly' : 'Giá bất thường' }] : []),
   ];
 
   const SEV_TABS = [
@@ -1079,7 +1091,7 @@ export function AlertsPage() {
       </p>
 
       {/* ALERT LIST */}
-      {alertsError && alerts.length > 0 && (
+      {alertsError && visibleAlerts.length > 0 && (
         <div style={{ borderRadius: 12, border: '1px solid #fecaca', background: '#fef2f2', padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <span style={{ fontSize: 12, fontWeight: 600, color: '#b91c1c' }}>{alertsError}</span>
           <button
@@ -1092,14 +1104,14 @@ export function AlertsPage() {
         </div>
       )}
 
-      {(isLoading || isRecalculating) && alerts.length === 0 ? (
+      {(isLoading || isRecalculating) && visibleAlerts.length === 0 ? (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '80px 0', gap: 16 }}>
           <Loader2 style={{ width: 40, height: 40, color: '#3b82f6' }} className="animate-spin" />
           <p style={{ fontSize: 13, color: '#64748b' }}>
             {isRecalculating ? (isEn ? 'Analyzing warehouse stock...' : 'Đang phân tích tồn kho...') : (isEn ? 'Loading alerts from engine...' : 'Đang tải cảnh báo từ hệ thống...')}
           </p>
         </div>
-      ) : alertsError && alerts.length === 0 ? (
+      ) : alertsError && visibleAlerts.length === 0 ? (
         <div style={{ borderRadius: 20, border: '1px solid #fecaca', background: '#ffffff' }}>
           <ErrorState
             title={isEn ? 'Unable to load risk alerts' : 'Không thể tải dữ liệu cảnh báo'}
@@ -1114,10 +1126,10 @@ export function AlertsPage() {
             <ShieldCheck style={{ width: 32, height: 32, color: '#16a34a' }} />
           </div>
           <h3 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', margin: '0 0 6px' }}>
-            {alerts.length === 0 ? (isEn ? 'No alert data found' : 'Chưa có dữ liệu cảnh báo') : (isEn ? 'Warehouse Healthy' : 'Kho hàng an toàn')}
+            {visibleAlerts.length === 0 ? (isEn ? 'No alert data found' : 'Chưa có dữ liệu cảnh báo') : (isEn ? 'Warehouse Healthy' : 'Kho hàng an toàn')}
           </h3>
           <p style={{ fontSize: 13, color: '#64748b', maxWidth: 400, margin: '0 auto 16px', lineHeight: 1.6 }}>
-            {alerts.length === 0
+            {visibleAlerts.length === 0
               ? canAnalyze
                 ? (isEn
                     ? 'System has no alert data yet. Click "Run Analysis" to scan entire stock and generate automated alerts.'
@@ -1129,7 +1141,7 @@ export function AlertsPage() {
                   ? 'No alerts match the selected filters. All products are operating stably.'
                   : 'Không có cảnh báo phù hợp với bộ lọc hiện tại. Tất cả sản phẩm đang hoạt động ổn định.')}
           </p>
-          {alerts.length === 0 ? (
+          {visibleAlerts.length === 0 ? (
             canAnalyze && <button
               onClick={handleRefresh}
               disabled={isRecalculating}

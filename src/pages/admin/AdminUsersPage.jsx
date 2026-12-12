@@ -134,6 +134,8 @@ const PERMISSION_GROUPS = [
       { name: 'Xem nhật ký kiểm toán', en: 'View audit log', route: '/admin/audit-log' },
       { name: 'Xử lý yêu cầu hỗ trợ', en: 'Handle support tickets', route: '/admin/support' },
       { name: 'Cấu hình hệ thống & AI', en: 'System & AI settings', route: '/admin/system' },
+      { name: 'Vận hành nền tảng & tác vụ', en: 'Platform operations & jobs', route: '/admin/ops' },
+      { name: 'Bảo mật, chặn truy cập & 2FA', en: 'Security, access blocks & 2FA', route: '/admin/security' },
       { name: 'Cài đặt thông tin cửa hàng', en: 'Store settings', route: '/settings' },
       { name: 'Quản lý nhân viên của cửa hàng', en: 'Manage store staff', route: '/staff' },
     ],

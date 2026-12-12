@@ -90,6 +90,8 @@ export const ROUTE_PERMISSIONS = {
   '/admin/leads': [ROLES.ADMIN],
   '/admin/system': [ROLES.ADMIN],
   '/admin/support': [ROLES.ADMIN],
+  '/admin/ops': [ROLES.ADMIN],
+  '/admin/security': [ROLES.ADMIN],
   '/support': [ROLES.SHOP_OWNER, ROLES.WAREHOUSE_STAFF],
   '/import': [ROLES.SHOP_OWNER],
 };
