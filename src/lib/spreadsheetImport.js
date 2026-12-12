@@ -2,6 +2,8 @@
 // và chuyển thành dữ liệu cho API nhập của StockPilot. Cột được nhận diện theo tên (không phân biệt hoa thường,
 // có dấu hay không dấu, bỏ qua dấu *), nên chịu được việc mỗi phần mềm đặt tên và thứ tự cột khác nhau.
 
+import { MAX_PRODUCT_PRICE } from '../utils/priceValidation';
+
 export const IMPORT_KINDS = {
   PRODUCTS: 'PRODUCTS',
   SALES: 'SALES',
@@ -275,6 +277,18 @@ export function toProductItems(rows, detection) {
     if (quantity.warning) warn(quantity.warning, 'initialQuantity');
     const costPrice = numberCell(row, mapping, 'costPrice', warn);
     const sellingPrice = numberCell(row, mapping, 'sellingPrice', warn);
+    if (costPrice !== undefined && costPrice > MAX_PRODUCT_PRICE) {
+      warn(
+        `Giá vốn (${costPrice.toLocaleString('vi-VN')} đ) vượt quá 1.000.000.000 đ — nghi ngờ lệch cột mã vạch`,
+        'costPrice'
+      );
+    }
+    if (sellingPrice !== undefined && sellingPrice > MAX_PRODUCT_PRICE) {
+      warn(
+        `Giá bán (${sellingPrice.toLocaleString('vi-VN')} đ) vượt quá 1.000.000.000 đ — nghi ngờ lệch cột mã vạch`,
+        'sellingPrice'
+      );
+    }
     const minStock = parseNumber(cell(row, mapping, 'minStockLevel'));
     const maxStock = parseNumber(cell(row, mapping, 'maxStockLevel'));
     const min = minStock !== undefined && minStock > 0 ? Math.round(minStock) : 0;

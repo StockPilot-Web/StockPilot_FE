@@ -9,6 +9,7 @@ import { useProductStore, CATEGORIES, UNITS, formatUnit, formatCategoryName, get
 import { uploadImageToCloudinary } from "../services/uploadService";
 import { BarcodeImageDecoder } from "./BarcodeImageDecoder";
 import { useTranslation } from "../i18n/useTranslation";
+import { MAX_PRODUCT_PRICE } from "../utils/priceValidation";
 
 const initialForm = {
   name: "",
@@ -189,6 +190,7 @@ export function AddProduct({ onBack }) {
   const [imageDragging, setImageDragging] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [confirmBelowCost, setConfirmBelowCost] = useState(false);
   const [, setCreatedProduct] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
@@ -222,7 +224,10 @@ export function AddProduct({ onBack }) {
   const handlePriceChange = (field, raw) => {
     const digits = parseNum(raw);
     setForm((prev) => ({ ...prev, [field]: digits }));
-    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: null }));
+    setConfirmBelowCost(false);
+    if (errors[field] || errors.confirmBelowCost) {
+      setErrors((prev) => ({ ...prev, [field]: null, confirmBelowCost: null }));
+    }
   };
 
   const handleImageFile = (file) => {
@@ -273,14 +278,29 @@ export function AddProduct({ onBack }) {
     }
 
     if (!form.category) errs.category = isEn ? "Please select a category" : "Vui lòng chọn danh mục";
-    if (!form.costPrice) errs.costPrice = isEn ? "Please enter cost price" : "Vui lòng nhập giá nhập";
+    if (!form.costPrice) {
+      errs.costPrice = isEn ? "Please enter cost price" : "Vui lòng nhập giá nhập";
+    } else if (Number(form.costPrice) > MAX_PRODUCT_PRICE) {
+      errs.costPrice = isEn
+        ? "Cost price cannot exceed 1,000,000,000 đ (check for accidental barcode paste)"
+        : "Giá nhập tối đa không vượt quá 1.000.000.000 đ (kiểm tra lại nếu dán nhầm mã vạch)";
+    }
     if (!form.salePrice) {
       errs.salePrice = isEn ? "Please enter selling price" : "Vui lòng nhập giá bán";
-    } else if (Number(form.salePrice) > 1_000_000_000) {
+    } else if (Number(form.salePrice) > MAX_PRODUCT_PRICE) {
       errs.salePrice = isEn ? "Selling price cannot exceed 1,000,000,000 đ" : "Giá bán tối đa không vượt quá 1.000.000.000 đ";
     }
-    if (form.costPrice && form.salePrice && parseInt(form.salePrice) < parseInt(form.costPrice)) {
-      errs.salePrice = isEn ? "Selling price cannot be lower than cost price" : "Giá bán không được thấp hơn giá nhập";
+    if (
+      form.costPrice &&
+      form.salePrice &&
+      Number(form.costPrice) <= MAX_PRODUCT_PRICE &&
+      Number(form.salePrice) <= MAX_PRODUCT_PRICE &&
+      Number(form.salePrice) < Number(form.costPrice) &&
+      !confirmBelowCost
+    ) {
+      errs.confirmBelowCost = isEn
+        ? "Selling price is lower than cost price. Please tick the confirmation box to save."
+        : "Giá bán đang thấp hơn giá nhập. Vui lòng tick xác nhận bán dưới giá nhập trước khi lưu.";
     }
     if (form.stock === "") {
       errs.stock = isEn ? "Please enter stock quantity" : "Vui lòng nhập số lượng tồn kho";
@@ -369,6 +389,7 @@ export function AddProduct({ onBack }) {
     setUploadedUrl(null);
     setUploadError(null);
     setSubmitted(false);
+    setConfirmBelowCost(false);
     setErrors({});
   };
 
@@ -778,6 +799,31 @@ export function AddProduct({ onBack }) {
                         {badgeText}
                       </span>
                     </div>
+                    {isLoss && (
+                      <div className="pt-2 border-t border-rose-200/80 space-y-1.5">
+                        <label className="flex items-center gap-2 cursor-pointer font-semibold text-rose-900">
+                          <input
+                            type="checkbox"
+                            checked={confirmBelowCost}
+                            onChange={(e) => {
+                              setConfirmBelowCost(e.target.checked);
+                              if (errors.confirmBelowCost) {
+                                setErrors((prev) => ({ ...prev, confirmBelowCost: null }));
+                              }
+                            }}
+                            className="rounded border-rose-300 text-rose-600 focus:ring-rose-500"
+                          />
+                          <span>
+                            {isEn
+                              ? "I confirm saving a selling price lower than cost price (clearance / loss-leader)"
+                              : "Tôi xác nhận lưu giá bán thấp hơn giá nhập (thanh lý / xả lỗ)"}
+                          </span>
+                        </label>
+                        {errors.confirmBelowCost && (
+                          <p className="text-xs font-medium text-rose-600">{errors.confirmBelowCost}</p>
+                        )}
+                      </div>
+                    )}
                     {isAnomalyHigh && (
                       <p className="text-[11px] font-medium text-amber-800 pt-1.5 border-t border-amber-200/80">
                         {isEn

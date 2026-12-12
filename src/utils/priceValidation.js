@@ -1,0 +1,1 @@
+export const MAX_PRODUCT_PRICE = 1_000_000_000;
