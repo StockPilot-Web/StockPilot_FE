@@ -147,8 +147,17 @@ export function StaffPage() {
   useEffect(() => {
     fetchStaff();
     const onProfileUpdated = () => fetchStaff({ force: true });
+    const onDomainChanged = (event) => {
+      if (event?.detail?.domains?.includes('staff')) {
+        fetchStaff({ force: true });
+      }
+    };
     window.addEventListener('stockpilot_profile_updated', onProfileUpdated);
-    return () => window.removeEventListener('stockpilot_profile_updated', onProfileUpdated);
+    window.addEventListener('stockpilot_domain_changed', onDomainChanged);
+    return () => {
+      window.removeEventListener('stockpilot_profile_updated', onProfileUpdated);
+      window.removeEventListener('stockpilot_domain_changed', onDomainChanged);
+    };
   }, []);
 
   // Do not let a previous account/store's local state survive a session switch.

@@ -4315,7 +4315,7 @@ export function OrdersPage() {
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in-0"
         >
 
-          <div className="bg-white w-full max-w-2xl rounded-2xl border border-border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="bg-white w-full max-w-4xl rounded-2xl border border-border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
 
             {/* Header */}
 
@@ -4443,7 +4443,7 @@ export function OrdersPage() {
 
                           <th className="py-2.5 px-3 text-center w-36 whitespace-nowrap">SL muốn trả</th>
 
-                          <th className="py-2.5 px-3 text-right whitespace-nowrap">Tiền hoàn</th>
+                          <th className="py-2.5 px-3.5 text-right min-w-[96px] whitespace-nowrap">Tiền hoàn</th>
 
                         </tr>
 
@@ -4581,7 +4581,7 @@ export function OrdersPage() {
 
                               </td>
 
-                              <td className="py-2.5 px-3 text-right font-bold text-slate-900 whitespace-nowrap tabular-nums">
+                              <td className="py-2.5 px-3.5 text-right font-bold text-slate-900 whitespace-nowrap tabular-nums">
 
                                 {returnQty > 0 ? formatVND(itemRefund) : '0 đ'}
 

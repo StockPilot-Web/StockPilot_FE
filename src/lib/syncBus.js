@@ -11,6 +11,7 @@ const TAB_ID = `tab-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 const DOMAIN_ALIASES = {
   dashboard: ['analytics', 'tax'],
+  orders: ['orders', 'staff'],
 };
 
 function normalizeDomains(domains) {
