@@ -68,6 +68,7 @@ export function Sidebar() {
   const { getPendingCount, fetchRecommendations } = usePricingStore();
 
   const currentRole = normalizeRole(user?.role);
+  const currentUserId = user?.id ?? null;
 
   useEffect(() => {
     const refreshBadges = () => {
@@ -84,7 +85,7 @@ export function Sidebar() {
   }, [fetchAlerts, fetchRecommendations, currentRole]);
 
   // Số đếm cần chú ý: admin = phiếu có tin mới từ cửa hàng + khách tiềm năng mới;
-  // cửa hàng = phiếu có phản hồi mới từ đội hỗ trợ. Làm mới khi đổi trang và mỗi 30 giây.
+  // cửa hàng = phiếu có phản hồi mới từ đội hỗ trợ (tách riêng theo từng user).
   const [attention, setAttention] = useState({ support: 0, leads: 0, storeSupport: 0 });
   const loadAttention = useCallback(() => {
     if (currentRole === 'admin') {
@@ -96,8 +97,9 @@ export function Sidebar() {
         .then((unread) => setAttention({ support: 0, leads: 0, storeSupport: unread }))
         .catch(() => {});
     }
-  }, [currentRole]);
+  }, [currentRole, currentUserId]);
   useEffect(() => {
+    setAttention({ support: 0, leads: 0, storeSupport: 0 });
     loadAttention();
   }, [loadAttention]);
   usePolling(loadAttention, 30000, Boolean(currentRole));

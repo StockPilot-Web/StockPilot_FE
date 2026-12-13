@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, Send, Loader2, LifeBuoy, ArrowLeft, CheckCircle2, ImagePlus, Lock } from 'lucide-react';
 import { useToast } from '../../components/common/Toast';
+import { useAuthStore } from '../../store/authStore';
+import { isOwner } from '../../config/permissions.config';
 import { useTranslation } from '../../i18n/useTranslation';
 import { MessageThread, Composer, PendingImages, useImagePicker, usePolling } from '../../components/support/SupportChat';
 import {
@@ -77,7 +79,7 @@ export function StatusBadge({ status, isEn }) {
   return <span className={`${ui.badge} ${STATUS_STYLE[status] || ui.badgeGray} whitespace-nowrap`}>{(isEn ? enLabels[status] : SUPPORT_STATUS_LABELS[status]) || status}</span>;
 }
 
-function NewTicketForm({ initialCategory, onCreated, onCancel, isEn }) {
+function NewTicketForm({ initialCategory, onCreated, onCancel, isEn, canImportData }) {
   const { toast } = useToast();
   const [form, setForm] = useState({ subject: '', category: initialCategory || '', message: '' });
   const [sending, setSending] = useState(false);
@@ -172,7 +174,7 @@ function NewTicketForm({ initialCategory, onCreated, onCancel, isEn }) {
         />
         <p className="text-[12px] text-[#94A3B8]">{isEn ? 'Max 3 images, ≤ 5 MB each. Visible only to you and support.' : 'Tối đa 3 ảnh, mỗi ảnh ≤ 5 MB. Ảnh chỉ bạn và đội hỗ trợ xem được.'}</p>
       </div>
-      {form.category === 'DATA_IMPORT' && (
+      {form.category === 'DATA_IMPORT' && canImportData && (
         <p className="text-[12px] text-[#64748B] bg-slate-50 border border-[#E5E7EB] rounded-lg p-2.5">
           {isEn
             ? <>Tip: you can import files yourself at <a href="/import" className="text-[#2563EB] hover:underline">Import Data</a>. If you encounter issues, describe the error and your previous software name here.</>
@@ -194,6 +196,9 @@ function NewTicketForm({ initialCategory, onCreated, onCancel, isEn }) {
 
 export function SupportPage() {
   const { toast } = useToast();
+  const user = useAuthStore((s) => s.user);
+  const currentUserId = user?.id ?? null;
+  const canImportData = isOwner(user?.role);
   const { language } = useTranslation();
   const isEn = language === 'en';
   const [searchParams, setSearchParams] = useSearchParams();
@@ -229,13 +234,20 @@ export function SupportPage() {
     try {
       setTicket(await apiGetMyTicket(id));
     } catch (err) {
+      if (err?.response?.status === 404) {
+        setTicket(null);
+        setSearchParams({}, { replace: true });
+      }
       toast({ type: 'error', title: 'Không mở được yêu cầu', description: apiErrorMessage(err) });
     }
-  }, [toast]);
+  }, [setSearchParams, toast]);
 
   useEffect(() => {
+    setTickets([]);
+    setTicket(null);
+    setIsLoading(true);
     loadList();
-  }, [loadList]);
+  }, [loadList, currentUserId]);
 
   useEffect(() => {
     setTicket(null);
@@ -347,6 +359,7 @@ export function SupportPage() {
               key={presetCategory}
               initialCategory={presetCategory}
               isEn={isEn}
+              canImportData={canImportData}
               onCancel={() => setSearchParams({})}
               onCreated={(id) => {
                 loadList();
