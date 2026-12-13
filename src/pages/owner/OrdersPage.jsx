@@ -11,7 +11,7 @@ import {
 
   XCircle, Printer, Eye, Trash2,
 
-  Package, DollarSign, ChevronDown, Check, X,
+  Package, DollarSign, Check, X,
 
   Banknote, QrCode, CreditCard, RefreshCw, Receipt,
 
@@ -32,6 +32,7 @@ import { useProductStore } from '../../components/store/productStore';
 
 import { useToast } from '../../components/common/Toast';
 import { useEnterSearch } from '../../hooks/useEnterSearch';
+import { getTodayVN, VietnameseDayPicker, VietnameseMonthPicker } from '../../components/common/VietnameseDatePickers';
 
 import { useAuthStore } from '../../store/authStore';
 
@@ -260,24 +261,6 @@ function getStatusBadge(status, isEn = false) {
 
 
 
-function getDaysInMonth(year, monthIndex) {
-
-  return new Date(year, monthIndex + 1, 0).getDate();
-
-}
-
-
-
-function getFirstDayOfWeekVN(year, monthIndex) {
-
-  const day = new Date(year, monthIndex, 1).getDay();
-
-  return (day + 6) % 7; // Monday = 0, Sunday = 6
-
-}
-
-
-
 export function OrdersPage() {
 
   const navigate = useNavigate();
@@ -319,29 +302,10 @@ export function OrdersPage() {
 
 
   // Custom date/month picker state
-
-  const getTodayVN = () => {
-    const vnNow = new Date(Date.now() + 7 * 3600000);
-    const y = vnNow.getUTCFullYear();
-    const m = String(vnNow.getUTCMonth() + 1).padStart(2, '0');
-    const d = String(vnNow.getUTCDate()).padStart(2, '0');
-    return {
-      dateStr: `${y}-${m}-${d}`,
-      monthStr: `${y}-${m}`,
-      year: y,
-      monthIndex: vnNow.getUTCMonth(),
-    };
-  };
-
-  // Custom date/month picker state
   const [customFilterMode, setCustomFilterMode] = useState('day'); // 'day' | 'month'
   const [selectedCustomDate, setSelectedCustomDate] = useState(() => getTodayVN().dateStr);
   const [selectedCustomMonth, setSelectedCustomMonth] = useState(() => getTodayVN().monthStr);
   const [selectedStaffFilter, setSelectedStaffFilter] = useState('ALL');
-  const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
-  const [isDayPickerOpen, setIsDayPickerOpen] = useState(false);
-  const [pickerYear, setPickerYear] = useState(() => getTodayVN().year);
-  const [pickerMonthIndex, setPickerMonthIndex] = useState(() => getTodayVN().monthIndex);
 
 
 
@@ -1032,8 +996,6 @@ export function OrdersPage() {
 
   const handleCustomModeChange = (newMode) => {
     setCustomFilterMode(newMode);
-    setIsMonthPickerOpen(false);
-    setIsDayPickerOpen(false);
     setCurrentPage(1);
   };
 
@@ -2336,475 +2298,11 @@ export function OrdersPage() {
 
 
 
-            {/* Custom Vietnamese Day Picker */}
-
+            {/* Custom Vietnamese Day / Month Picker */}
             {customFilterMode === 'day' ? (
-
-              <div className="relative">
-
-                <button
-
-                  type="button"
-
-                  onClick={() => {
-
-                    const [y, m] = (selectedCustomDate || getTodayVN().dateStr).split('-').map(Number);
-
-                    setPickerYear(y);
-
-                    setPickerMonthIndex(m - 1);
-
-                    setIsDayPickerOpen(!isDayPickerOpen);
-
-                    setIsMonthPickerOpen(false);
-
-                  }}
-
-                  className="flex items-center gap-2 bg-white hover:bg-slate-50 px-3.5 py-1.5 rounded-xl border border-slate-200/90 shadow-xs font-bold text-slate-800 text-xs transition-all cursor-pointer group"
-
-                >
-
-                  <Calendar className="w-3.5 h-3.5 text-blue-600 group-hover:scale-110 transition-transform" />
-
-                  <span>{isEn ? 'Date' : 'Ngày'} {selectedCustomDate.split('-').reverse().join('/')}</span>
-
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600" />
-
-                </button>
-
-
-
-                {isDayPickerOpen && (
-
-                  <>
-
-                    <div className="fixed inset-0 z-40" onClick={() => setIsDayPickerOpen(false)} />
-
-                    <div className="absolute left-0 top-full mt-2 z-50 bg-white rounded-2xl border border-slate-200/90 shadow-2xl p-4 w-[min(310px,calc(100vw-2rem))] animate-in fade-in-0 zoom-in-95 duration-150">
-
-                      {/* Header: Tháng X, Năm YYYY with Prev/Next */}
-
-                      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-
-                        <button
-
-                          type="button"
-
-                          onClick={() => {
-
-                            if (pickerMonthIndex === 0) {
-
-                              setPickerMonthIndex(11);
-
-                              setPickerYear(pickerYear - 1);
-
-                            } else {
-
-                              setPickerMonthIndex(pickerMonthIndex - 1);
-
-                            }
-
-                          }}
-
-                          className="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-all cursor-pointer"
-
-                          title={isEn ? 'Previous month' : 'Tháng trước'}
-
-                        >
-
-                          <ChevronLeft className="w-4 h-4" />
-
-                        </button>
-
-
-
-                        <span className="font-extrabold text-xs sm:text-sm text-slate-900">
-
-                          {isEn ? `Month ${pickerMonthIndex + 1}, Year ${pickerYear}` : `Tháng ${pickerMonthIndex + 1}, Năm ${pickerYear}`}
-
-                        </span>
-
-
-
-                        <button
-
-                          type="button"
-
-                          onClick={() => {
-
-                            if (pickerMonthIndex === 11) {
-
-                              setPickerMonthIndex(0);
-
-                              setPickerYear(pickerYear + 1);
-
-                            } else {
-
-                              setPickerMonthIndex(pickerMonthIndex + 1);
-
-                            }
-
-                          }}
-
-                          className="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-all cursor-pointer"
-
-                          title={isEn ? 'Next month' : 'Tháng sau'}
-
-                        >
-
-                          <ChevronRight className="w-4 h-4" />
-
-                        </button>
-
-                      </div>
-
-
-
-                      {/* Weekday labels */}
-
-                      <div className="grid grid-cols-7 gap-1 pt-3 pb-2 text-center text-[10px] font-extrabold text-slate-400">
-
-                        <span>{isEn ? 'Mon' : 'T2'}</span>
-
-                        <span>{isEn ? 'Tue' : 'T3'}</span>
-
-                        <span>{isEn ? 'Wed' : 'T4'}</span>
-
-                        <span>{isEn ? 'Thu' : 'T5'}</span>
-
-                        <span>{isEn ? 'Fri' : 'T6'}</span>
-
-                        <span className="text-blue-500">{isEn ? 'Sat' : 'T7'}</span>
-
-                        <span className="text-rose-500">{isEn ? 'Sun' : 'CN'}</span>
-
-                      </div>
-
-
-
-                      {/* Days grid */}
-
-                      <div className="grid grid-cols-7 gap-1 text-xs">
-
-                        {Array.from({ length: getFirstDayOfWeekVN(pickerYear, pickerMonthIndex) }).map((_, i) => (
-
-                          <div key={`empty-${i}`} />
-
-                        ))}
-
-
-
-                        {Array.from({ length: getDaysInMonth(pickerYear, pickerMonthIndex) }).map((_, i) => {
-
-                          const d = i + 1;
-
-                          const dateStr = `${pickerYear}-${String(pickerMonthIndex + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-
-                          const isSelected = selectedCustomDate === dateStr;
-
-                          return (
-
-                            <button
-
-                              key={d}
-
-                              type="button"
-
-                              onClick={() => {
-
-                                handleCustomDateChange(dateStr);
-
-                                setIsDayPickerOpen(false);
-
-                              }}
-
-                              className={`w-8 h-8 rounded-lg font-bold flex items-center justify-center transition-all cursor-pointer ${
-
-                                isSelected
-
-                                  ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30 scale-105'
-
-                                  : 'text-slate-700 hover:bg-blue-50 hover:text-blue-600'
-
-                              }`}
-
-                            >
-
-                              {d}
-
-                            </button>
-
-                          );
-
-                        })}
-
-                      </div>
-
-
-
-                      {/* Quick action buttons */}
-
-                      <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 text-[11px]">
-
-                        <div className="flex items-center gap-1.5">
-                          {(() => {
-                            const todayVN = getTodayVN();
-                            const yest = new Date(Date.now() + 7 * 3600000 - 86400000);
-                            const y = yest.getUTCFullYear();
-                            const m = String(yest.getUTCMonth() + 1).padStart(2, '0');
-                            const d = String(yest.getUTCDate()).padStart(2, '0');
-                            const yestStr = `${y}-${m}-${d}`;
-                            return (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    handleCustomDateChange(todayVN.dateStr);
-                                    setPickerYear(todayVN.year);
-                                    setPickerMonthIndex(todayVN.monthIndex);
-                                    setIsDayPickerOpen(false);
-                                  }}
-                                  className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
-                                >
-                                  {isEn ? 'Today' : 'Hôm nay'} (${todayVN.dateStr.slice(8, 10)}/${todayVN.dateStr.slice(5, 7)})
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    handleCustomDateChange(yestStr);
-                                    setPickerYear(y);
-                                    setPickerMonthIndex(yest.getUTCMonth());
-                                    setIsDayPickerOpen(false);
-                                  }}
-                                  className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
-                                >
-                                  {isEn ? 'Yesterday' : 'Hôm qua'} (${d}/${m})
-                                </button>
-                              </>
-                            );
-                          })()}
-                        </div>
-
-                        <button
-
-                          type="button"
-
-                          onClick={() => setIsDayPickerOpen(false)}
-
-                          className="text-slate-400 hover:text-slate-600 font-semibold px-1.5 py-1 cursor-pointer"
-
-                        >
-
-                          {isEn ? 'Close' : 'Đóng'}
-
-                        </button>
-
-                      </div>
-
-                    </div>
-
-                  </>
-
-                )}
-
-              </div>
-
+              <VietnameseDayPicker value={selectedCustomDate} onChange={handleCustomDateChange} isEn={isEn} />
             ) : (
-
-              /* Custom Vietnamese Month Picker */
-
-              <div className="relative">
-
-                <button
-
-                  type="button"
-
-                  onClick={() => {
-
-                    const [y] = (selectedCustomMonth || getTodayVN().monthStr).split('-').map(Number);
-
-                    setPickerYear(y);
-
-                    setIsMonthPickerOpen(!isMonthPickerOpen);
-
-                    setIsDayPickerOpen(false);
-
-                  }}
-
-                  className="flex items-center gap-2 bg-white hover:bg-slate-50 px-3.5 py-1.5 rounded-xl border border-slate-200/90 shadow-xs font-bold text-slate-800 text-xs transition-all cursor-pointer group"
-
-                >
-
-                  <Calendar className="w-3.5 h-3.5 text-blue-600 group-hover:scale-110 transition-transform" />
-
-                  <span>{isEn ? 'Month' : 'Tháng'} {selectedCustomMonth.split('-')[1]} / {selectedCustomMonth.split('-')[0]}</span>
-
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600" />
-
-                </button>
-
-
-
-                {isMonthPickerOpen && (
-
-                  <>
-
-                    <div className="fixed inset-0 z-40" onClick={() => setIsMonthPickerOpen(false)} />
-
-                    <div className="absolute left-0 top-full mt-2 z-50 bg-white rounded-2xl border border-slate-200/90 shadow-2xl p-4 w-[min(310px,calc(100vw-2rem))] animate-in fade-in-0 zoom-in-95 duration-150">
-
-                      {/* Header: Năm with Prev/Next */}
-
-                      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-
-                        <button
-
-                          type="button"
-
-                          onClick={() => setPickerYear(pickerYear - 1)}
-
-                          className="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-all cursor-pointer"
-
-                          title={isEn ? 'Previous year' : 'Năm trước'}
-
-                        >
-
-                          <ChevronLeft className="w-4 h-4" />
-
-                        </button>
-
-
-
-                        <span className="font-extrabold text-xs sm:text-sm text-slate-900">
-
-                          {isEn ? `Year ${pickerYear}` : `Năm ${pickerYear}`}
-
-                        </span>
-
-
-
-                        <button
-
-                          type="button"
-
-                          onClick={() => setPickerYear(pickerYear + 1)}
-
-                          className="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-all cursor-pointer"
-
-                          title={isEn ? 'Next year' : 'Năm sau'}
-
-                        >
-
-                          <ChevronRight className="w-4 h-4" />
-
-                        </button>
-
-                      </div>
-
-
-
-                      {/* 12 Months Grid */}
-
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-3 pb-1">
-
-                        {Array.from({ length: 12 }).map((_, i) => {
-
-                          const m = i + 1;
-
-                          const monthStr = `${pickerYear}-${String(m).padStart(2, '0')}`;
-
-                          const isSelected = selectedCustomMonth === monthStr;
-
-                          return (
-
-                            <button
-
-                              key={m}
-
-                              type="button"
-
-                              onClick={() => {
-
-                                handleCustomMonthChange(monthStr);
-
-                                setIsMonthPickerOpen(false);
-
-                              }}
-
-                              className={`py-2 px-2.5 rounded-xl font-bold text-xs flex items-center justify-center transition-all cursor-pointer ${
-
-                                isSelected
-
-                                  ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30 scale-102'
-
-                                  : 'bg-slate-50 text-slate-700 hover:bg-blue-50 hover:text-blue-600'
-
-                              }`}
-
-                            >
-
-                              {isEn ? `Month ${m}` : `Tháng ${m}`}
-
-                            </button>
-
-                          );
-
-                        })}
-
-                      </div>
-
-
-
-                      {/* Quick action buttons */}
-
-                      <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 text-[11px]">
-
-                        <button
-
-                          type="button"
-
-                          onClick={() => {
-
-                            handleCustomMonthChange(getTodayVN().monthStr);
-
-                            setPickerYear(getTodayVN().year);
-
-                            setIsMonthPickerOpen(false);
-
-                          }}
-
-                          className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold cursor-pointer"
-
-                        >
-
-                          {isEn ? `Month ${getTodayVN().monthIndex + 1}/${getTodayVN().year} (Current)` : `Tháng ${getTodayVN().monthIndex + 1}/${getTodayVN().year} (Hiện tại)`}
-
-                        </button>
-
-                        <button
-
-                          type="button"
-
-                          onClick={() => setIsMonthPickerOpen(false)}
-
-                          className="text-slate-400 hover:text-slate-600 font-semibold px-2 py-1 cursor-pointer"
-
-                        >
-
-                          {isEn ? 'Close' : 'Đóng'}
-
-                        </button>
-
-                      </div>
-
-                    </div>
-
-                  </>
-
-                )}
-
-              </div>
-
+              <VietnameseMonthPicker value={selectedCustomMonth} onChange={handleCustomMonthChange} isEn={isEn} />
             )}
 
           </div>
@@ -2987,28 +2485,24 @@ export function OrdersPage() {
             </div>
 
             {importedDateMode === 'DAY' && (
-              <input
-                type="date"
-                aria-label={isEn ? 'Filter by date' : 'Lọc theo ngày'}
+              <VietnameseDayPicker
                 value={importedDateValue}
-                onChange={(e) => {
-                  setImportedDateValue(e.target.value);
+                onChange={(val) => {
+                  setImportedDateValue(val);
                   setImportedPage(1);
                 }}
-                className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
+                isEn={isEn}
               />
             )}
 
             {importedDateMode === 'MONTH' && (
-              <input
-                type="month"
-                aria-label={isEn ? 'Filter by month' : 'Lọc theo tháng'}
+              <VietnameseMonthPicker
                 value={importedMonthValue}
-                onChange={(e) => {
-                  setImportedMonthValue(e.target.value);
+                onChange={(val) => {
+                  setImportedMonthValue(val);
                   setImportedPage(1);
                 }}
-                className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
+                isEn={isEn}
               />
             )}
 

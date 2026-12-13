@@ -179,7 +179,7 @@ export function PayOSCredentialsForm({ config, isEn, onSaved }) {
         </div>
 
         <CredentialField
-          id="payos-clientId" label="Client ID" isEn={isEn} required={requireAll}
+          id="payos-clientId" label="Client ID" secret isEn={isEn} required={requireAll}
           value={values.clientId} onChange={setField('clientId')} error={errors.clientId}
           placeholder={hasSaved && config.clientIdMasked
             ? (isEn ? `Saved Client ID: ${config.clientIdMasked}` : `Client ID đã lưu: ${config.clientIdMasked}`)
