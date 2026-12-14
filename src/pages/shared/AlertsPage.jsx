@@ -4,8 +4,9 @@ import {
   AlertTriangle, ShieldAlert, ShieldCheck, XCircle,
   RefreshCw, Bot, Search, Filter, X, Check, CheckCircle2, Eye, Clock,
   Package, TrendingDown, Zap, Archive, BarChart3,
-  AlertCircle, Boxes, Loader2, DollarSign,
+  AlertCircle, Boxes, Loader2, DollarSign, Download,
 } from 'lucide-react';
+import { apiExportAlerts, apiExportDecisionReport, triggerCsvBlobDownload } from '../../services/analyticsService';
 import { useAlertsStore } from '../../components/store/alertsStore';
 import { useToast } from '../../components/common/Toast';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -666,6 +667,7 @@ export function AlertsPage() {
   const { draft: searchDraft, query: search, setDraft: setSearchDraft, apply: applySearch, clear: clearSearch } = useEnterSearch();
   const [modalAlert, setModalAlert] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [exportingType, setExportingType] = useState(null);
 
   useEffect(() => {
     fetchAlerts();
@@ -785,6 +787,33 @@ export function AlertsPage() {
       }
     });
   }, [navigate, isEn]);
+
+  const handleExportCsv = useCallback(async (kind) => {
+    setExportingType(kind);
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      if (kind === 'decision') {
+        const blob = await apiExportDecisionReport();
+        triggerCsvBlobDownload(blob, `StockPilot_BaoCaoQuyetDinh_${today}.csv`);
+      } else {
+        const blob = await apiExportAlerts();
+        triggerCsvBlobDownload(blob, `StockPilot_CanhBao_${today}.csv`);
+      }
+      toast({
+        title: isEn ? 'Export Successful' : 'Xuất CSV thành công',
+        description: isEn ? 'Downloaded report file.' : 'Đã tải xuống tệp báo cáo CSV.',
+        type: 'success',
+      });
+    } catch {
+      toast({
+        title: isEn ? 'Export Failed' : 'Xuất CSV thất bại',
+        description: isEn ? 'Please try again later.' : 'Không thể tải báo cáo lúc này.',
+        type: 'error',
+      });
+    } finally {
+      setExportingType(null);
+    }
+  }, [isEn, toast]);
 
   const clearFilters = () => { setSelType('ALL'); setSelSev('ALL'); clearSearch(); };
 
@@ -943,18 +972,48 @@ export function AlertsPage() {
               : 'Phát hiện sớm nguy cơ hết hàng, thừa hàng, ứ đọng và biến động bất thường từ hệ thống phân tích thông minh.'}
           </p>
         </div>
-        <button
-          onClick={handleRefresh}
-          disabled={refreshing || isLoading || isRecalculating}
-          className="alerts-btn-refresh"
-        >
-          {refreshing || isLoading || isRecalculating ? (
-            <Loader2 className="w-[15px] h-[15px] animate-spin" aria-hidden="true" />
-          ) : (
-            <RefreshCw className="w-[15px] h-[15px]" aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-2 relative z-[1]">
+          <button
+            type="button"
+            onClick={() => handleExportCsv('alerts')}
+            disabled={exportingType !== null}
+            className="alerts-btn-refresh"
+          >
+            {exportingType === 'alerts' ? (
+              <Loader2 className="w-[15px] h-[15px] animate-spin" aria-hidden="true" />
+            ) : (
+              <Download className="w-[15px] h-[15px]" aria-hidden="true" />
+            )}
+            <span>{isEn ? 'Alerts CSV' : 'Xuất cảnh báo'}</span>
+          </button>
+          {canAnalyze && (
+            <button
+              type="button"
+              onClick={() => handleExportCsv('decision')}
+              disabled={exportingType !== null}
+              className="alerts-btn-refresh"
+            >
+              {exportingType === 'decision' ? (
+                <Loader2 className="w-[15px] h-[15px] animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="w-[15px] h-[15px]" aria-hidden="true" />
+              )}
+              <span>{isEn ? 'Decision CSV' : 'Báo cáo rủi ro'}</span>
+            </button>
           )}
-          <span>{isRecalculating ? (isEn ? 'Analyzing...' : 'Đang phân tích...') : canAnalyze ? (isEn ? 'Sync Data' : 'Đồng bộ dữ liệu') : (isEn ? 'Refresh' : 'Tải lại')}</span>
-        </button>
+          <button
+            onClick={handleRefresh}
+            disabled={refreshing || isLoading || isRecalculating}
+            className="alerts-btn-refresh"
+          >
+            {refreshing || isLoading || isRecalculating ? (
+              <Loader2 className="w-[15px] h-[15px] animate-spin" aria-hidden="true" />
+            ) : (
+              <RefreshCw className="w-[15px] h-[15px]" aria-hidden="true" />
+            )}
+            <span>{isRecalculating ? (isEn ? 'Analyzing...' : 'Đang phân tích...') : canAnalyze ? (isEn ? 'Sync Data' : 'Đồng bộ dữ liệu') : (isEn ? 'Refresh' : 'Tải lại')}</span>
+          </button>
+        </div>
       </div>
 
       {/* KPI CARDS */}

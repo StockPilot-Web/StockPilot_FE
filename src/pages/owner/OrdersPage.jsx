@@ -17,7 +17,7 @@ import {
 
   Users, MapPin, AlertTriangle,
 
-  Copy, TrendingUp, ChevronLeft, ChevronRight, Calendar, FileSpreadsheet
+  Copy, TrendingUp, ChevronLeft, ChevronRight, Calendar, FileSpreadsheet, Download
 
 } from 'lucide-react';
 
@@ -25,7 +25,7 @@ import { useOrderStore } from '../../components/store/orderStore';
 
 import { apiCreateReturn } from '../../services/inventoryService';
 
-import { apiGetHistoricalSales } from '../../services/analyticsService';
+import { apiGetHistoricalSales, apiExportSales, apiExportReturns, triggerCsvBlobDownload } from '../../services/analyticsService';
 import { apiGetOrders } from '../../services/orderService';
 
 import { useProductStore } from '../../components/store/productStore';
@@ -1620,8 +1620,43 @@ export function OrdersPage() {
 
         </div>
 
-        <div className="relative z-[1] flex items-center gap-2.5 shrink-0">
-
+        <div className="relative z-[1] flex flex-wrap items-center gap-2 shrink-0">
+          {!staffMode && (
+            <>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const blob = await apiExportSales();
+                    triggerCsvBlobDownload(blob, `StockPilot_ChiTietBanHang_${new Date().toISOString().slice(0, 10)}.csv`);
+                    toast({ title: isEn ? 'Exported Sales CSV' : 'Đã xuất CSV bán hàng', type: 'success' });
+                  } catch {
+                    toast({ title: isEn ? 'Export failed' : 'Xuất CSV thất bại', type: 'error' });
+                  }
+                }}
+                className="flex items-center gap-1.5 px-3 py-[9px] bg-white/92 border border-white/95 rounded-xl text-sky-700 text-[12px] font-bold shadow-[0_2px_6px_rgba(0,0,0,0.05)] hover:bg-white transition-all cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {isEn ? 'Sales CSV' : 'Xuất bán hàng'}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const blob = await apiExportReturns();
+                    triggerCsvBlobDownload(blob, `StockPilot_TraHang_${new Date().toISOString().slice(0, 10)}.csv`);
+                    toast({ title: isEn ? 'Exported Returns CSV' : 'Đã xuất CSV trả hàng', type: 'success' });
+                  } catch {
+                    toast({ title: isEn ? 'Export failed' : 'Xuất CSV thất bại', type: 'error' });
+                  }
+                }}
+                className="flex items-center gap-1.5 px-3 py-[9px] bg-white/92 border border-white/95 rounded-xl text-sky-700 text-[12px] font-bold shadow-[0_2px_6px_rgba(0,0,0,0.05)] hover:bg-white transition-all cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {isEn ? 'Returns CSV' : 'Xuất trả hàng'}
+              </button>
+            </>
+          )}
           <button
 
             onClick={handleRefresh}

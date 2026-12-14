@@ -77,7 +77,7 @@ export async function apiGetUsers({ page = 1, limit = 50 } = {}) {
   return data.data || data;
 }
 
-// GET /export/products, /export/orders — xuất file
+// GET /export/* — xuất file CSV
 export async function apiExportProducts() {
   const response = await apiClient.get('/export/products', { responseType: 'blob' });
   return response.data;
@@ -91,6 +91,43 @@ export async function apiExportOrders() {
 export async function apiExportInventory() {
   const response = await apiClient.get('/export/inventory', { responseType: 'blob' });
   return response.data;
+}
+
+export async function apiExportSales() {
+  const response = await apiClient.get('/export/sales', { responseType: 'blob' });
+  return response.data;
+}
+
+export async function apiExportReturns() {
+  const response = await apiClient.get('/export/returns', { responseType: 'blob' });
+  return response.data;
+}
+
+export async function apiExportDecisionReport() {
+  const response = await apiClient.get('/export/decision-report', { responseType: 'blob' });
+  return response.data;
+}
+
+export async function apiExportAlerts() {
+  const response = await apiClient.get('/export/alerts', { responseType: 'blob' });
+  return response.data;
+}
+
+export async function apiExportPricingRecommendations() {
+  const response = await apiClient.get('/export/recommendations', { responseType: 'blob' });
+  return response.data;
+}
+
+export function triggerCsvBlobDownload(blobData, filename) {
+  const blob = blobData instanceof Blob ? blobData : new Blob([blobData], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // GET /store-payment-config/payos

@@ -5,7 +5,7 @@ import {
   ShoppingBag, DollarSign, Eye, EyeOff, FileSpreadsheet,
   Trophy, Filter, ChevronLeft, ChevronRight, Check, Shield, Calendar
 } from 'lucide-react';
-import { apiGetStaffList, apiCreateStaff, apiUpdateStaff, apiDeleteStaff } from '../../services/staffService';
+import { apiGetStaffOverview, apiCreateStaff, apiUpdateStaff, apiDeleteStaff } from '../../services/staffService';
 import { useAuthStore } from '../../components/store/authStore';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useToast } from '../../components/common/Toast';
@@ -40,11 +40,17 @@ export function StaffPage() {
   // the effect can read the cache, which is the visible flicker on tab navigation.
   const [staffListState, setStaffList] = useState(() => {
     const cachedStaff = queryClient.getQueryData(queryKeys.staff.list());
-    return Array.isArray(cachedStaff) ? cachedStaff : [];
+    if (Array.isArray(cachedStaff)) return cachedStaff;
+    return Array.isArray(cachedStaff?.items) ? cachedStaff.items : [];
   });
-  const [loadingState, setLoading] = useState(() => (
-    !Array.isArray(queryClient.getQueryData(queryKeys.staff.list()))
-  ));
+  const [storeSummary, setStoreSummary] = useState(() => {
+    const cachedStaff = queryClient.getQueryData(queryKeys.staff.list());
+    return cachedStaff?.summary || null;
+  });
+  const [loadingState, setLoading] = useState(() => {
+    const cachedStaff = queryClient.getQueryData(queryKeys.staff.list());
+    return !Array.isArray(cachedStaff) && !Array.isArray(cachedStaff?.items);
+  });
   const [fetchError, setFetchError] = useState(null);
   const { draft: searchDraft, query: searchQuery, setDraft: setSearchDraft, apply: applySearch, clear: clearSearch } = useEnterSearch();
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'locked'
@@ -106,6 +112,10 @@ export function StaffPage() {
     if (Array.isArray(cachedStaff)) {
       setStaffList(cachedStaff);
       setLoading(false);
+    } else if (Array.isArray(cachedStaff?.items)) {
+      setStaffList(cachedStaff.items);
+      setStoreSummary(cachedStaff.summary || null);
+      setLoading(false);
     } else {
       setLoading(true);
     }
@@ -113,13 +123,16 @@ export function StaffPage() {
     try {
       const data = await queryClient.fetchQuery({
         queryKey,
-        queryFn: apiGetStaffList,
+        queryFn: () => apiGetStaffOverview({ page: 1, limit: 200 }),
         staleTime: force ? 0 : QUERY_STALE_TIME,
       });
       if (!isCurrentRequest()) return;
-      const list = Array.isArray(data) ? [...data].sort((a, b) => (a.id || 0) - (b.id || 0)) : [];
-      queryClient.setQueryData(queryKey, list);
+      const rawItems = Array.isArray(data) ? data : (data?.items || []);
+      const list = [...rawItems].sort((a, b) => (a.id || 0) - (b.id || 0));
+      const summary = Array.isArray(data) ? null : (data?.summary || null);
+      queryClient.setQueryData(queryKey, { items: list, summary });
       setStaffList(list);
+      setStoreSummary(summary);
 
       setSelectedStaff((prev) => {
         if (list.length === 0) return null;
@@ -433,14 +446,16 @@ export function StaffPage() {
     return filteredStaff.slice(start, start + pageSize);
   }, [filteredStaff, currentPage, pageSize]);
 
-  // KPI Calculations
-  const totalStaff = staffList.length;
-  const ownerCount = staffList.filter((s) => s.role === 'SHOP_OWNER').length;
+  // KPI Calculations (ưu tiên tổng hợp toàn cửa hàng từ Backend)
+  const totalStaff = storeSummary?.totalStaff ?? staffList.length;
+  const ownerCount = storeSummary?.ownerCount ?? staffList.filter((s) => s.role === 'SHOP_OWNER').length;
   const memberCount = Math.max(0, totalStaff - ownerCount);
-  const activeStaff = staffList.filter((s) => s.isActive).length;
+  const activeStaff = storeSummary?.activeStaff ?? staffList.filter((s) => s.isActive).length;
   const lockedStaff = totalStaff - activeStaff;
-  const totalCompletedOrders = staffList.reduce((acc, s) => acc + (s.completedOrdersCount || 0), 0);
-  const totalAmountPaidAll = staffList.reduce((acc, s) => acc + (s.totalAmountPaid || 0), 0);
+  const totalCompletedOrders =
+    storeSummary?.totalCompletedOrders ?? staffList.reduce((acc, s) => acc + (s.completedOrdersCount || 0), 0);
+  const totalAmountPaidAll =
+    storeSummary?.totalAmountPaidAll ?? staffList.reduce((acc, s) => acc + (s.totalAmountPaid || 0), 0);
   const avgOrderVal = totalCompletedOrders > 0 ? Math.round(totalAmountPaidAll / totalCompletedOrders) : 0;
 
   const getAvatarGradient = (idOrIdx) => {
@@ -980,9 +995,9 @@ export function StaffPage() {
 
         {/* RIGHT COLUMN: INSPECTOR & FORM PANEL */}
         {isPanelOpen && (
-          <div className="w-full lg:w-[340px] xl:w-[360px] shrink-0 bg-white rounded-2xl border border-slate-200/85 shadow-2xs overflow-hidden self-start sticky top-4 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto mb-24">
+          <div className="w-full lg:w-[340px] xl:w-[360px] shrink-0 bg-white rounded-2xl border border-slate-200/85 shadow-2xs overflow-hidden self-start sticky top-4 lg:max-h-[calc(100vh-11.5rem)] lg:overflow-y-auto mb-24">
             {/* Panel Header */}
-            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 sticky top-0 z-10">
+            <div className="px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between bg-slate-50 sticky top-0 z-10">
               <h3 className="text-[15px] font-bold text-slate-900">
                 {panelMode === 'add'
                   ? (isEn ? 'Add New Staff' : 'Thêm nhân viên mới')

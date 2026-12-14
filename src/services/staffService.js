@@ -9,6 +9,17 @@ export async function apiGetStaffList({ page = 1, limit = 50 } = {}) {
 }
 
 /**
+ * Lấy danh sách nhân viên kèm KPI tổng hợp toàn cửa hàng
+ */
+export async function apiGetStaffOverview({ page = 1, limit = 50 } = {}) {
+  const { data } = await apiClient.get('/users', { params: { page, limit } });
+  return {
+    items: data.items || data.data || [],
+    summary: data.summary || null,
+  };
+}
+
+/**
  * Thêm nhân viên mới
  */
 export async function apiCreateStaff(payload) {

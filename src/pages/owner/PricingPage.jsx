@@ -3,8 +3,9 @@ import {
   Tag, TrendingUp, TrendingDown, Check, X,
   Edit3, RefreshCw, AlertCircle, ShieldAlert,
   DollarSign, Eye, History,
-  Search, CheckCircle2
+  Search, CheckCircle2, Download
 } from 'lucide-react';
+import { apiExportPricingRecommendations, triggerCsvBlobDownload } from '../../services/analyticsService';
 import { usePricingStore } from '../../components/store/pricingStore';
 import { useToast } from '../../components/common/Toast';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -477,7 +478,7 @@ export function PricingPage() {
       `}</style>
 
       {/* Header */}
-      <div className="pricing-hero-header page-hero">
+      <div className="pricing-hero-header page-hero flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="pricing-hero-left">
           <h1 className="pricing-hero-title">
             {isEn ? 'Smart AI Pricing Suggestions' : 'Gợi ý giá bán thông minh'}
@@ -488,6 +489,30 @@ export function PricingPage() {
               : 'Thuật toán phân tích đề xuất mức giá tối ưu dựa trên tốc độ bán, tồn kho, biên lợi nhuận mục tiêu và biến động thị trường.'}
           </p>
         </div>
+        <button
+          type="button"
+          onClick={async () => {
+            try {
+              const blob = await apiExportPricingRecommendations();
+              triggerCsvBlobDownload(blob, `StockPilot_DeXuatGia_${new Date().toISOString().slice(0, 10)}.csv`);
+              toast({
+                title: isEn ? 'Export Successful' : 'Xuất CSV thành công',
+                description: isEn ? 'Pricing recommendations exported.' : 'Đã tải xuống danh sách đề xuất giá bán.',
+                type: 'success',
+              });
+            } catch {
+              toast({
+                title: isEn ? 'Export Failed' : 'Xuất CSV thất bại',
+                description: isEn ? 'Please try again later.' : 'Không thể xuất file lúc này.',
+                type: 'error',
+              });
+            }
+          }}
+          className="relative z-[1] inline-flex items-center gap-1.5 px-3.5 py-2 bg-white/90 hover:bg-white text-sky-700 border border-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer shrink-0"
+        >
+          <Download className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>{isEn ? 'Export CSV' : 'Xuất CSV'}</span>
+        </button>
       </div>
 
       {/* KPI Cards */}
