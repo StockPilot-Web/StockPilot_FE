@@ -10,7 +10,7 @@ import { uploadImageToCloudinary } from "../services/uploadService";
 import { BarcodeImageDecoder } from "./BarcodeImageDecoder";
 import { useTranslation } from "../i18n/useTranslation";
 import { MAX_PRODUCT_PRICE } from "../utils/priceValidation";
-import { VietnameseDayPicker } from "./common/VietnameseDatePickers";
+import { VietnameseDayPicker, getTodayVN } from "./common/VietnameseDatePickers";
 
 const initialForm = {
   name: "",
@@ -318,6 +318,10 @@ export function AddProduct({ onBack }) {
       errs.expiryDate = isEn
         ? "Please select an expiration date (or turn off expiration toggle)"
         : "Vui lòng chọn ngày hết hạn (hoặc tắt công tắc hạn sử dụng)";
+    } else if (form.hasExpiry && form.expiryDate && form.expiryDate < getTodayVN().dateStr) {
+      errs.expiryDate = isEn
+        ? "Expiration date cannot be earlier than today"
+        : "Không được chọn ngày hết hạn trước ngày hôm nay";
     }
     return errs;
   };
@@ -945,6 +949,7 @@ export function AddProduct({ onBack }) {
                       onChange={(val) => handleChange("expiryDate", val)}
                       isEn={isEn}
                       mode="expiry"
+                      minDate={getTodayVN().dateStr}
                       fullWidth
                       hasError={Boolean(errors.expiryDate)}
                       popoverPosition="top"

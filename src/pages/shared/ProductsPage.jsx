@@ -20,7 +20,7 @@ import { formatVND as sharedFormatVND } from '../../utils/formatters';
 import { ErrorState } from '../../components/common/StandardUI';
 import { MAX_PRODUCT_PRICE } from '../../utils/priceValidation';
 import { resolveProductImage, handleProductImageError } from '../../utils/productImage';
-import { VietnameseDayPicker } from '../../components/common/VietnameseDatePickers';
+import { VietnameseDayPicker, getTodayVN } from '../../components/common/VietnameseDatePickers';
 
 function safeNum(val) {
   if (val === null || val === undefined) return 0;
@@ -1269,6 +1269,21 @@ export function ProductsPage() {
         message: isEn
           ? "Please select an expiration date or untick 'Has expiry' before saving."
           : "Vui lòng chọn ngày hết hạn hoặc bỏ tích 'Có HSD' trước khi lưu.",
+      });
+      return;
+    }
+    if (
+      editForm.hasExpiry &&
+      editForm.expiryDate &&
+      editForm.expiryDate < getTodayVN().dateStr &&
+      editForm.expiryDate !== (editingProduct.expiryDate || "")
+    ) {
+      toast({
+        type: "warning",
+        title: isEn ? "Invalid expiration date" : "Ngày hết hạn không hợp lệ",
+        message: isEn
+          ? "Expiration date cannot be earlier than today."
+          : "Không được chọn ngày hết hạn trước ngày hôm nay.",
       });
       return;
     }
@@ -2570,6 +2585,7 @@ export function ProductsPage() {
                     onChange={(val) => setEditForm({ ...editForm, hasExpiry: Boolean(val) || editForm.hasExpiry, expiryDate: val })}
                     isEn={isEn}
                     mode="expiry"
+                    minDate={getTodayVN().dateStr}
                     fullWidth
                     popoverPosition="top"
                     placeholder={isEn ? "Select expiration date..." : "Chọn ngày hết hạn..."}

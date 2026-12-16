@@ -36,8 +36,10 @@ export function VietnameseDayPicker({
   placeholder,
   mode = 'default',
   popoverPosition = 'bottom',
+  minDate,
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [pastDateNotice, setPastDateNotice] = useState(false);
   const [pickerYear, setPickerYear] = useState(() => getTodayVN().year);
   const [pickerMonthIndex, setPickerMonthIndex] = useState(() => getTodayVN().monthIndex);
 
@@ -51,6 +53,7 @@ export function VietnameseDayPicker({
 
   const handleToggle = () => {
     if (disabled) return;
+    setPastDateNotice(false);
     const seedDate = selectedDate || todayVN.dateStr;
     const [y, m] = seedDate.split('-').map(Number);
     if (y && m) {
@@ -157,18 +160,32 @@ export function VietnameseDayPicker({
                 const d = i + 1;
                 const dateStr = `${pickerYear}-${String(pickerMonthIndex + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
                 const isSelected = selectedDate === dateStr;
+                const isBeforeMin = Boolean(minDate && dateStr < minDate);
                 return (
                   <button
                     key={d}
                     type="button"
+                    aria-disabled={isBeforeMin}
+                    title={
+                      isBeforeMin
+                        ? (isEn ? 'Cannot select a date before today' : 'Không được chọn ngày trước hôm nay')
+                        : undefined
+                    }
                     onClick={() => {
+                      if (isBeforeMin) {
+                        setPastDateNotice(true);
+                        return;
+                      }
+                      setPastDateNotice(false);
                       onChange(dateStr);
                       setIsOpen(false);
                     }}
-                    className={`w-8 h-8 rounded-lg font-bold flex items-center justify-center transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30 scale-105'
-                        : 'text-slate-700 hover:bg-blue-50 hover:text-blue-600'
+                    className={`w-8 h-8 rounded-lg font-bold flex items-center justify-center transition-all ${
+                      isBeforeMin
+                        ? 'text-slate-300 bg-slate-50/60 cursor-not-allowed'
+                        : isSelected
+                        ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30 scale-105 cursor-pointer'
+                        : 'text-slate-700 hover:bg-blue-50 hover:text-blue-600 cursor-pointer'
                     }`}
                   >
                     {d}
@@ -176,6 +193,14 @@ export function VietnameseDayPicker({
                 );
               })}
             </div>
+
+            {pastDateNotice && (
+              <div className="mt-2 px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-[11px] font-semibold">
+                {isEn
+                  ? 'Expiration date cannot be before today.'
+                  : 'Không được chọn ngày hạn trước ngày hôm nay.'}
+              </div>
+            )}
 
             <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 text-[11px]">
               <div className="flex items-center gap-1.5">
