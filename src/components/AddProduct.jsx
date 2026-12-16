@@ -191,7 +191,7 @@ export function AddProduct({ onBack }) {
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [confirmBelowCost, setConfirmBelowCost] = useState(false);
-  const [, setCreatedProduct] = useState(null);
+  const [createdProduct, setCreatedProduct] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const [showBarcodeDecoder, setShowBarcodeDecoder] = useState(false);
@@ -389,6 +389,7 @@ export function AddProduct({ onBack }) {
     setUploadedUrl(null);
     setUploadError(null);
     setSubmitted(false);
+    setCreatedProduct(null);
     setConfirmBelowCost(false);
     setErrors({});
   };
