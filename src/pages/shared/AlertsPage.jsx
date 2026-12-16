@@ -670,7 +670,7 @@ export function AlertsPage() {
   const [exportingType, setExportingType] = useState(null);
 
   useEffect(() => {
-    fetchAlerts();
+    fetchAlerts({ force: true });
 
     const intervalId = setInterval(() => {
       if (document.visibilityState === 'visible') {

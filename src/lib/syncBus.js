@@ -66,7 +66,44 @@ function getQueryPrefixesForDomain(domain) {
   }
 }
 
-function applyDomainInvalidation(domains) {
+const ENGINE_DERIVED_DOMAINS = new Set(['alerts', 'pricing', 'analytics', 'tax']);
+const SETTLED_SYNC_DELAYS_MS = [900, 2100];
+let settledSyncTimers = [];
+
+function clearSettledSyncTimers() {
+  for (const timerId of settledSyncTimers) {
+    clearTimeout(timerId);
+  }
+  settledSyncTimers = [];
+}
+
+function scheduleSettledRecomputeSync(domains) {
+  if (typeof window === 'undefined') return;
+  const derived = domains.filter((d) => ENGINE_DERIVED_DOMAINS.has(d));
+  if (derived.length === 0) return;
+
+  const currentUser = useAuthStore.getState().user;
+  const storeId = currentUser?.storeId ?? null;
+  const userId = currentUser?.id ?? null;
+  if (storeId == null) return;
+
+  clearSettledSyncTimers();
+  for (const delayMs of SETTLED_SYNC_DELAYS_MS) {
+    const timerId = setTimeout(() => {
+      const latestUser = useAuthStore.getState().user;
+      if (
+        (latestUser?.storeId ?? null) !== storeId ||
+        (userId != null && (latestUser?.id ?? null) !== userId)
+      ) {
+        return;
+      }
+      applyDomainInvalidation(derived, { settledPass: true });
+    }, delayMs);
+    settledSyncTimers.push(timerId);
+  }
+}
+
+function applyDomainInvalidation(domains, options = {}) {
   const normalized = normalizeDomains(domains);
   if (normalized.length === 0) return;
 
@@ -98,6 +135,10 @@ function applyDomainInvalidation(domains) {
   if (domainSet.has('pricing') && canRunDecisionEngine(role)) {
     usePricingStore.setState({ lastFetchedAt: 0 });
     usePricingStore.getState().fetchRecommendations({ silent: true, force: true }).catch(() => {});
+  }
+
+  if (!options.settledPass) {
+    scheduleSettledRecomputeSync(normalized);
   }
 
   if (typeof window !== 'undefined') {

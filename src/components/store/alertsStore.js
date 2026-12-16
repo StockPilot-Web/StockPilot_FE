@@ -107,7 +107,7 @@ export const useAlertsStore = create((set, get) => ({
         queryFn: () => fetchAlertsSnapshot(apiParams),
         staleTime: force ? 0 : QUERY_STALE_TIME,
       });
-      if (seq !== alertsFetchSeq) return;
+      if (seq !== alertsFetchSeq || syncAlertsSession() !== sessionKey) return;
 
       const items = snapshot.alerts;
       const stats = snapshot.stats || get().stats;
@@ -139,7 +139,7 @@ export const useAlertsStore = create((set, get) => ({
           .catch(() => {});
       }
     } catch (err) {
-      if (seq !== alertsFetchSeq) return;
+      if (seq !== alertsFetchSeq || syncAlertsSession() !== sessionKey) return;
       set({ error: err?.response?.data?.error?.message || err?.message || 'Lỗi tải cảnh báo', isLoading: false });
     }
   },

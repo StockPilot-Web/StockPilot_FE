@@ -102,7 +102,7 @@ export const useOrderStore = create((set, get) => ({
     set((state) => ({
       orders: state.orders.map((o) => (o.id === id ? { ...o, ...updated } : o)),
     }));
-    emitDomainChange(['orders'], scope);
+    emitDomainChange(['orders', 'inventory', 'products', 'alerts', 'pricing', 'dashboard'], scope);
     return updated;
   },
 
