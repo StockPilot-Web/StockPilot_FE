@@ -96,6 +96,7 @@ export async function apiCreateProduct(payload) {
       code,
       description: payload.description || undefined,
       imageUrl: payload.imageUrl || undefined,
+      expiryDate: payload.hasExpiry === false ? null : (payload.expiryDate || undefined),
       categoryId: catId,
       categoryCode: catId ? undefined : normalizedCode,
       categoryName: catId ? undefined : expectedCategoryName,

@@ -23,6 +23,7 @@ const TYPE_META = {
   OVERSTOCK:      { labelVi: 'Thừa hàng',        labelEn: 'Overstock',      icon: Boxes,        bg:'#eff6ff', border:'#bfdbfe', text:'#2563eb' },
   SLOW_MOVING:    { labelVi: 'Bán chậm',         labelEn: 'Slow-Moving',    icon: Archive,      bg:'#eff6ff', border:'#bfdbfe', text:'#2563eb' },
   DEAD_STOCK:     { labelVi: 'Hàng ứ đọng',      labelEn: 'Dead Stock',     icon: Package,      bg:'#f9fafb', border:'#e5e7eb', text:'#4b5563' },
+  EXPIRY:         { labelVi: 'Hạn sử dụng',      labelEn: 'Expiry Alert',   icon: Clock,        bg:'#fff1f2', border:'#fecdd3', text:'#e11d48' },
   UNUSUAL_DEMAND: { labelVi: 'Nhu cầu đột biến', labelEn: 'Unusual Demand', icon: Zap,          bg:'#fffbeb', border:'#fde68a', text:'#d97706' },
   PRICE_ANOMALY:   { labelVi: 'Giá bán bất thường', labelEn: 'Price Anomaly', icon: DollarSign, bg:'#fdf2f8', border:'#fbcfe8', text:'#be185d' },
 };
@@ -75,10 +76,16 @@ const REASON_KEY_LABELS = {
   unitsBeyondTargetCover: { vi: 'Dư so với mục tiêu', en: 'Units Beyond Target' },
   trendRatio: { vi: 'Tỷ lệ xu hướng (7/30 ngày)', en: 'Trend Ratio (7d/30d)' },
   reviewOnly: { vi: 'Chỉ xem xét', en: 'Review Only' },
+  expiryDate: { vi: 'Ngày hết hạn', en: 'Expiration Date' },
+  daysToExpiry: { vi: 'Thời hạn còn lại', en: 'Remaining Shelf Life' },
 };
 
 // Trường nội bộ của quy trình xử lý (ai tiếp nhận/đóng, lúc nào): đã hiện ở dòng thời gian, không phải chỉ số.
-const HIDDEN_REASON_KEYS = new Set(['lifecycle', 'auto', 'engineVersion']);
+const HIDDEN_REASON_KEYS = new Set(['lifecycle', 'auto', 'engineVersion', 'alertSubType', 'expiryStage']);
+
+function getEffectiveAlertType(alert) {
+  return alert?.reasonJson?.alertSubType === 'EXPIRY' ? 'EXPIRY' : alert?.type;
+}
 
 /** Gom chỉ số từ reasonJson: mở các object lồng (vd. `overstock`) thành từng ô, bỏ trường nội bộ và giá trị trống. */
 function reasonMetrics(reason) {
@@ -168,6 +175,16 @@ function cleanAlertText(str, isEn) {
       .replace(/^(?:Sản phẩm\s+)?(\S+)\s+không có giao dịch bán hàng trong\s+(\d+)\s+ngày qua[.\s]*Cần xem xét giảm giá xả hàng\.?/i, 'Product $1 has had no sales transactions in the past $2 days. Consider discount clearance.')
       .replace(/^(?:Sản phẩm\s+)?(\S+)\s+hoàn toàn không có giao dịch trong\s+(\d+)\s+ngày\.?/i, 'Product $1 has had zero transactions for $2 days.')
 
+      // Expiry descriptions
+      .replace(/^Sắp hết hạn\s*\((\d+)\s*ngày\):\s*/i, 'Expiring Soon ($1 days): ')
+      .replace(/^Cận hạn khẩn cấp\s*\((\d+)\s*ngày\):\s*/i, 'Critical Expiry ($1 days): ')
+      .replace(/^Hết hạn sử dụng hôm nay:\s*/i, 'Expires Today: ')
+      .replace(/^Đã quá hạn sử dụng:\s*/i, 'Expired Product: ')
+      .replace(/^Sản phẩm\s+(\S+)\s+còn\s+(\d+)\s+ngày nữa đến hạn sử dụng\s*\(([^)]+)\),\s*tồn khả dụng\s+(\d+)\s+đơn vị\.\s*Cần theo dõi và ưu tiên đẩy bán\.?/i, 'Product $1 has $2 days left until expiration ($3), with $4 available units. Prioritize selling soon.')
+      .replace(/^Sản phẩm\s+(\S+)\s+chỉ còn\s+(\d+)\s+ngày nữa là hết hạn sử dụng\s*\(([^)]+)\),\s*tồn khả dụng\s+(\d+)\s+đơn vị\.\s*Cần xả hàng hoặc xử lý ngay\.?/i, 'Product $1 has only $2 days left until expiration ($3), with $4 available units. Urgent clearance or action required.')
+      .replace(/^Sản phẩm\s+(\S+)\s+hết hạn sử dụng ngay hôm nay\s*\(([^)]+)\),\s*còn tồn\s+(\d+)\s+đơn vị trong kho\.\s*Cần kiểm tra và xử lý khẩn cấp\.?/i, 'Product $1 expires today ($2), with $3 units remaining in stock. Urgent inspection and disposal required.')
+      .replace(/^Sản phẩm\s+(\S+)\s+\(HSD:\s*([^)]+)\)\s+đã quá hạn\s+(\d+)\s+ngày,\s*còn tồn\s+(\d+)\s+đơn vị trong kho\.\s*Cần thu hồi và xuất hủy ngay\.?/i, 'Product $1 (Exp: $2) is $3 days past expiration, with $4 units in stock. Recall and dispose immediately.')
+
       // Standalone Z-Score replace
       .replace(/\(Độ lệch chuẩn Z:\s*([^)]+)\)/gi, '(Z-Score std dev: $1)')
       .replace(/\(Z-Score:\s*([^)]+)\)/gi, '(Z-Score std dev: $1)');
@@ -194,6 +211,15 @@ function formatMetricVal(v, isEn, key) {
   if (v === 'HIGH') return isEn ? 'High' : 'Cao';
   if (key === 'confidenceScore') return `${Number(v).toFixed(0)}%`;
   if (key === 'calculatedAt') return fmtDate(v, isEn);
+  if (key === 'expiryDate' && typeof v === 'string') {
+    const parts = v.split('-');
+    return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : v;
+  }
+  if (key === 'daysToExpiry' && typeof v === 'number') {
+    if (v < 0) return isEn ? `Expired ${Math.abs(v)} day(s) ago` : `Đã quá hạn ${Math.abs(v)} ngày`;
+    if (v === 0) return isEn ? 'Expires today' : 'Hết hạn hôm nay';
+    return isEn ? `${v} day(s) left` : `Còn ${v} ngày`;
+  }
   if (typeof v === 'number') {
     if (Number.isNaN(v)) return '—';
     return Number.isInteger(v) ? formatNumber(v) : Number(v.toFixed(2));
@@ -301,7 +327,8 @@ function KpiCard({ icon: Icon, label, value, sub, bg, text, border, pulse }) {
 
 /* ═══ ALERT CARD ═════════════════════════════════════════════════ */
 function AlertCard({ alert, onView, isEn }) {
-  const meta = getMeta(alert.type, isEn);
+  const effectiveType = getEffectiveAlertType(alert);
+  const meta = getMeta(effectiveType, isEn);
   const sevCfg = getSev(alert.severity, isEn);
   const Icon = meta.icon;
   const rs = Number(alert.riskScore || 0);
@@ -413,7 +440,8 @@ function AlertCard({ alert, onView, isEn }) {
 /* ═══ DETAIL MODAL ═══════════════════════════════════════════════ */
 function AlertDetailModal({ alert, onClose, onAcknowledge, onResolve, onAskAI, isEn }) {
   if (!alert) return null;
-  const meta = getMeta(alert.type, isEn);
+  const effectiveType = getEffectiveAlertType(alert);
+  const meta = getMeta(effectiveType, isEn);
   const sevCfg = getSev(alert.severity, isEn);
   const Icon = meta.icon;
   const rs = Number(alert.riskScore || 0);
@@ -708,7 +736,8 @@ export function AlertsPage() {
       if (activeTab === 'OPEN' && st !== 'OPEN') return false;
       if (activeTab === 'ACKNOWLEDGED' && st !== 'ACKNOWLEDGED') return false;
       if (activeTab === 'RESOLVED' && st !== 'RESOLVED') return false;
-      if (selType !== 'ALL' && a.type !== selType) return false;
+      const effectiveType = getEffectiveAlertType(a);
+      if (selType !== 'ALL' && effectiveType !== selType) return false;
       if (selSev !== 'ALL' && (a.severity || '').toUpperCase() !== selSev) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
@@ -824,6 +853,7 @@ export function AlertsPage() {
     { key: 'OVERSTOCK', label: isEn ? 'Overstock' : 'Thừa hàng' },
     { key: 'SLOW_MOVING', label: isEn ? 'Slow-Moving' : 'Bán chậm' },
     { key: 'DEAD_STOCK', label: isEn ? 'Dead Stock' : 'Ứ đọng' },
+    { key: 'EXPIRY', label: isEn ? 'Expiry' : 'Hạn sử dụng' },
     { key: 'UNUSUAL_DEMAND', label: isEn ? 'Unusual' : 'Đột biến' },
     ...(canSeeCost ? [{ key: 'PRICE_ANOMALY', label: isEn ? 'Price anomaly' : 'Giá bất thường' }] : []),
   ];

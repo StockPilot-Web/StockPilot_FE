@@ -133,6 +133,8 @@ export function normalizeProduct(p) {
     price: sale,
     sellingPrice: sale,
     imageUrl: p.imageUrl || '',
+    expiryDate: p.expiryDate || null,
+    hasExpiry: Boolean(p.expiryDate),
     unit: p.unit || 'Cái',
     status: (p.isActive ?? true) ? 'active' : 'inactive',
     alertThreshold: si.minStockLevel ?? p.alertThreshold ?? 10,

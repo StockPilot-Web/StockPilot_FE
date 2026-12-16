@@ -218,7 +218,13 @@ export function AddProduct({ onBack }) {
 
   const handleChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
-    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: null }));
+    if (errors[field] || (field === "hasExpiry" && !value && errors.expiryDate)) {
+      setErrors((prev) => ({
+        ...prev,
+        [field]: null,
+        ...(field === "hasExpiry" && !value ? { expiryDate: null } : {}),
+      }));
+    }
   };
 
   const handlePriceChange = (field, raw) => {
@@ -307,6 +313,11 @@ export function AddProduct({ onBack }) {
     } else if (!/^\d+$/.test(String(form.stock).trim())) {
       errs.stock = isEn ? "Stock quantity must be a non-negative integer" : "Số lượng tồn kho phải là số nguyên không âm";
     }
+    if (form.hasExpiry && !form.expiryDate) {
+      errs.expiryDate = isEn
+        ? "Please select an expiration date (or turn off expiration toggle)"
+        : "Vui lòng chọn ngày hết hạn (hoặc tắt công tắc hạn sử dụng)";
+    }
     return errs;
   };
 
@@ -359,6 +370,7 @@ export function AddProduct({ onBack }) {
         sku: cleanSku,
         code: cleanSku,
         imageUrl: finalImageUrl || undefined,
+        expiryDate: form.hasExpiry && form.expiryDate ? form.expiryDate : null,
       };
       if (selectedCategory?.categoryId != null) {
         productPayload.categoryId = Number(selectedCategory.categoryId);
@@ -931,8 +943,14 @@ export function AddProduct({ onBack }) {
                       type="date"
                       value={form.expiryDate}
                       onChange={(e) => handleChange("expiryDate", e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/50 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer"
+                      className={`w-full px-3.5 py-2.5 text-sm rounded-xl border ${errors.expiryDate ? "border-rose-400 bg-rose-50/40" : "border-slate-200 bg-slate-50/50"} focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer`}
                     />
+                    {errors.expiryDate && <p className="text-xs text-rose-500 mt-1">{errors.expiryDate}</p>}
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      {isEn
+                        ? "≤ 5 days left: Warning alert · ≤ 3 days left: Critical alert"
+                        : "Còn ≤ 5 ngày: báo Cảnh báo rủi ro · Còn ≤ 3 ngày: báo Nghiêm trọng"}
+                    </p>
                   </div>
                 )}
               </div>

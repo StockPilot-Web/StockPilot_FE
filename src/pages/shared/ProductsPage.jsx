@@ -1198,6 +1198,8 @@ export function ProductsPage() {
     alertThreshold: 5,
     isActive: true,
     imageUrl: "",
+    hasExpiry: false,
+    expiryDate: "",
   });
   const [isSaving, setIsSaving] = useState(false);
   const [confirmBelowCost, setConfirmBelowCost] = useState(false);
@@ -1216,6 +1218,8 @@ export function ProductsPage() {
       alertThreshold: prod.alertThreshold ?? 5,
       isActive: prod.status !== "inactive" && prod.isActive !== false,
       imageUrl: prod.imageUrl || "",
+      hasExpiry: Boolean(prod.expiryDate),
+      expiryDate: prod.expiryDate || "",
     });
     setConfirmBelowCost(false);
   };
@@ -1257,6 +1261,16 @@ export function ProductsPage() {
       });
       return;
     }
+    if (editForm.hasExpiry && !editForm.expiryDate) {
+      toast({
+        type: "warning",
+        title: isEn ? "Missing expiration date" : "Chưa chọn ngày hết hạn",
+        message: isEn
+          ? "Please select an expiration date or untick 'Has expiry' before saving."
+          : "Vui lòng chọn ngày hết hạn hoặc bỏ tích 'Có HSD' trước khi lưu.",
+      });
+      return;
+    }
     setIsSaving(true);
     try {
       let finalImageUrl = editForm.imageUrl.trim();
@@ -1289,6 +1303,7 @@ export function ProductsPage() {
         description: editForm.description.trim(),
         minStockLevel: Math.max(0, Number(editForm.alertThreshold) || 0),
         isActive: Boolean(editForm.isActive),
+        expiryDate: editForm.hasExpiry && editForm.expiryDate ? editForm.expiryDate : null,
         ...(canSeeCost
           ? { salePrice: Number(editForm.salePrice), costPrice: Number(editForm.costPrice) || 0 }
           : {}),
@@ -2036,8 +2051,12 @@ export function ProductsPage() {
                   <div style={{ fontSize: 15, fontWeight: 800, color: "#059669", marginTop: 2 }}>{selectedProduct.stock} {selectedProduct.unit}</div>
                 </div>
                 <div style={{ background: "#f8fafc", padding: "10px 14px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-                  <div style={{ fontSize: 10.5, color: "#64748b", fontWeight: 700 }}>NHÀ CUNG CẤP</div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: "#334155", marginTop: 2 }}>{selectedProduct.supplier || "Chính hãng"}</div>
+                  <div style={{ fontSize: 10.5, color: "#64748b", fontWeight: 700 }}>HẠN SỬ DỤNG</div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: selectedProduct.expiryDate ? "#be123c" : "#334155", marginTop: 2 }}>
+                    {selectedProduct.expiryDate
+                      ? selectedProduct.expiryDate.split("-").reverse().join("/")
+                      : "Không giới hạn"}
+                  </div>
                 </div>
               </div>
 
@@ -2500,8 +2519,8 @@ export function ProductsPage() {
                 return null;
               })()}
 
-              {/* 5. Ngưỡng cảnh báo & Mô tả sản phẩm */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {/* 5. Ngưỡng cảnh báo, Hạn sử dụng & Mô tả sản phẩm */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 6 }}>
                     Ngưỡng cảnh báo hết hàng
@@ -2519,6 +2538,45 @@ export function ProductsPage() {
                       fontSize: 13.5,
                       fontWeight: 700,
                       color: "#d97706",
+                      outline: "none",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+                    <label style={{ fontSize: 12, fontWeight: 700, color: "#334155" }}>
+                      {isEn ? "Expiration Date" : "Hạn sử dụng"}
+                    </label>
+                    <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 600, color: "#475569", cursor: "pointer" }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(editForm.hasExpiry)}
+                        onChange={(e) =>
+                          setEditForm({
+                            ...editForm,
+                            hasExpiry: e.target.checked,
+                            expiryDate: e.target.checked ? editForm.expiryDate : "",
+                          })
+                        }
+                      />
+                      <span>{isEn ? "Has expiry" : "Có HSD"}</span>
+                    </label>
+                  </div>
+                  <input
+                    type="date"
+                    disabled={!editForm.hasExpiry}
+                    value={editForm.hasExpiry ? editForm.expiryDate : ""}
+                    onChange={(e) => setEditForm({ ...editForm, hasExpiry: true, expiryDate: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "9px 12px",
+                      borderRadius: 12,
+                      border: "1.5px solid #cbd5e1",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      color: editForm.hasExpiry ? "#0f172a" : "#94a3b8",
+                      background: editForm.hasExpiry ? "#ffffff" : "#f8fafc",
                       outline: "none",
                       boxSizing: "border-box",
                     }}
