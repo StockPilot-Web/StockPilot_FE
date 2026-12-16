@@ -121,17 +121,26 @@ export async function apiCreateProduct(payload) {
     try {
       const stockItemId = created.stockItems[0].id;
       const warehouseId = created.stockItems[0].balances?.[0]?.warehouseId;
-      if (!warehouseId) throw new Error('No warehouseId');
-      await apiClient.post('/inventory/inflow', {
-        warehouseId,
-        items: [{ stockItemId, quantity: initialStock }],
-        note: 'Khởi tạo tồn kho ban đầu',
-      });
+      await apiClient.post(
+        '/inventory/inflow',
+        {
+          ...(warehouseId ? { warehouseId } : {}),
+          items: [{ stockItemId, quantity: initialStock }],
+          note: 'Khởi tạo tồn kho ban đầu',
+        },
+        {
+          headers: {
+            'Idempotency-Key': `init-stock-${stockItemId}-${initialStock}`,
+          },
+        }
+      );
       if (created.stockItems[0].balances?.[0]) {
         created.stockItems[0].balances[0].quantity = initialStock;
       }
     } catch (e) {
       console.warn('Không thể khởi tạo tồn kho tự động:', e);
+      created.initialStockError =
+        e?.response?.data?.error?.message || e?.message || 'Không thể nhập kho ban đầu tự động.';
     }
   }
 

@@ -404,6 +404,14 @@ export function AddProduct({ onBack }) {
           {isEn ? <>Product <span className="font-bold text-blue-700">{form.name}</span> (SKU: <span className="font-mono font-bold text-emerald-700">{form.sku}</span>) has been saved and is ready for business.</> : <>Sản phẩm <span className="font-bold text-blue-700">{form.name}</span> (mã: <span className="font-mono font-bold text-emerald-700">{form.sku}</span>) đã được lưu vào kho hàng và sẵn sàng kinh doanh.</>}
         </p>
 
+        {createdProduct?.initialStockError && (
+          <div className="max-w-md w-full px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium text-left">
+            {isEn
+              ? `Note: Product was created, but initial stock-in failed (${createdProduct.initialStockError}). Please enter stock manually.`
+              : `Lưu ý: Sản phẩm đã được tạo nhưng nhập kho ban đầu thất bại (${createdProduct.initialStockError}). Vui lòng nhập kho thủ công.`}
+          </div>
+        )}
+
         {imagePreview && (
           <img
             src={imagePreview}
