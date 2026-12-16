@@ -26,13 +26,23 @@ function getFirstDayOfWeekVN(year, monthIndex) {
 /**
  * Vietnamese-first day picker popover matching StockPilot's custom calendar style.
  */
-export function VietnameseDayPicker({ value, onChange, isEn = false }) {
+export function VietnameseDayPicker({
+  value,
+  onChange,
+  isEn = false,
+  disabled = false,
+  hasError = false,
+  fullWidth = false,
+  placeholder,
+  mode = 'default',
+  popoverPosition = 'bottom',
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(() => getTodayVN().year);
   const [pickerMonthIndex, setPickerMonthIndex] = useState(() => getTodayVN().monthIndex);
 
-  const selectedDate = value || getTodayVN().dateStr;
   const todayVN = getTodayVN();
+  const selectedDate = value || (mode === 'expiry' ? '' : todayVN.dateStr);
   const yest = new Date(Date.now() + 7 * 3600000 - 86400000);
   const yestYear = yest.getUTCFullYear();
   const yestMonth = String(yest.getUTCMonth() + 1).padStart(2, '0');
@@ -40,7 +50,9 @@ export function VietnameseDayPicker({ value, onChange, isEn = false }) {
   const yestStr = `${yestYear}-${yestMonth}-${yestDay}`;
 
   const handleToggle = () => {
-    const [y, m] = selectedDate.split('-').map(Number);
+    if (disabled) return;
+    const seedDate = selectedDate || todayVN.dateStr;
+    const [y, m] = seedDate.split('-').map(Number);
     if (y && m) {
       setPickerYear(y);
       setPickerMonthIndex(m - 1);
@@ -48,23 +60,46 @@ export function VietnameseDayPicker({ value, onChange, isEn = false }) {
     setIsOpen((prev) => !prev);
   };
 
+  const displayLabel = selectedDate
+    ? mode === 'expiry'
+      ? selectedDate.split('-').reverse().join('/')
+      : `${isEn ? 'Date' : 'Ngày'} ${selectedDate.split('-').reverse().join('/')}`
+    : placeholder || (isEn ? 'Select date...' : 'dd/mm/yyyy');
+
   return (
-    <div className="relative">
+    <div className={`relative ${fullWidth ? 'w-full' : ''}`}>
       <button
         type="button"
+        disabled={disabled}
         onClick={handleToggle}
         aria-label={isEn ? 'Select date' : 'Chọn ngày'}
-        className="flex items-center gap-2 bg-white hover:bg-slate-50 px-3.5 py-1.5 rounded-xl border border-slate-200/90 shadow-xs font-bold text-slate-800 text-xs transition-all cursor-pointer group whitespace-nowrap"
+        className={`${
+          fullWidth
+            ? 'w-full justify-between px-3.5 py-2.5 text-sm rounded-xl border'
+            : 'px-3.5 py-1.5 rounded-xl border text-xs shadow-xs'
+        } flex items-center gap-2 font-bold transition-all group whitespace-nowrap ${
+          disabled
+            ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+            : hasError
+            ? 'bg-rose-50/40 border-rose-400 text-slate-800 cursor-pointer'
+            : 'bg-white hover:bg-slate-50 border-slate-200/90 text-slate-800 cursor-pointer'
+        }`}
       >
-        <Calendar className="w-3.5 h-3.5 text-blue-600 group-hover:scale-110 transition-transform" />
-        <span>{isEn ? 'Date' : 'Ngày'} {selectedDate.split('-').reverse().join('/')}</span>
-        <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600" />
+        <span className="flex items-center gap-2 min-w-0">
+          <Calendar className={`w-4 h-4 shrink-0 ${disabled ? 'text-slate-400' : 'text-blue-600 group-hover:scale-110 transition-transform'}`} />
+          <span className={selectedDate ? '' : 'font-normal text-slate-400'}>{displayLabel}</span>
+        </span>
+        <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 shrink-0" />
       </button>
 
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute left-0 top-full mt-2 z-50 bg-white rounded-2xl border border-slate-200/90 shadow-2xl p-4 w-[min(310px,calc(100vw-2rem))] animate-in fade-in-0 zoom-in-95 duration-150">
+          <div
+            className={`absolute left-0 ${
+              popoverPosition === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'
+            } z-50 bg-white rounded-2xl border border-slate-200/90 shadow-2xl p-4 w-[min(310px,calc(100vw-2rem))] animate-in fade-in-0 zoom-in-95 duration-150`}
+          >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <button
                 type="button"
@@ -156,18 +191,31 @@ export function VietnameseDayPicker({ value, onChange, isEn = false }) {
                 >
                   {`${isEn ? 'Today' : 'Hôm nay'} (${todayVN.dateStr.slice(8, 10)}/${todayVN.dateStr.slice(5, 7)})`}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onChange(yestStr);
-                    setPickerYear(yestYear);
-                    setPickerMonthIndex(yest.getUTCMonth());
-                    setIsOpen(false);
-                  }}
-                  className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
-                >
-                  {`${isEn ? 'Yesterday' : 'Hôm qua'} (${yestDay}/${yestMonth})`}
-                </button>
+                {mode === 'expiry' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChange('');
+                      setIsOpen(false);
+                    }}
+                    className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
+                  >
+                    {isEn ? 'Clear' : 'Xóa ngày'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChange(yestStr);
+                      setPickerYear(yestYear);
+                      setPickerMonthIndex(yest.getUTCMonth());
+                      setIsOpen(false);
+                    }}
+                    className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
+                  >
+                    {`${isEn ? 'Yesterday' : 'Hôm qua'} (${yestDay}/${yestMonth})`}
+                  </button>
+                )}
               </div>
 
               <button

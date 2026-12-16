@@ -6,7 +6,7 @@ import {
   Package, TrendingDown, Zap, Archive, BarChart3,
   AlertCircle, Boxes, Loader2, DollarSign, Download,
 } from 'lucide-react';
-import { apiExportAlerts, apiExportDecisionReport, triggerCsvBlobDownload } from '../../services/analyticsService';
+import { apiExportAlerts, triggerCsvBlobDownload } from '../../services/analyticsService';
 import { useAlertsStore } from '../../components/store/alertsStore';
 import { useToast } from '../../components/common/Toast';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -817,17 +817,12 @@ export function AlertsPage() {
     });
   }, [navigate, isEn]);
 
-  const handleExportCsv = useCallback(async (kind) => {
-    setExportingType(kind);
+  const handleExportCsv = useCallback(async () => {
+    setExportingType('alerts');
     try {
       const today = new Date().toISOString().slice(0, 10);
-      if (kind === 'decision') {
-        const blob = await apiExportDecisionReport();
-        triggerCsvBlobDownload(blob, `StockPilot_BaoCaoQuyetDinh_${today}.csv`);
-      } else {
-        const blob = await apiExportAlerts();
-        triggerCsvBlobDownload(blob, `StockPilot_CanhBao_${today}.csv`);
-      }
+      const blob = await apiExportAlerts();
+      triggerCsvBlobDownload(blob, `StockPilot_CanhBao_${today}.csv`);
       toast({
         title: isEn ? 'Export Successful' : 'Xuất CSV thành công',
         description: isEn ? 'Downloaded report file.' : 'Đã tải xuống tệp báo cáo CSV.',
@@ -1005,7 +1000,7 @@ export function AlertsPage() {
         <div className="flex flex-wrap items-center gap-2 relative z-[1]">
           <button
             type="button"
-            onClick={() => handleExportCsv('alerts')}
+            onClick={handleExportCsv}
             disabled={exportingType !== null}
             className="alerts-btn-refresh"
           >
@@ -1016,21 +1011,6 @@ export function AlertsPage() {
             )}
             <span>{isEn ? 'Alerts CSV' : 'Xuất cảnh báo'}</span>
           </button>
-          {canAnalyze && (
-            <button
-              type="button"
-              onClick={() => handleExportCsv('decision')}
-              disabled={exportingType !== null}
-              className="alerts-btn-refresh"
-            >
-              {exportingType === 'decision' ? (
-                <Loader2 className="w-[15px] h-[15px] animate-spin" aria-hidden="true" />
-              ) : (
-                <Download className="w-[15px] h-[15px]" aria-hidden="true" />
-              )}
-              <span>{isEn ? 'Decision CSV' : 'Báo cáo rủi ro'}</span>
-            </button>
-          )}
           <button
             onClick={handleRefresh}
             disabled={refreshing || isLoading || isRecalculating}

@@ -20,6 +20,7 @@ import { formatVND as sharedFormatVND } from '../../utils/formatters';
 import { ErrorState } from '../../components/common/StandardUI';
 import { MAX_PRODUCT_PRICE } from '../../utils/priceValidation';
 import { resolveProductImage, handleProductImageError } from '../../utils/productImage';
+import { VietnameseDayPicker } from '../../components/common/VietnameseDatePickers';
 
 function safeNum(val) {
   if (val === null || val === undefined) return 0;
@@ -2563,23 +2564,15 @@ export function ProductsPage() {
                       <span>{isEn ? "Has expiry" : "Có HSD"}</span>
                     </label>
                   </div>
-                  <input
-                    type="date"
+                  <VietnameseDayPicker
                     disabled={!editForm.hasExpiry}
                     value={editForm.hasExpiry ? editForm.expiryDate : ""}
-                    onChange={(e) => setEditForm({ ...editForm, hasExpiry: true, expiryDate: e.target.value })}
-                    style={{
-                      width: "100%",
-                      padding: "9px 12px",
-                      borderRadius: 12,
-                      border: "1.5px solid #cbd5e1",
-                      fontSize: 13,
-                      fontWeight: 600,
-                      color: editForm.hasExpiry ? "#0f172a" : "#94a3b8",
-                      background: editForm.hasExpiry ? "#ffffff" : "#f8fafc",
-                      outline: "none",
-                      boxSizing: "border-box",
-                    }}
+                    onChange={(val) => setEditForm({ ...editForm, hasExpiry: Boolean(val) || editForm.hasExpiry, expiryDate: val })}
+                    isEn={isEn}
+                    mode="expiry"
+                    fullWidth
+                    popoverPosition="top"
+                    placeholder={isEn ? "Select expiration date..." : "Chọn ngày hết hạn..."}
                   />
                 </div>
                 <div className="sm:col-span-2">
